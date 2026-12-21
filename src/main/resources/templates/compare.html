@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Compare cards')}"></head>
+<body>
+<div class="shell">
+  <aside th:replace="~{fragments :: sidebar}"></aside>
+  <main class="main">
+    <header th:replace="~{fragments :: topbar('Compare cards')}"></header>
+    <div class="content">
+      <section class="page-heading">
+        <a class="text-link" th:href="@{/cards}">← Card catalogue</a>
+        <h1>Compare cards</h1>
+        <p>Compare one card’s ATK with another card’s DEF. A higher ATK breaks through. Equal stats tie.</p>
+      </section>
+      <form class="filter-bar" th:action="@{/cards/compare}" method="get">
+        <label>Attacking card
+          <select name="attacker" required>
+            <option value="">Choose attacker</option>
+            <option th:each="card : ${cards}" th:value="${card.id}"
+                    th:text="${card.name} + ' · ' + ${card.attack} + ' ATK'"
+                    th:selected="${attackerId == card.id}"></option>
+          </select>
+        </label>
+        <label>Defending card
+          <select name="defender" required>
+            <option value="">Choose defender</option>
+            <option th:each="card : ${cards}" th:value="${card.id}"
+                    th:text="${card.name} + ' · ' + ${card.defense} + ' DEF'"
+                    th:selected="${defenderId == card.id}"></option>
+          </select>
+        </label>
+        <button class="button primary" type="submit">Compare</button>
+      </form>
+      <div th:replace="~{fragments :: messages}"></div>
+      <section th:if="${result != null}" aria-labelledby="comparison-result">
+        <div class="section-heading">
+          <div>
+            <h2 id="comparison-result" th:text="${result}"></h2>
+            <p th:text="${attacker.attack} + ' ATK vs ' + ${defender.defense} + ' DEF · Difference ' + ${difference}"></p>
+          </div>
+        </div>
+        <div class="card-grid featured">
+          <article th:replace="~{fragments :: card(${attacker}, null)}"></article>
+          <article th:replace="~{fragments :: card(${defender}, null)}"></article>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</body>
+</html>

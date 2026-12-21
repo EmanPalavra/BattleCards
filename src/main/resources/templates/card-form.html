@@ -1,0 +1,25 @@
+<!DOCTYPE html><html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Card editor')}"></head>
+<body><div class="shell"><aside th:replace="~{fragments :: sidebar}"></aside><main class="main"><header th:replace="~{fragments :: topbar('Card editor')}"></header><div class="content">
+<section class="page-heading"><a class="text-link" th:href="@{/admin}">← Manage content</a><h1 th:text="${recordId == null ? 'Create card' : 'Edit card'}"></h1></section>
+<form class="editor panel"
+      th:action="${recordId == null} ? @{/admin/cards} : @{/admin/cards/{id}(id=${recordId})}"
+      th:object="${form}" method="post">
+<input th:if="${recordId != null}" type="hidden" name="_method" value="PUT">
+<div class="field"><label for="name">Card name</label><input id="name" th:field="*{name}" required maxlength="80"><small class="error-text" th:errors="*{name}"></small></div>
+<div class="form-grid"><div class="field"><label for="element">Element</label><input id="element" th:field="*{element}" required maxlength="30"><small class="error-text" th:errors="*{element}"></small></div>
+<div class="field"><label for="rarity">Rarity</label><select id="rarity" th:field="*{rarity}"><option th:each="r:${rarities}" th:value="${r}" th:text="${r.label}"></option></select><small class="error-text" th:errors="*{rarity}"></small></div></div>
+<div class="form-grid"><div class="field"><label for="attack">Attack (0–3500)</label><input id="attack" type="number" min="0" max="3500" th:field="*{attack}" required><small class="error-text" th:errors="*{attack}"></small></div>
+<div class="field"><label for="defense">Defense (0–3500)</label><input id="defense" type="number" min="0" max="3500" th:field="*{defense}" required><small class="error-text" th:errors="*{defense}"></small></div></div>
+<div class="field"><label for="description">Description</label><textarea id="description" th:field="*{description}" rows="3" required maxlength="600"></textarea><small class="error-text" th:errors="*{description}"></small></div>
+<div class="field">
+  <label for="artIndex">Illustration</label>
+  <select id="artIndex" th:field="*{artIndex}" data-art-select>
+    <option th:each="index : ${#numbers.sequence(0,65)}" th:value="${index}"
+            th:text="${index < 6 ? 'Origins ' + (index + 1) : 'First Edition ' + (index - 5)}"></option>
+  </select>
+  <div class="artwork editor-art" th:classappend="'art-' + ${form.artIndex}" data-art-preview aria-hidden="true"></div>
+  <small class="error-text" th:errors="*{artIndex}"></small>
+</div>
+<div class="actions"><button class="button primary" type="submit">Save card</button><a class="button secondary" th:href="@{/admin}">Cancel</a></div>
+</form></div></main></div></body></html>

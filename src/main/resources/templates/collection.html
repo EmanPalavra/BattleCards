@@ -1,0 +1,7 @@
+<!DOCTYPE html><html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('My collection')}"></head>
+<body><div class="shell"><aside th:replace="~{fragments :: sidebar}"></aside><main class="main"><header th:replace="~{fragments :: topbar('My collection')}"></header><div class="content">
+<section class="page-heading"><p class="eyebrow">YOUR INVENTORY</p><h1>My collection</h1><p th:text="${entries.size()}+' unique cards discovered.'"></p></section>
+<div class="empty" th:if="${entries.isEmpty()}"><h2>Your collection awaits.</h2><p>Open your first pack to discover your cards.</p><a class="button primary" th:href="@{/packs}">Open a pack →</a></div>
+<div class="card-grid"><th:block th:each="entry:${entries}"><article th:replace="~{fragments :: card(${entry.card},${entry.quantity})}"></article></th:block></div>
+</div></main></div></body></html>

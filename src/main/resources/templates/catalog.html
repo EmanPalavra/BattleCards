@@ -1,0 +1,9 @@
+<!DOCTYPE html><html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Card catalogue')}"></head>
+<body><div class="shell"><aside th:replace="~{fragments :: sidebar}"></aside><main class="main"><header th:replace="~{fragments :: topbar('Card catalogue')}"></header><div class="content">
+<section class="page-heading"><h1>Card catalogue</h1><p>Browse by name or rarity, or <a class="text-link" th:href="@{/cards/compare}">compare ATK and DEF</a>.</p></section>
+<form class="filter-bar" th:action="@{/cards}" method="get"><label>Search <input name="q" th:value="${q}" placeholder="Search card name"></label><label>Rarity <select name="rarity"><option value="">All rarities</option><option th:each="r:${rarities}" th:value="${r.name()}" th:text="${r.label}" th:selected="${selectedRarity==r.name()}"></option></select></label><button class="button primary" type="submit">Filter</button><a class="button secondary" th:href="@{/cards}">Reset</a></form>
+<p class="muted" th:text="${cards.size()}+' cards found'"></p>
+<div class="card-grid"><th:block th:each="c:${cards}"><article th:replace="~{fragments :: card(${c},${owned.get(c.id)})}"></article></th:block></div>
+<div class="empty" th:if="${cards.isEmpty()}">No cards match your search.</div>
+</div></main></div></body></html>

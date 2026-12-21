@@ -1,0 +1,29 @@
+package ba.unze.battlecards.controller;
+import ba.unze.battlecards.dto.RegisterForm;
+import ba.unze.battlecards.model.UserAccount;
+import ba.unze.battlecards.repository.UserAccountRepository;
+import jakarta.validation.Valid;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.*;
+import java.util.Locale;
+@Controller
+public class AuthController {
+    private final UserAccountRepository users;
+    private final PasswordEncoder encoder;
+    public AuthController(UserAccountRepository users,PasswordEncoder encoder){this.users=users;this.encoder=encoder;}
+    @GetMapping("/login") public String login(){return "login";}
+    @GetMapping("/register") public String register(Model model){model.addAttribute("form",new RegisterForm());return "register";}
+    @PostMapping("/register") public String register(@Valid @ModelAttribute("form") RegisterForm form,BindingResult errors){
+        if(errors.hasErrors()) return "register";
+        if(form.getPassword().getBytes(java.nio.charset.StandardCharsets.UTF_8).length>72){errors.rejectValue("password","length","Lozinka je preduga.");return "register";}
+        String username=form.getUsername().toLowerCase(Locale.ROOT);
+        if(users.existsByUsername(username)){errors.rejectValue("username","duplicate","Korisničko ime već postoji.");return "register";}
+        try { users.saveAndFlush(new UserAccount(username,encoder.encode(form.getPassword()),"USER")); }
+        catch(DataIntegrityViolationException e){errors.rejectValue("username","duplicate","Korisničko ime već postoji.");return "register";}
+        return "redirect:/login?registered";
+    }
+}

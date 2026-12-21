@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Pack editor')}"></head>
+<body><div class="shell"><aside th:replace="~{fragments :: sidebar}"></aside><main class="main"><header th:replace="~{fragments :: topbar('Pack editor')}"></header><div class="content">
+<section class="page-heading"><a class="text-link" th:href="@{/admin}">← Manage content</a><h1 th:text="${recordId == null ? 'Create pack' : 'Edit pack'}"></h1></section>
+<form class="editor panel"
+      th:action="${recordId == null} ? @{/admin/packs} : @{/admin/packs/{id}(id=${recordId})}"
+      th:object="${form}" method="post">
+<input th:if="${recordId != null}" type="hidden" name="_method" value="PUT">
+<div class="field"><label for="name">Pack name</label><input id="name" th:field="*{name}" required maxlength="80"><small class="error-text" th:errors="*{name}"></small></div>
+<div class="field"><label for="cover">Wrapper</label><select id="cover" th:field="*{cover}"><option th:each="cover : ${covers}" th:value="${cover}" th:text="${cover.label}"></option></select><small class="error-text" th:errors="*{cover}"></small></div>
+<div class="field"><label for="description">Description</label><textarea id="description" th:field="*{description}" rows="4" required maxlength="300"></textarea><small class="error-text" th:errors="*{description}"></small></div>
+<div class="form-grid"><div class="field"><label for="price">Price in virtual coins</label><input id="price" th:field="*{price}" type="number" min="1" max="10000" required><small class="error-text" th:errors="*{price}"></small></div>
+<div class="field"><label for="cardCount">Cards per pack (1–10)</label><input id="cardCount" th:field="*{cardCount}" type="number" min="1" max="10" required><small class="error-text" th:errors="*{cardCount}"></small></div></div>
+<div class="actions"><button class="button primary" type="submit">Save pack</button><a class="button secondary" th:href="@{/admin}">Cancel</a></div>
+</form></div></main></div></body></html>

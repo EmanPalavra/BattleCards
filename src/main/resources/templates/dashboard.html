@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Overview')}"></head>
+<body><div class="shell"><aside th:replace="~{fragments :: sidebar}"></aside><main class="main">
+<header th:replace="~{fragments :: topbar('Overview')}"></header>
+<div class="content">
+<section class="hero overview-hero">
+  <img class="overview-hero-image" th:src="@{/images/first-edition-hero.webp}" alt="" fetchpriority="high">
+  <div class="overview-hero-light" aria-hidden="true"></div>
+  <div class="overview-embers" aria-hidden="true"><span th:each="ember : ${#numbers.sequence(1, 8)}"></span></div>
+  <div class="hero-copy">
+    <p class="eyebrow">FIRST EDITION</p>
+    <h1>Build your<br>First Edition.</h1>
+    <p>Open foil packs and collect creatures from four fantasy realms.</p>
+    <a class="button primary" th:href="@{/packs}">Explore packs <span>→</span></a>
+  </div>
+</section>
+<section class="stats"><div class="stat"><span>Unique cards</span><strong th:text="${unique}+' / '+${total}">0 / 60</strong><small>Your collection</small></div><div class="stat"><span>Cards owned</span><strong th:text="${copies}">0</strong><small>Including duplicates</small></div><div class="stat"><span>Collection complete</span><strong th:text="${percent}+'%'">0%</strong><div class="progress"><div th:style="'width:'+ ${percent} +'%'"></div></div></div></section>
+<section class="section-heading"><div><h2>Featured cards</h2><p>Discover the rarest cards in First Edition.</p></div><a class="text-link" th:href="@{/cards}">View catalogue →</a></section>
+<div class="card-grid featured"><th:block th:each="c : ${featured}"><article th:replace="~{fragments :: card(${c},null)}"></article></th:block></div>
+</div></main></div></body></html>

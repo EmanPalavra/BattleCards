@@ -1,0 +1,7 @@
+<!DOCTYPE html><html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Opening history')}"></head>
+<body><div class="shell"><aside th:replace="~{fragments :: sidebar}"></aside><main class="main"><header th:replace="~{fragments :: topbar('Opening history')}"></header><div class="content">
+<section class="page-heading"><p class="eyebrow">YOUR ACTIVITY</p><h1>Opening history</h1><p>Every pack you have opened and the cards you discovered.</p></section>
+<div class="empty" th:if="${openings.isEmpty()}">No openings yet. <a th:href="@{/packs}">Explore packs →</a></div>
+<div class="table-wrap" th:unless="${openings.isEmpty()}"><table><thead><tr><th>Pack</th><th>Cards drawn</th><th>Coins</th><th>Opened (UTC)</th></tr></thead><tbody><tr th:each="o:${openings}"><td th:text="${o.packName}"></td><td th:text="${o.drawnCards}"></td><td th:text="${o.price}"></td><td th:text="${#strings.replace(#strings.substring(o.openedAt.toString(),0,16),'T',' ')}"></td></tr></tbody></table></div>
+</div></main></div></body></html>

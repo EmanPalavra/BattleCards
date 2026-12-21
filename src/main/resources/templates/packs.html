@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Pack shop')}"></head>
+<body>
+<div class="shell">
+  <aside th:replace="~{fragments :: sidebar}"></aside>
+  <main class="main">
+    <header th:replace="~{fragments :: topbar('Pack shop')}"></header>
+    <div class="content">
+      <section class="page-heading">
+        <h1>Pack shop</h1>
+        <p>Choose a First Edition wrapper. Every pack draws from the same collection.</p>
+      </section>
+      <div th:replace="~{fragments :: messages}"></div>
+
+      <section id="pack-opening" class="opening-panel" th:if="${openedPack != null}" aria-labelledby="opening-title">
+        <div class="opening-header">
+          <div>
+            <h2 id="opening-title" th:text="${openedPack.name}">Pack name</h2>
+            <p id="opening-status" aria-live="polite">Your pack is sealed.</p>
+          </div>
+          <a class="text-link" th:href="@{/collection}">My collection →</a>
+        </div>
+        <div class="opening-stage" data-stage hidden>
+          <div class="opening-wrapper" data-wrapper>
+            <div th:replace="~{fragments :: booster(${openedPack})}"></div>
+          </div>
+          <div class="card-deck" data-deck hidden>
+            <div class="card-flipper" data-flipper>
+              <div class="collector-back" aria-hidden="true"><span>✦</span><strong>BattleCards</strong></div>
+              <div class="card-face" data-face aria-hidden="true"></div>
+            </div>
+          </div>
+          <div class="opening-sparks" aria-hidden="true">
+            <span th:each="spark : ${#numbers.sequence(1, 8)}"></span>
+          </div>
+        </div>
+        <div class="opening-controls" data-controls hidden>
+          <button data-progress class="button primary" type="button">Open wrapper</button>
+        </div>
+        <div class="card-grid opening-recap" data-recap hidden></div>
+        <template data-pull th:each="card : ${drawn}"
+                  th:data-name="${card.name}" th:data-tier="${#strings.toLowerCase(card.rarity.name())}"
+                  th:data-rarity="${card.rarity.label}">
+          <article th:replace="~{fragments :: card(${card}, null)}"></article>
+        </template>
+        <noscript>
+          <div class="card-grid">
+            <th:block th:each="card : ${drawn}">
+              <article th:replace="~{fragments :: card(${card}, null)}"></article>
+            </th:block>
+          </div>
+        </noscript>
+      </section>
+
+      <div id="packs-on-sale" class="pack-grid">
+        <article class="pack-tile" th:each="pack : ${packs}">
+          <div class="pack-visual">
+            <div th:replace="~{fragments :: booster(${pack})}"></div>
+          </div>
+          <div class="pack-details">
+            <h2 th:text="${pack.name}">Pack name</h2>
+            <p th:text="${pack.description}"></p>
+            <form th:action="@{/packs/{id}/open(id=${pack.id})}" method="post" data-pack-purchase>
+              <button class="button primary full" type="submit" th:disabled="${currentUser.coins < pack.price}">
+                <span th:text="${currentUser.coins < pack.price ? 'Not enough coins' : 'Buy pack'}">Buy pack</span>
+                <span th:text="${pack.price} + ' coins'">90 coins</span>
+              </button>
+            </form>
+          </div>
+        </article>
+      </div>
+      <div class="empty" th:if="${packs.isEmpty()}">No packs are currently available.</div>
+
+      <section class="odds">
+        <h2>Odds per card</h2>
+        <div class="odds-grid">
+          <div th:each="rarity : ${rarities}">
+            <span th:class="'rarity-dot ' + ${#strings.toLowerCase(rarity.name())}"></span>
+            <span th:text="${rarity.label}"></span>
+            <b th:text="${rarity.weight} + '%'"></b>
+          </div>
+        </div>
+        <p class="muted">Odds are recalculated when a rarity is out of stock. Duplicates are possible.</p>
+      </section>
+    </div>
+  </main>
+</div>
+</body>
+</html>

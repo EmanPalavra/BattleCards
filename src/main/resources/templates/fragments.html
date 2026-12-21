@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="head(title)">
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${title} + ' · BattleCards'">BattleCards</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+  <link rel="stylesheet" th:href="@{/css/first-edition.css}">
+  <script th:src="@{/js/app.js}" defer></script>
+</head>
+<body>
+<aside class="sidebar" th:fragment="sidebar">
+  <a class="brand" th:href="@{/}"><span class="brand-mark">B</span><span>Battle<span class="gold">Cards</span><small>FIRST EDITION</small></span></a>
+  <nav aria-label="Main navigation">
+    <span class="nav-label">PLAY</span>
+    <a th:href="@{/}" th:classappend="${page=='home'} ? ' active'"><span>⌂</span> Overview</a>
+    <a th:href="@{/cards}" th:classappend="${page=='cards'} ? ' active'"><span>▤</span> Card catalogue</a>
+    <a th:href="@{/packs}" th:classappend="${page=='packs'} ? ' active'"><span>◇</span> Pack shop</a>
+    <a th:href="@{/collection}" th:classappend="${page=='collection'} ? ' active'"><span>▣</span> My collection</a>
+    <a th:href="@{/history}" th:classappend="${page=='history'} ? ' active'"><span>◷</span> Opening history</a>
+    <div sec:authorize="hasRole('ADMIN')">
+      <span class="nav-label">MANAGE</span>
+      <a th:href="@{/admin}" th:classappend="${page=='admin'} ? ' active'"><span>⚙</span> Manage content</a>
+    </div>
+  </nav>
+  <div class="sidebar-foot">
+    <div class="profile"><span class="avatar" th:text="${#strings.substring(currentUser.username,0,1).toUpperCase()}">A</span><div><b th:text="${currentUser.username}">Player</b><small th:text="${currentUser.role=='ADMIN' ? 'Administrator' : 'Collector'}">Collector</small></div></div>
+    <form th:action="@{/logout}" method="post"><button class="logout" type="submit">Sign out <span>↗</span></button></form>
+  </div>
+</aside>
+<header class="topbar" th:fragment="topbar(title)">
+  <div><span class="breadcrumb">BattleCards / </span><span th:text="${title}">Overview</span></div>
+  <div class="wallet"><span>◉</span><strong th:text="${currentUser.coins}">500</strong><small>coins</small></div>
+</header>
+<div th:fragment="messages" class="messages">
+  <p role="status" class="notice success" th:if="${message}" th:text="${message}"></p>
+  <p role="alert" class="notice error" th:if="${error}" th:text="${error}"></p>
+</div>
+<article th:fragment="card(c,quantity)" class="trading-card" th:classappend="${#strings.toLowerCase(c.rarity.name())}">
+  <header class="card-header">
+    <h3 th:text="${c.name}">Card name</h3>
+    <div class="card-markers">
+      <span th:text="${c.element}">Ember</span>
+      <span class="card-rank" role="img" th:aria-label="'Rank ' + ${c.rank}">
+        <i th:each="pip : ${#numbers.sequence(1, c.rank)}" aria-hidden="true"></i>
+      </span>
+    </div>
+  </header>
+  <div class="artwork" th:classappend="' art-'+${c.artIndex}" role="img" th:attr="aria-label=${c.name}+' illustration'">
+    <span class="owned" th:if="${quantity != null and quantity > 0}" th:text="'×'+${quantity}">×1</span>
+  </div>
+  <div class="card-info">
+    <span class="card-rarity" th:text="${c.rarity.label}">Rare</span>
+    <p th:text="${c.description}">Description</p>
+    <div class="card-stats"><span>ATK <b th:text="${c.attack}">850</b></span><span>DEF <b th:text="${c.defense}">650</b></span></div>
+  </div>
+</article>
+
+<div th:fragment="booster(pack)" class="booster" th:classappend="' cover-' + ${pack.cover.fileName}" aria-hidden="true">
+  <div class="booster-side booster-front">
+    <div class="booster-art"></div>
+    <span class="booster-reflection"></span>
+    <span class="booster-brand">BATTLECARDS</span>
+    <strong class="booster-title" th:text="${pack.name}">Booster pack</strong>
+    <span class="booster-count" th:text="${pack.cardCount} + ' CARDS'">3 CARDS</span>
+  </div>
+  <div class="booster-side booster-back">
+    <div class="booster-seal"></div>
+    <span class="booster-brand">FIRST EDITION</span>
+    <span class="booster-emblem">✦</span>
+    <span class="booster-seam"></span>
+    <span class="booster-barcode"></span>
+  </div>
+</div>
+</body></html>
