@@ -2,12 +2,12 @@
 <head th:replace="~{fragments :: head('Overview')}"></head>
 <body><div class="shell"><aside th:replace="~{fragments :: sidebar}"></aside><main class="main">
 <header th:replace="~{fragments :: topbar('Overview')}"></header>
-<div class="content">
+<div class="content overview-content">
 <section class="hero overview-hero">
-  <img class="overview-hero-image" th:src="@{/images/ember-court-banner.webp}" alt="" width="1774" height="887" fetchpriority="high">
+  <img class="overview-hero-image" th:src="@{/images/infernal-dragon-eclipse.webp}" alt="" width="1774" height="887" fetchpriority="high">
   <div class="overview-hero-heat" aria-hidden="true"></div>
   <div class="overview-hero-light" aria-hidden="true"></div>
-  <div class="overview-embers" aria-hidden="true"><span th:each="ember : ${#numbers.sequence(1, 14)}"></span></div>
+  <div class="overview-embers" aria-hidden="true"><span th:each="ember : ${#numbers.sequence(1, 5)}"></span></div>
   <div class="hero-copy">
     <p class="eyebrow">FIRST EDITION</p>
     <h1>Build your<br>First Edition.</h1>
@@ -15,7 +15,43 @@
     <a class="button primary" th:href="@{/packs}">Explore packs <span>→</span></a>
   </div>
 </section>
-<section class="stats"><div class="stat"><span>Unique cards</span><strong th:text="${unique}+' / '+${total}">0 / 70</strong><small>Your collection</small></div><div class="stat"><span>Cards owned</span><strong th:text="${copies}">0</strong><small>Including duplicates</small></div><div class="stat"><span>Collection complete</span><strong th:text="${percent}+'%'">0%</strong><div class="progress"><div th:style="'width:'+ ${percent} +'%'"></div></div></div></section>
-<section class="section-heading"><div><h2>Featured cards</h2><p>Discover the rarest cards in First Edition.</p></div><a class="text-link" th:href="@{/cards}">View catalogue →</a></section>
-<div class="card-grid featured"><th:block th:each="c : ${featured}"><article th:replace="~{fragments :: card(${c},null)}"></article></th:block></div>
+<section class="overview-section" aria-labelledby="featured-packs-title">
+  <div class="section-heading">
+    <h2 id="featured-packs-title">Featured booster packs</h2>
+    <a class="text-link" th:href="@{/packs}">Pack shop <span aria-hidden="true">↗</span></a>
+  </div>
+  <p class="empty" th:if="${featuredPacks.isEmpty()}">No packs are currently available.</p>
+  <div class="overview-grid" th:unless="${featuredPacks.isEmpty()}">
+    <a class="overview-pack" th:each="pack : ${featuredPacks}" th:data-cover="${pack.cover.fileName}"
+       th:href="@{/packs} + '#pack-' + ${pack.id}">
+      <div class="overview-pack-art"><div th:replace="~{fragments :: booster(${pack})}"></div></div>
+      <div class="overview-pack-details">
+        <h3 th:text="${pack.name}">Booster pack</h3>
+        <span class="overview-pack-price" th:text="|${pack.price} coins|">90 coins</span>
+        <span class="overview-pack-arrow" aria-hidden="true">↗</span>
+      </div>
+    </a>
+  </div>
+</section>
+<section class="overview-section" aria-labelledby="featured-cards-title">
+  <div class="section-heading">
+    <h2 id="featured-cards-title">Featured cards</h2>
+    <a class="text-link" th:href="@{/cards}">View catalogue <span aria-hidden="true">↗</span></a>
+  </div>
+  <p class="empty" th:if="${featuredCards.isEmpty()}">No cards are currently available.</p>
+  <div class="overview-grid" th:unless="${featuredCards.isEmpty()}">
+    <th:block th:each="card : ${featuredCards}"><article th:replace="~{fragments :: card(${card},null)}"></article></th:block>
+  </div>
+</section>
+<section class="overview-section" aria-labelledby="collection-progress-title">
+  <div class="section-heading">
+    <h2 id="collection-progress-title">Collection progress</h2>
+    <a class="text-link" th:href="@{/collection}">My collection <span aria-hidden="true">↗</span></a>
+  </div>
+  <div class="stats">
+    <div class="stat"><span>Unique cards</span><strong th:text="${unique}+' / '+${total}">0 / 70</strong><small>Your collection</small></div>
+    <div class="stat"><span>Cards owned</span><strong th:text="${copies}">0</strong><small>Including duplicates</small></div>
+    <div class="stat"><span>Collection complete</span><strong th:text="${percent}+'%'">0%</strong><div class="progress"><div th:style="'width:'+ ${percent} +'%'"></div></div></div>
+  </div>
+</section>
 </div></main></div></body></html>

@@ -5,6 +5,9 @@
   <title th:text="${title} + ' · BattleCards'">BattleCards</title>
   <link rel="stylesheet" th:href="@{/css/style.css}">
   <link rel="stylesheet" th:href="@{/css/first-edition.css}">
+  <link rel="stylesheet" th:href="@{/css/collector.css}">
+  <link rel="stylesheet" th:href="@{/css/collector-assets.css}">
+  <link th:if="${page == 'profile' or title == 'Sign in'}" rel="stylesheet" th:href="@{/css/profile-login.css}">
   <script th:src="@{/js/app.js}" defer></script>
   <link th:if="${openedPack != null}" rel="stylesheet" th:href="@{/css/pack-opening.css}">
   <script th:if="${page == 'packs'}" th:src="@{/js/pack-sounds.js}" defer></script>
@@ -13,25 +16,43 @@
 </head>
 <body>
 <aside class="sidebar" th:fragment="sidebar">
-  <a class="brand" th:href="@{/}"><span class="brand-mark">B</span><span>Battle<span class="gold">Cards</span><small>FIRST EDITION</small></span></a>
+  <a class="brand sidebar-brand" th:href="@{/}"><span class="brand-mark" aria-hidden="true">B</span><span>Battle<span class="gold">Cards</span><small>FIRST EDITION</small></span></a>
   <nav aria-label="Main navigation">
-    <span class="nav-label">PLAY</span>
-    <a th:href="@{/}" th:classappend="${page=='home'} ? ' active'"><span>⌂</span> Overview</a>
-    <a th:href="@{/cards}" th:classappend="${page=='cards'} ? ' active'"><span>▤</span> Card catalogue</a>
-    <a th:href="@{/packs}" th:classappend="${page=='packs'} ? ' active'"><span>◇</span> Pack shop</a>
-    <a th:href="@{/collection}" th:classappend="${page=='collection'} ? ' active'"><span>▣</span> My collection</a>
-    <a th:href="@{/history}" th:classappend="${page=='history'} ? ' active'"><span>◷</span> Opening history</a>
+    <span class="nav-label">Play</span>
+    <a th:href="@{/}" th:attr="aria-current=${page == 'home' ? 'page' : null}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10H3zM9 20v-7h6v7"/></svg> Overview
+    </a>
+    <a th:href="@{/cards}" th:attr="aria-current=${page == 'cards' ? 'page' : null}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="13" height="17" rx="2"/><path d="M4 7v13a2 2 0 0 0 2 2h10M10 8h7m-7 4h7m-7 4h4"/></svg> Card catalogue
+    </a>
+    <a th:href="@{/packs}" th:attr="aria-current=${page == 'packs' ? 'page' : null}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14l-1 4v10l1 4H5l1-4V7zM12 8l3 4-3 4-3-4z"/></svg> Pack shop
+    </a>
+    <a th:href="@{/collection}" th:attr="aria-current=${page == 'collection' ? 'page' : null}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M6 7V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2M3 12h18m-11 0v3h4v-3"/></svg> My collection
+    </a>
+    <a th:href="@{/history}" th:attr="aria-current=${page == 'history' ? 'page' : null}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v5l3 2"/></svg> Opening history
+    </a>
     <div sec:authorize="hasRole('ADMIN')">
-      <span class="nav-label">MANAGE</span>
-      <a th:href="@{/admin}" th:classappend="${page=='admin'} ? ' active'"><span>⚙</span> Manage content</a>
+      <span class="nav-label">Manage</span>
+      <a th:href="@{/admin}" th:attr="aria-current=${page == 'admin' ? 'page' : null}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16m-11-2v4m6-10v4M9 4v4"/></svg> Manage content
+      </a>
     </div>
   </nav>
   <div class="sidebar-foot">
-    <a class="profile" th:href="@{/profile}" th:attr="aria-current=${page == 'profile' ? 'page' : null}">
+    <a class="profile" th:href="@{/profile}" th:attr="aria-current=${page == 'profile' ? 'page' : null}, aria-label=|View profile for ${currentUser.username}|">
       <span th:replace="~{fragments :: avatar}"></span>
-      <span class="profile-name"><b th:text="${currentUser.username}">Player</b><small>Edit profile</small></span>
+      <span class="profile-name"><b th:text="${currentUser.username}">Player</b><small>View profile</small></span>
+      <svg class="profile-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
     </a>
-    <form th:action="@{/logout}" method="post"><button class="logout" type="submit">Sign out <span>↗</span></button></form>
+    <form th:action="@{/logout}" method="post">
+      <button class="logout" type="submit" aria-label="Sign out" title="Sign out">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5m3-12 4 4-4 4m-5-4h12"/></svg>
+        <span>Sign out</span>
+      </button>
+    </form>
   </div>
 </aside>
 <span th:fragment="avatar" class="avatar" aria-hidden="true">
@@ -43,15 +64,19 @@
   <div class="wallet"><span>◉</span><strong th:text="${currentUser.coins}">500</strong><small>coins</small></div>
 </header>
 <div th:fragment="messages" class="messages">
-  <p role="status" class="notice success" th:if="${message}" th:text="${message}"></p>
+  <p role="status" class="notice success" th:if="${message}" th:text="${message}"
+     th:data-favorites-saved="${favoritesSaved}"></p>
   <p role="alert" class="notice error" th:if="${error}" th:text="${error}"></p>
 </div>
-<article th:fragment="card(c,quantity)" class="trading-card" th:classappend="${#strings.toLowerCase(c.rarity.name())}"
-         th:data-element="${c.element}">
+<article th:fragment="card(c,quantity)" class="trading-card" th:classappend="${c.rarity.cssName}"
+         th:data-element="${c.element}" th:data-family="${c.family.name()}">
   <header class="card-header">
     <h3 th:text="${c.name}">Card name</h3>
     <div class="card-markers">
-      <span class="card-element" th:data-element="${c.element}" th:text="${c.element}">Ember</span>
+      <span class="card-element" th:data-element="${c.element}">
+        <span th:text="${c.family.symbol}" aria-hidden="true"></span>
+        <span th:text="${c.element}">Ember</span>
+      </span>
       <span class="card-rank" role="img" th:aria-label="'Rank ' + ${c.rank}">
         <i th:each="pip : ${#numbers.sequence(1, c.rank)}" aria-hidden="true"></i>
       </span>
@@ -61,7 +86,11 @@
     <span class="owned" th:if="${quantity != null and quantity > 0}" th:text="'×'+${quantity}">×1</span>
   </div>
   <div class="card-info">
-    <span class="card-rarity" th:text="${c.rarity.label}">Rare</span>
+    <div class="card-classification">
+      <strong th:text="${c.family.label}">Dragon</strong>
+      <span class="card-rarity" th:text="${c.rarity.label}">Rare</span>
+      <small class="card-set" th:text="${c.setCode}">FE</small>
+    </div>
     <p th:text="${c.description}">Description</p>
     <div class="card-stats"><span>ATK / <b th:text="${c.attack}">850</b></span><span>DEF / <b th:text="${c.defense}">650</b></span></div>
   </div>

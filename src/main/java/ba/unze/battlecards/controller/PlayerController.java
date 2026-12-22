@@ -2,6 +2,7 @@ package ba.unze.battlecards.controller;
 import ba.unze.battlecards.model.*;
 import ba.unze.battlecards.repository.*;
 import ba.unze.battlecards.service.CollectionService;
+import ba.unze.battlecards.service.BoosterDraw;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -16,8 +17,11 @@ public class PlayerController {
     private final UserCardRepository inventory;
     private final PackOpeningRepository history;
     private final CollectionService collection;
-    public PlayerController(CardRepository cards,PackRepository packs,UserCardRepository inventory,PackOpeningRepository history,CollectionService collection){
+    private final BoosterDraw boosterDraw;
+    public PlayerController(CardRepository cards,PackRepository packs,UserCardRepository inventory,
+                            PackOpeningRepository history,CollectionService collection,BoosterDraw boosterDraw){
         this.cards=cards;this.packs=packs;this.inventory=inventory;this.history=history;this.collection=collection;
+        this.boosterDraw=boosterDraw;
     }
     @GetMapping("/") public String dashboard(Principal principal,Model model){
         var owned=inventory.findCollection(principal.getName());
@@ -28,7 +32,13 @@ public class PlayerController {
         model.addAttribute("total",total);
         model.addAttribute("copies",owned.stream().mapToInt(UserCard::getQuantity).sum());
         model.addAttribute("percent",total==0?0:Math.round(100.0*unique/total));
-        model.addAttribute("featured",active.stream().sorted(Comparator.comparing(Card::getRarity).reversed()).limit(3).toList());
+        model.addAttribute("featuredPacks", packs.findAll().stream()
+            .filter(pack -> !pack.isRetired())
+            .sorted(Comparator.comparing(Pack::getCover).thenComparing(Pack::getId))
+            .limit(4).toList());
+        model.addAttribute("featuredCards", active.stream()
+            .sorted(Comparator.comparing(Card::getRarity).reversed().thenComparing(Card::getName))
+            .limit(4).toList());
         model.addAttribute("page","home");
         return "dashboard";
     }
@@ -43,8 +53,13 @@ public class PlayerController {
         model.addAttribute("page","cards");
         return "catalog";
     }
-    @GetMapping("/collection") public String collection(Principal principal,Model model){
-        model.addAttribute("entries",inventory.findCollection(principal.getName()));model.addAttribute("page","collection");return "collection";
+    @GetMapping("/collection") public String collection(
+            @ModelAttribute(value = "currentUser", binding = false) UserAccount user, Model model){
+        var entries = inventory.findCollection(user.getUsername());
+        model.addAttribute("entries", entries);
+        model.addAttribute("milestones", collection.milestones(user, entries.stream().map(UserCard::getCard).toList(), cards.findAll()));
+        model.addAttribute("page","collection");
+        return "collection";
     }
 
     @GetMapping("/cards/compare")
@@ -73,7 +88,13 @@ public class PlayerController {
         return "compare";
     }
     @GetMapping("/packs") public String packs(Model model){
-        model.addAttribute("packs", packs.findAll().stream().filter(pack -> !pack.isRetired()).toList());
+        var available = packs.findAll().stream().filter(pack -> !pack.isRetired()).toList();
+        var catalogue = cards.findAll();
+        model.addAttribute("packs", available);
+        model.addAttribute("pools", available.stream().collect(Collectors.toMap(
+            Pack::getId, pack -> boosterDraw.pool(pack.getCover(), catalogue))));
+        model.addAttribute("premiumOdds", boosterDraw.getOdds());
+        model.addAttribute("purchaseKey", UUID.randomUUID());
         model.addAttribute("page","packs");return "packs";
     }
     @PostMapping("/packs/daily-coins")
@@ -88,11 +109,12 @@ public class PlayerController {
         return "redirect:/packs";
     }
 
-    @PostMapping("/packs/{id}/open") public String open(@PathVariable long id,Principal principal,RedirectAttributes flash){
+    @PostMapping("/packs/{id}/open") public String open(@PathVariable long id, @RequestParam UUID purchaseKey,
+                                                      Principal principal,RedirectAttributes flash){
         try{
             var pack = packs.findById(id).orElseThrow(() -> new IllegalArgumentException("Paket ne postoji."));
-            var drawn=collection.openPack(principal.getName(),id);
-            flash.addFlashAttribute("drawn",drawn);
+            var opening=collection.openPack(principal.getName(),id,purchaseKey);
+            flash.addFlashAttribute("opening",opening);
             flash.addFlashAttribute("openedPack", pack);
         }catch(IllegalArgumentException e){flash.addFlashAttribute("error",e.getMessage());}
         return "redirect:/packs";

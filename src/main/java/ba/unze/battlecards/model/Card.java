@@ -28,6 +28,15 @@ public class Card {
     public String getDescription(){return description;} public int getArtIndex(){return artIndex;}
     public boolean isRetired() { return Boolean.TRUE.equals(retired); }
     public void retire() { retired = true; }
+    public CardDesign.Family getFamily() {
+        CardDesign design = CardDesign.of(artIndex);
+        return design == null ? CardDesign.Family.BEAST : design.family();
+    }
+
+    public String getSetCode() {
+        if (artIndex < 6) return "OR";
+        return artIndex < FIRST_EXPANSION_ART_INDEX ? "FE" : "FE-X";
+    }
 
     public int getRank() {
         int total = attack + defense;

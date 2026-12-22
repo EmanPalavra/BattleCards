@@ -9,7 +9,7 @@
     <div class="content">
       <section class="page-heading">
         <h1>Pack shop</h1>
-        <p>Choose a First Edition wrapper. Every pack draws from the same collection.</p>
+        <p>Choose a collection. Each booster has one guaranteed Rare-or-higher card.</p>
       </section>
       <div data-pack-messages>
         <div th:replace="~{fragments :: messages}"></div>
@@ -29,16 +29,41 @@
       </th:block>
 
       <div id="packs-on-sale" class="pack-grid">
-        <article class="pack-tile" th:each="pack : ${packs}">
+        <article class="pack-tile" th:each="pack : ${packs}" th:id="|pack-${pack.id}|"
+                 th:with="pool=${pools[pack.id]}, unavailable=${!pool.missingTiers(pack.cardCount).isEmpty()}">
           <div class="pack-visual">
             <div th:replace="~{fragments :: booster(${pack})}"></div>
           </div>
           <div class="pack-details">
             <h2 th:text="${pack.name}">Pack name</h2>
             <p th:text="${pack.description}"></p>
+            <details class="pack-pool">
+              <summary>Expansion details</summary>
+              <p th:text="${pack.cover.theme}"></p>
+              <p th:text="|${pack.cardCount - 1} Common + 1 premium slot|"></p>
+              <p th:if="${unavailable}" class="notice error">The pool is incomplete. Purchases are paused.</p>
+              <h3>Premium slot odds</h3>
+              <dl class="pack-pool-odds">
+                <div th:each="odd : ${premiumOdds}">
+                  <dt th:text="${odd.rarity.label}"></dt>
+                  <dd th:text="${odd.percent} + '%'"></dd>
+                </div>
+              </dl>
+              <h3>Eligible cards</h3>
+              <ul class="pack-pool-list">
+                <li th:each="entry : ${pool.entries}"
+                    th:if="${pack.cardCount > 1 or entry.card.rarity.name() != 'COMMON'}">
+                  <strong th:text="${entry.card.name}"></strong>
+                  <span th:text="|${entry.card.rarity.label} · ${entry.affinity}|"></span>
+                  <small th:if="${entry.featured}">Cover &amp; chase card</small>
+                  <small th:if="${entry.exclusive}">Expansion exclusive</small>
+                </li>
+              </ul>
+            </details>
             <form th:action="@{/packs/{id}/open(id=${pack.id})}" method="post" data-pack-purchase>
-              <button class="button primary full" type="submit" th:disabled="${currentUser.coins < pack.price}">
-                <span th:text="${currentUser.coins < pack.price ? 'Not enough coins' : 'Buy pack'}">Buy pack</span>
+              <input type="hidden" name="purchaseKey" th:value="${purchaseKey}">
+              <button class="button primary full" type="submit" th:disabled="${unavailable or currentUser.coins < pack.price}">
+                <span th:text="${unavailable ? 'Unavailable' : (currentUser.coins < pack.price ? 'Not enough coins' : 'Buy pack')}">Buy pack</span>
                 <span th:text="${pack.price} + ' coins'">90 coins</span>
               </button>
             </form>
@@ -47,17 +72,6 @@
       </div>
       <div class="empty" th:if="${packs.isEmpty()}">No packs are currently available.</div>
 
-      <section class="odds">
-        <h2>Odds per card</h2>
-        <div class="odds-grid">
-          <div th:each="rarity : ${rarities}">
-            <span th:class="'rarity-dot ' + ${#strings.toLowerCase(rarity.name())}"></span>
-            <span th:text="${rarity.label}"></span>
-            <b th:text="${rarity.weight} + '%'"></b>
-          </div>
-        </div>
-        <p class="muted">Odds are recalculated when a rarity is out of stock. Duplicates are possible.</p>
-      </section>
     </div>
   </main>
 </div>

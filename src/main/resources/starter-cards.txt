@@ -1,60 +1,60 @@
-Lantern Imp|Ember|COMMON|700|650|It keeps a stolen flame alive inside a chipped lantern.
-Ash Hound|Ember|COMMON|1050|700|Tracks a single ember through miles of cold ash.
-Cinder Moth|Ember|COMMON|500|900|Its wings leave a trail of glowing dust.
-Furnace Rat|Ember|COMMON|850|350|Only the youngest smiths still try to catch it.
-Sootbound Squire|Ember|COMMON|900|1050|His old shield is warmer than the fire beside him.
-Hearth Wisp|Ember|COMMON|400|1250|A small light that guides travellers home.
-Kiln Jackal|Ember|UNCOMMON|1450|650|Hunts at dusk near the abandoned kilns.
-Brass Salamander|Ember|UNCOMMON|950|1550|Molten brass runs harmlessly over its scales.
-Coalwing Harrier|Ember|UNCOMMON|1550|850|Drops hot stones to draw prey into the open.
-Ember Duelist|Ember|UNCOMMON|1600|950|The last light on the practice ground is usually hers.
-Magma Tortoise|Ember|RARE|1250|2400|Whole settlements have mistaken its shell for a hill.
-Ashglass Oracle|Ember|RARE|1850|1600|Reads the next day's weather in a bowl of ashglass.
-Crownforge Giant|Ember|RARE|2300|1450|The forge doors were built around its shoulders.
-Furnace Seraph|Ember|EPIC|2600|1850|Its iron wings glow brightest when the furnace falls silent.
-Sunvault Wyrm|Ember|LEGENDARY|3100|2350|The court seals its vault at sunrise, when the wyrm awakens.
-Shell Courier|Tide|COMMON|700|750|Delivers sealed messages beneath the city docks.
-Reed Lurker|Tide|COMMON|950|600|A pair of eyes is all that shows above the reeds.
-Salt Finch|Tide|COMMON|750|450|Its feathers taste of salt even inland.
-Foam Sprite|Tide|COMMON|400|1200|Rides the brief crest of a breaking wave.
-Silt Scout|Tide|COMMON|1000|850|Knows every safe step through the sinking marsh.
-Canal Toad|Tide|COMMON|600|1350|Claims the smallest lock in the old canal.
-Pearl Watcher|Tide|UNCOMMON|950|1700|Guards a pearl that records the tides.
-Riptide Stag|Tide|UNCOMMON|1600|800|Crosses the estuary while the current runs fastest.
-Kelp Bladesmith|Tide|UNCOMMON|1550|1050|Binds wet kelp around each blade it tempers.
-Brine Seer|Tide|UNCOMMON|1250|1400|Watches the sea through a shallow silver dish.
-Drowned Librarian|Tide|RARE|1500|2050|Returns overdue books long after their readers are gone.
-Squall Manta|Tide|RARE|2250|1200|Its shadow crosses the harbour before a storm.
-Abalone Colossus|Tide|RARE|1150|2650|The city moors its last defence behind this living shell.
-Glasswake Leviathan|Tide|EPIC|2800|1700|Leaves a sheet of still, glassy water in its wake.
-Moonwell Sovereign|Tide|LEGENDARY|2500|2950|The moonwell rises to meet her on the lowest tide.
-Moss Candle|Hollow|COMMON|300|1150|Blooms in the seams between grave markers.
-Chalk Skitter|Hollow|COMMON|850|500|Leaves chalk tracks across the vault walls.
-Bell Crow|Hollow|COMMON|1050|450|Answers the old bell with one note of its own.
-Dustbound Page|Hollow|COMMON|750|1000|Still carries the list of people lost in the vault.
-Gutter Shade|Hollow|COMMON|950|750|Disappears whenever the lantern is lowered.
-Grave Cricket|Hollow|COMMON|550|1300|Begins its song as soon as the last visitor leaves.
-Crypt Locksmith|Hollow|UNCOMMON|1300|1350|Makes a new key for every door it opens.
-Veil Lynx|Hollow|UNCOMMON|1650|700|Crosses corridors between the flickers of a candle.
-Oxbone Herald|Hollow|UNCOMMON|1450|1150|Announces each arrival with a knock at the vault door.
-Dusk Mummer|Hollow|UNCOMMON|1100|1550|A borrowed mask is the only thing its audience remembers.
-Mirror Warden|Hollow|RARE|1600|2100|Keeps every reflection on its own side of the glass.
-Ossuary Elk|Hollow|RARE|2100|1500|Its antlers ring against the ceiling of the old vault.
-Inkstone Golem|Hollow|RARE|1050|2750|Names carved into its body survive the wear of centuries.
-Nightglass Weaver|Hollow|EPIC|1950|2650|Draws curtains of glass across the widest passages.
-Bellcrypt Regent|Hollow|EPIC|2700|2000|The bell in his chamber tolls for nobody else.
-Thorn Runner|Ironwood|COMMON|1000|550|Flattens its ears to slip under the thorn hedge.
-Bark Beetle|Ironwood|COMMON|400|1050|Folds its shell into the grain of dead wood.
-Flint Hare|Ironwood|COMMON|850|600|Leaves small sparks in the dry grass when startled.
-Pollen Sentry|Ironwood|COMMON|650|1250|Stands watch under a rain of golden pollen.
-Root Fox|Ironwood|COMMON|1050|800|Sleeps in the oldest roots of the orchard.
-Sapling Smith|Ironwood|COMMON|700|1100|Turns fallen branches into surprisingly sharp tools.
-Bracken Archer|Ironwood|UNCOMMON|1550|800|Uses bracken tips to mark the safest route home.
-Verdigris Boar|Ironwood|UNCOMMON|1650|1000|Patrols the edges of the march in copper armour.
-Pinebound Swordsman|Ironwood|UNCOMMON|1500|1150|Carries a sword cut from the heart of a pine.
-Copper Badger|Ironwood|UNCOMMON|1150|1550|Takes over unattended forges one at a time.
-Canopy Sentinel|Ironwood|RARE|1950|1700|Looks down on the entire march from the oldest crown.
-Alloy Ram|Ironwood|RARE|2300|1350|Shatters loose stone by lowering its metal horns.
-Orchard Bastion|Ironwood|RARE|1150|2700|The gate never closes while the bastion is awake.
-Mistral Hart|Ironwood|EPIC|2550|1800|Runs ahead of the wind through the topmost branches.
-Tangleroot Behemoth|Ironwood|EPIC|1750|2900|The roots it gathers take the shape of a moving hill.
+Lantern Imp|Ember|700|650|It keeps a stolen flame alive inside a chipped lantern.
+Ash Hound|Ember|1050|700|Tracks a single ember through miles of cold ash.
+Cinder Moth|Ember|500|900|Its wings leave a trail of glowing dust.
+Furnace Rat|Ember|850|350|Only the youngest smiths still try to catch it.
+Sootbound Squire|Ember|900|1050|His old shield is warmer than the fire beside him.
+Hearth Wisp|Ember|400|1250|A small light that guides travellers home.
+Kiln Jackal|Ember|1450|650|Hunts at dusk near the abandoned kilns.
+Brass Salamander|Ember|950|1550|Molten brass runs harmlessly over its scales.
+Coalwing Harrier|Ember|1550|850|Drops hot stones to draw prey into the open.
+Ember Duelist|Ember|1600|950|The last light on the practice ground is usually hers.
+Magma Tortoise|Ember|1250|2400|Whole settlements have mistaken its shell for a hill.
+Ashglass Oracle|Ember|1850|1600|Reads the next day's weather in a bowl of ashglass.
+Crownforge Giant|Ember|2300|1450|The forge doors were built around its shoulders.
+Furnace Seraph|Ember|2600|1850|Its iron wings glow brightest when the furnace falls silent.
+Sunvault Wyrm|Ember|3100|2350|The court seals its vault at sunrise, when the wyrm awakens.
+Shell Courier|Tide|700|750|Delivers sealed messages beneath the city docks.
+Reed Lurker|Tide|950|600|A pair of eyes is all that shows above the reeds.
+Salt Finch|Tide|750|450|Its feathers taste of salt even inland.
+Foam Sprite|Tide|400|1200|Rides the brief crest of a breaking wave.
+Silt Scout|Tide|1000|850|Knows every safe step through the sinking marsh.
+Canal Toad|Tide|600|1350|Claims the smallest lock in the old canal.
+Pearl Watcher|Tide|950|1700|Guards a pearl that records the tides.
+Riptide Stag|Tide|1600|800|Crosses the estuary while the current runs fastest.
+Kelp Bladesmith|Tide|1550|1050|Binds wet kelp around each blade it tempers.
+Brine Seer|Tide|1250|1400|Watches the sea through a shallow silver dish.
+Drowned Librarian|Tide|1500|2050|Returns overdue books long after their readers are gone.
+Squall Manta|Tide|2250|1200|Its shadow crosses the harbour before a storm.
+Abalone Colossus|Tide|1150|2650|The city moors its last defence behind this living shell.
+Glasswake Leviathan|Tide|2800|1700|Leaves a sheet of still, glassy water in its wake.
+Moonwell Sovereign|Tide|2500|2950|The moonwell rises to meet her on the lowest tide.
+Moss Candle|Hollow|300|1150|Blooms in the seams between grave markers.
+Chalk Skitter|Hollow|850|500|Leaves chalk tracks across the vault walls.
+Bell Crow|Hollow|1050|450|Answers the old bell with one note of its own.
+Dustbound Page|Hollow|750|1000|Still carries the list of people lost in the vault.
+Gutter Shade|Hollow|950|750|Disappears whenever the lantern is lowered.
+Grave Cricket|Hollow|550|1300|Begins its song as soon as the last visitor leaves.
+Crypt Locksmith|Hollow|1300|1350|Makes a new key for every door it opens.
+Veil Lynx|Hollow|1650|700|Crosses corridors between the flickers of a candle.
+Oxbone Herald|Hollow|1450|1150|Announces each arrival with a knock at the vault door.
+Dusk Mummer|Hollow|1100|1550|A borrowed mask is the only thing its audience remembers.
+Mirror Warden|Hollow|1600|2100|Keeps every reflection on its own side of the glass.
+Ossuary Elk|Hollow|2100|1500|Its antlers ring against the ceiling of the old vault.
+Inkstone Golem|Hollow|1050|2750|Names carved into its body survive the wear of centuries.
+Nightglass Weaver|Hollow|1950|2650|Draws curtains of glass across the widest passages.
+Bellcrypt Regent|Hollow|2700|2000|The bell in his chamber tolls for nobody else.
+Thorn Runner|Ironwood|1000|550|Flattens its ears to slip under the thorn hedge.
+Bark Beetle|Ironwood|400|1050|Folds its shell into the grain of dead wood.
+Flint Hare|Ironwood|850|600|Leaves small sparks in the dry grass when startled.
+Pollen Sentry|Ironwood|650|1250|Stands watch under a rain of golden pollen.
+Root Fox|Ironwood|1050|800|Sleeps in the oldest roots of the orchard.
+Sapling Smith|Ironwood|700|1100|Turns fallen branches into surprisingly sharp tools.
+Bracken Archer|Ironwood|1550|800|Uses bracken tips to mark the safest route home.
+Verdigris Boar|Ironwood|1650|1000|Patrols the edges of the march in copper armour.
+Pinebound Swordsman|Ironwood|1500|1150|Carries a sword cut from the heart of a pine.
+Copper Badger|Ironwood|1150|1550|Takes over unattended forges one at a time.
+Canopy Sentinel|Ironwood|1950|1700|Looks down on the entire march from the oldest crown.
+Alloy Ram|Ironwood|2300|1350|Shatters loose stone by lowering its metal horns.
+Orchard Bastion|Ironwood|1150|2700|The gate never closes while the bastion is awake.
+Mistral Hart|Ironwood|2550|1800|Runs ahead of the wind through the topmost branches.
+Tangleroot Behemoth|Ironwood|1750|2900|The roots it gathers take the shape of a moving hill.

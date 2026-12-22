@@ -2,6 +2,24 @@
 <head th:replace="~{fragments :: head('My collection')}"></head>
 <body><div class="shell"><aside th:replace="~{fragments :: sidebar}"></aside><main class="main"><header th:replace="~{fragments :: topbar('My collection')}"></header><div class="content">
 <section class="page-heading"><p class="eyebrow">YOUR INVENTORY</p><h1>My collection</h1><p th:text="${entries.size()}+' unique cards discovered.'"></p></section>
+<section class="collection-milestones" aria-labelledby="milestone-heading">
+  <h2 id="milestone-heading">Collection milestones</h2>
+  <ul>
+    <li th:each="item : ${milestones}">
+      <h3 th:text="${item.milestone.label}"></h3>
+      <p th:text="${item.milestone.description}"></p>
+      <div class="milestone-meta">
+        <span th:if="${item.awarded}">Reward earned</span>
+        <span th:if="${!item.awarded and item.complete}">Ready after your next pack</span>
+        <span th:if="${!item.awarded and !item.complete and item.goal > 0}" th:text="|${item.count} / ${item.goal}|"></span>
+        <span th:if="${item.goal == 0}">Set unavailable</span>
+        <strong th:text="|+${item.milestone.coins} coins|"></strong>
+      </div>
+      <progress th:if="${!item.awarded and item.goal > 0}" th:value="${item.count}" th:max="${item.goal}"
+                th:aria-label="${item.milestone.label}"></progress>
+    </li>
+  </ul>
+</section>
 <div class="empty" th:if="${entries.isEmpty()}"><h2>Your collection awaits.</h2><p>Open your first pack to discover your cards.</p><a class="button primary" th:href="@{/packs}">Open a pack →</a></div>
 <div class="card-grid"><th:block th:each="entry:${entries}"><article th:replace="~{fragments :: card(${entry.card},${entry.quantity})}"></article></th:block></div>
 </div></main></div></body></html>

@@ -71,26 +71,48 @@ const packSounds = (() => {
     tone(time, frequency * 2.76, duration * .48, level * .2);
   }
 
+  function crystal(time, pitch, decay, volume) {
+    tone(time, pitch, decay, volume, 'triangle');
+    tone(time, pitch * 1.995, decay * .67, volume * .29);
+    tone(time + .008, pitch * 3.01, decay * .31, volume * .13);
+    tone(time + .083, pitch * .997, decay * .61, volume * .17);
+  }
+
   const raritySounds = {
     common(time) {
       tone(time, 435, .16, .12, 'triangle', 375);
     },
-    uncommon(time) {
+    rare(time) {
       tone(time, 392, .18, .14, 'triangle');
       tone(time + .075, 523, .22, .11, 'triangle');
     },
-    rare(time) {
-      [587, 880, 1175].forEach((pitch, index) => bell(time + index * .055, pitch, .34, .13));
+    'super-rare'(time) {
+      crystal(time, 587, .30, .12);
+      crystal(time + .07, 880, .39, .12);
     },
-    epic(time) {
-      texture(time, .31, .13, 500, 2750);
-      tone(time, 128, .38, .22, 'sine', 58);
-      [349, 523, 698].forEach((pitch, index) => bell(time + index * .08, pitch, .49, .16));
+    'ultra-rare'(time) {
+      texture(time, .14, .14, 3100, 1200);
+      tone(time, 155, .24, .22, 'sine', 83);
+      [392, 494, 587, 784].forEach((pitch, i) => crystal(time + i * .043, pitch, .49, .133));
     },
-    legendary(time) {
-      texture(time, .44, .23, 440, 7600);
-      tone(time, 110, .65, .33, 'sine', 42);
-      [262, 392, 523, 659, 784, 1047].forEach((pitch, index) => bell(time + index * .069, pitch, .72, .18));
+    'secret-rare'(time) {
+      tone(time, 164, .36, .24, 'sine', 82);
+      texture(time, .24, .12, 2800, 6400);
+      [330, 494, 659, 784, 988, 1319].forEach((pitch, i) => crystal(time + i * .046, pitch, .59, .125));
+    },
+    'ultimate-rare'(time) {
+      tone(time, 146, .5, .30, 'sine', 64);
+      tone(time, 221, .28, .14, 'triangle', 117);
+      texture(time, .28, .16, 2100, 520);
+      [294, 440, 587].forEach((pitch, i) => crystal(time + i * .031, pitch, .64, .15));
+      [740, 880, 1175].forEach((pitch, i) => crystal(time + .19 + i * .061, pitch, .64, .16));
+    },
+    'astral-rare'(time) {
+      tone(time, 131, .62, .34, 'sine', 56);
+      texture(time, .40, .18, 650, 7200);
+      [262, 392, 523, 659].forEach((pitch, i) => crystal(time + i * .034, pitch, .79, .13));
+      [784, 1047, 1319, 1568].forEach((pitch, i) => crystal(time + .18 + i * .057, pitch, .76, .15));
+      [523, 659, 1047].forEach(pitch => crystal(time + .41, pitch, .72, .08));
     }
   };
 
@@ -104,13 +126,17 @@ const packSounds = (() => {
     bell(time + .23, 1047, .37, .11);
   }
 
-  function playReveal(rarity, delay = 0) {
+  function playReveal(rarity, delay = 0, impact = .2) {
     unlock();
     if (!enabled || !context) return;
     const time = context.currentTime + .015 + delay;
     texture(time, .15, .2, 4200, 950);
     texture(time + .08, .075, .13, 1150);
-    (raritySounds[rarity] || raritySounds.common)(time + .2);
+    if (impact >= .33) {
+      texture(time + .08, impact - .09, .13, 360, 3100);
+      tone(time + .09, 142, impact - .08, .08, 'sine', 280);
+    }
+    (raritySounds[rarity] || raritySounds.common)(time + impact);
   }
 
   function playCoins() {

@@ -1,9 +1,9 @@
 package ba.unze.battlecards.config;
 
 import ba.unze.battlecards.model.Card;
+import ba.unze.battlecards.model.CardDesign;
 import ba.unze.battlecards.model.Pack;
 import ba.unze.battlecards.model.PackCover;
-import ba.unze.battlecards.model.Rarity;
 import ba.unze.battlecards.model.UserAccount;
 import ba.unze.battlecards.repository.CardRepository;
 import ba.unze.battlecards.repository.PackRepository;
@@ -35,12 +35,15 @@ public class SeedData {
                            @Value("${battlecards.demo.enabled}") boolean enabled,
                            @Value("${battlecards.admin.password}") String password) {
         return args -> {
+            jdbc.execute("CREATE TABLE IF NOT EXISTS installed_card_sets (code varchar(40) PRIMARY KEY)");
+            transaction.executeWithoutResult(status -> {
+                if (markInstalled(jdbc, "SEVEN_RARITIES")) migrateRarities(jdbc);
+            });
             if (!enabled) return;
 
             var starterCards = loadCards("starter-cards.txt", LEGACY_CARDS.size());
             var expansionCards = loadCards("expansion-cards.txt", Card.FIRST_EXPANSION_ART_INDEX);
 
-            jdbc.execute("CREATE TABLE IF NOT EXISTS installed_card_sets (code varchar(40) PRIMARY KEY)");
             transaction.executeWithoutResult(status -> {
                 boolean installFirstEdition = markInstalled(jdbc, "FIRST_EDITION");
                 if (!users.existsByUsername("admin")) {
@@ -66,6 +69,10 @@ public class SeedData {
                         .filter(SeedData::isOriginalVariableSizeBooster)
                         .forEach(pack -> pack.update(pack.getName(), BOOSTER_DESCRIPTION, pack.getPrice(), 5));
                 }
+                if (markInstalled(jdbc, "THEMED_BOOSTERS")) {
+                    packs.saveAll(List.of(booster(PackCover.WRATH, 150), booster(PackCover.ASTRAL, 150),
+                        booster(PackCover.THRONE, 150)));
+                }
             });
         };
     }
@@ -83,9 +90,36 @@ public class SeedData {
     }
 
     private static Card readCard(String line, int artIndex) {
-        String[] fields = line.split("\\|", 6);
-        return new Card(fields[0], fields[1], Rarity.valueOf(fields[2]),
-            Integer.parseInt(fields[3]), Integer.parseInt(fields[4]), fields[5], artIndex);
+        String[] fields = line.split("\\|", 5);
+        CardDesign design = CardDesign.of(artIndex);
+        if (design == null || !design.name().equals(fields[0])) {
+            throw new IllegalStateException("Missing design for " + fields[0]);
+        }
+        return new Card(fields[0], fields[1], design.rarity(),
+            Integer.parseInt(fields[2]), Integer.parseInt(fields[3]), fields[4], artIndex);
+    }
+
+    private static void migrateRarities(JdbcTemplate jdbc) {
+        jdbc.execute("ALTER TABLE cards DROP CONSTRAINT IF EXISTS cards_rarity_check");
+        jdbc.execute("ALTER TABLE packs DROP CONSTRAINT IF EXISTS packs_cover_check");
+        jdbc.update("UPDATE cards SET rarity = 'RARE' WHERE rarity = 'UNCOMMON'");
+        jdbc.update("UPDATE cards SET rarity = 'ULTRA_RARE' WHERE rarity = 'EPIC'");
+        jdbc.update("UPDATE cards SET rarity = 'SECRET_RARE' WHERE rarity = 'LEGENDARY'");
+        for (int index = 0; index <= Card.LAST_ART_INDEX; index++) {
+            CardDesign design = CardDesign.of(index);
+            jdbc.update("UPDATE cards SET rarity = ? WHERE art_index = ? AND name = ?",
+                design.rarity().name(), design.artIndex(), design.name());
+        }
+        jdbc.execute("""
+            ALTER TABLE cards ADD CONSTRAINT cards_rarity_check CHECK (
+                rarity IN ('COMMON','RARE','SUPER_RARE','ULTRA_RARE','SECRET_RARE','ULTIMATE_RARE','ASTRAL_RARE')
+            )
+            """);
+        jdbc.execute("""
+            ALTER TABLE packs ADD CONSTRAINT packs_cover_check CHECK (
+                cover IN ('EMBER','TIDE','HOLLOW','IRONWOOD','WRATH','ASTRAL','THRONE')
+            )
+            """);
     }
 
     private static boolean isLegacyCard(Card card) {
@@ -105,7 +139,7 @@ public class SeedData {
         return switch (cover) {
             case EMBER -> matchesBooster(pack, 3, 90, "Three cards from First Edition.");
             case TIDE -> matchesBooster(pack, 4, 120, "Four cards from First Edition.");
-            case HOLLOW -> false;
+            case HOLLOW, WRATH, ASTRAL, THRONE -> false;
             case IRONWOOD -> matchesBooster(pack, 6, 180, "Six cards from First Edition.");
         };
     }
@@ -115,7 +149,8 @@ public class SeedData {
     }
 
     private static Pack booster(PackCover cover, int price) {
-        Pack pack = new Pack(cover.getLabel(), BOOSTER_DESCRIPTION, price, 5);
+        Pack pack = new Pack(cover.getLabel(), cover.ordinal() < 4 ? BOOSTER_DESCRIPTION
+            : cover.getTheme() + ". Five cards, with one premium slot.", price, 5);
         pack.setCover(cover);
         return pack;
     }

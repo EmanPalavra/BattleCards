@@ -25,25 +25,28 @@
       </div>
 
       <ol class="opening-hand" data-hand hidden aria-label="Cards in this pack">
-        <li class="opening-card" th:each="card, position : ${drawn}" data-card
+        <li class="opening-card" th:each="pull, position : ${opening.pulls}" data-card
+            th:with="card=${pull.card}" th:data-new="${pull.newCard}"
             th:data-name="${card.name}" th:data-rarity="${card.rarity.label}"
-            th:data-tier="${#strings.toLowerCase(card.rarity.name())}">
+            th:data-tier="${card.rarity.cssName}" th:data-premium="${position.last}">
           <div class="pull-tilt" data-inspect>
             <div class="pull-flip" data-flip>
               <div class="pull-back" aria-hidden="true">
                 <div class="pull-back-border">
                   <span class="pull-crest">✦</span>
                   <strong>BattleCards</strong>
+                  <small th:if="${position.last}">Premium slot</small>
                 </div>
               </div>
               <div class="pull-face" data-face tabindex="-1" inert aria-hidden="true">
                 <template>
-                  <article th:replace="~{fragments :: card(${card}, null)}"></article>
+                  <th:block th:replace="~{pack-opening :: result(${pull})}"></th:block>
                 </template>
               </div>
             </div>
           </div>
-          <button type="button" class="pull-hit" data-reveal th:aria-label="'Reveal card ' + ${position.count}"></button>
+          <button type="button" class="pull-hit" data-reveal
+                  th:aria-label="${position.last ? 'Reveal premium card' : 'Reveal card ' + position.count}"></button>
         </li>
       </ol>
     </div>
@@ -52,8 +55,10 @@
 
   <div class="opening-controls" data-controls hidden>
     <button class="button primary" type="button" data-rip>Rip Open <span aria-hidden="true">✦</span></button>
+    <button class="button secondary" type="button" data-skip>Skip animation</button>
     <button class="button primary" type="button" data-reveal-all hidden>Reveal All</button>
     <form th:action="@{/packs/{id}/open(id=${openedPack.id})}" method="post" data-repeat hidden>
+      <input type="hidden" name="purchaseKey" th:value="${purchaseKey}">
       <button class="button primary" type="submit" th:disabled="${currentUser.coins < openedPack.price}"
               th:data-price="${openedPack.price}">
         <span>Open Another Pack</span>
@@ -62,14 +67,34 @@
     </form>
     <a class="button secondary" href="#packs-on-sale" data-browse hidden>Back to shop</a>
   </div>
+  <div class="opening-results" data-opening-results hidden>
+    <div th:replace="~{pack-opening :: recap(${opening})}"></div>
+  </div>
   <p class="opening-error" data-error role="alert"></p>
   <a class="text-link opening-history-link" th:href="@{/history}" data-history hidden>View opening history ↗</a>
 
   <noscript>
     <div class="card-grid">
-      <th:block th:each="card : ${drawn}">
-        <article th:replace="~{fragments :: card(${card}, null)}"></article>
-      </th:block>
+      <div class="opening-fallback-card" th:each="pull : ${opening.pulls}">
+        <th:block th:replace="~{pack-opening :: result(${pull})}"></th:block>
+      </div>
     </div>
+    <div class="opening-results"><div th:replace="~{pack-opening :: recap(${opening})}"></div></div>
   </noscript>
 </section>
+
+<th:block th:fragment="result(pull)">
+  <article th:replace="~{fragments :: card(${pull.card}, null)}"></article>
+  <span class="pull-result-label" th:classappend="${pull.newCard ? 'new-pull' : ''}"
+        th:text="${pull.newCard ? 'New to collection' : '×' + pull.copies + ' owned'}">New to collection</span>
+</th:block>
+
+<div th:fragment="recap(opening)" class="opening-recap">
+  <p th:text="|${opening.newCount} new · ${opening.pulls.size() - opening.newCount} duplicates|"></p>
+  <ul th:unless="${opening.rewards.isEmpty()}" aria-label="Milestone rewards">
+    <li th:each="reward : ${opening.rewards}">
+      <strong th:text="${reward.label}"></strong>
+      <span th:text="|+${reward.coins} coins|"></span>
+    </li>
+  </ul>
+</div>

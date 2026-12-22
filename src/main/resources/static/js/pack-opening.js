@@ -1,6 +1,15 @@
 (() => {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const particleCounts = { common: 5, uncommon: 5, rare: 13, epic: 24, legendary: 42, tear: 27 };
+  const revealMotion = {
+    common: { duration: 460, beat: 195, particles: 3 },
+    rare: { duration: 520, beat: 220, particles: 7 },
+    'super-rare': { duration: 620, beat: 260, particles: 11 },
+    'ultra-rare': { duration: 760, beat: 330, particles: 17, rings: 1 },
+    'secret-rare': { duration: 880, beat: 380, particles: 24, rings: 2 },
+    'ultimate-rare': { duration: 980, beat: 420, particles: 30, rings: 3 },
+    'astral-rare': { duration: 1120, beat: 480, particles: 38, rings: 4 },
+    tear: { particles: 27 }
+  };
   let shopBusy = false;
 
   function finishAnimations(...elements) {
@@ -78,9 +87,18 @@
     ring.className = 'opening-ring';
     flash.append(ring);
 
-    const count = particleCounts[tier];
-    const radius = tier === 'legendary' ? 176 : tier === 'tear' || tier === 'epic' ? 128 : 74;
-    const duration = tier === 'legendary' ? 1700 : 850;
+    const motion = revealMotion[tier];
+    for (let index = 0; index < (motion.rings || 0); index++) {
+      const halo = document.createElement('span');
+      halo.className = 'opening-halo';
+      halo.style.setProperty('--halo-delay', `${index * 65}ms`);
+      halo.style.setProperty('--halo-angle', `${index * 47}deg`);
+      flash.append(halo);
+    }
+
+    const count = motion.particles;
+    const radius = 65 + 3 * count;
+    const duration = 620 + (motion.rings || 0) * 135;
     for (let index = 0; index < count; index++) {
       const angle = ((index + Math.random()) / count) * 2 * Math.PI;
       const distance = radius * (.48 + Math.random() * .52);
@@ -120,6 +138,7 @@
       const button = form.querySelector('button');
       if (next) {
         const nextButton = next.querySelector('button');
+        form.elements.purchaseKey.value = next.elements.purchaseKey.value;
         button.disabled = nextButton.disabled || form.hasAttribute('data-submitted');
         button.replaceChildren(...nextButton.childNodes);
       } else {
@@ -206,7 +225,9 @@
     const hand = panel.querySelector('[data-hand]');
     const effects = panel.querySelector('[data-effects]');
     const status = panel.querySelector('[data-status]');
+    const results = panel.querySelector('[data-opening-results]');
     const ripButton = panel.querySelector('[data-rip]');
+    const skipButton = panel.querySelector('[data-skip]');
     const allButton = panel.querySelector('[data-reveal-all]');
     const repeat = panel.querySelector('[data-repeat]');
     const repeatButton = repeat.querySelector('button');
@@ -220,18 +241,20 @@
     const resetTilt = watchFoil(wrapper, panel.querySelector('[data-wrapper-tilt]'),
       () => panel.dataset.phase === 'sealed' && !seal.matches(':active'));
 
-    async function rip() {
+    async function rip(skip = false) {
       if (panel.dataset.phase !== 'sealed') return;
-      const focusOnPack = [ripButton, seal].includes(document.activeElement);
+      const focusOnPack = [ripButton, seal, skipButton].includes(document.activeElement);
+      if (skip) panel.dataset.skipTear = '';
       panel.dataset.phase = 'tearing';
       status.textContent = 'Opening your pack…';
       resetTilt();
-      packSounds.playRip();
-      if (!reducedMotion.matches) {
+      if (!skip) packSounds.playRip();
+      if (!skip && !reducedMotion.matches) {
         burst(effects, seal, 'tear');
         shake(scene, 5);
       }
       ripButton.hidden = true;
+      skipButton.hidden = true;
       seal.hidden = true;
       await finishAnimations(panel.querySelector('[data-strip]'), panel.querySelector('[data-wrapper-body]'));
       wrapper.hidden = true;
@@ -249,21 +272,24 @@
       if (card.hasAttribute('data-flipped')) return;
       const hit = card.querySelector('[data-reveal]');
       const face = card.querySelector('[data-face]');
+      const motion = revealMotion[card.dataset.tier];
+      const animate = announce && !reducedMotion.matches;
       const restoreFocus = document.activeElement === hit;
       face.append(face.querySelector('template').content.cloneNode(true));
+      card.style.setProperty('--flip-duration', `${motion.duration}ms`);
       card.dataset.flipped = '';
       hit.hidden = true;
-      packSounds.playReveal(card.dataset.tier, soundDelay);
+      packSounds.playReveal(card.dataset.tier, soundDelay, animate ? motion.beat / 1000 : .11);
 
       const flip = card.querySelector('[data-flip]');
       let effectTimer;
-      if (!reducedMotion.matches) {
+      if (animate) {
         effectTimer = window.setTimeout(() => {
           if (reducedMotion.matches) return;
           const tier = card.dataset.tier;
           burst(effects, card, tier);
-          if (tier === 'legendary') shake(scene, 10);
-        }, 215);
+          if (tier === 'astral-rare') shake(scene, 6);
+        }, motion.beat);
       }
       await finishAnimations(flip);
       window.clearTimeout(effectTimer);
@@ -272,8 +298,9 @@
       if (restoreFocus && document.activeElement === document.body) face.focus({ preventScroll: true });
 
       revealed++;
+      const ownership = card.dataset.new === 'true' ? ' New to collection.' : '';
       if (announce) {
-        status.textContent = `${card.dataset.name} · ${card.dataset.rarity}. ${revealed} of ${cards.length} revealed.`;
+        status.textContent = `${card.dataset.name} · ${card.dataset.rarity}.${ownership} ${revealed} of ${cards.length} revealed.`;
       }
       if (revealed === cards.length) {
         const focusOnAll = document.activeElement === allButton;
@@ -281,8 +308,9 @@
         allButton.hidden = true;
         repeat.hidden = false;
         browse.hidden = false;
-        const summary = `All ${cards.length} cards were added to your collection.`;
-        status.textContent = (announce ? `${card.dataset.name} · ${card.dataset.rarity}. ` : '') + summary
+        results.hidden = false;
+        const summary = `All ${cards.length} cards added. ${results.querySelector('p').textContent}.`;
+        status.textContent = (announce ? `${card.dataset.name} · ${card.dataset.rarity}.${ownership} ` : '') + summary
           + (repeatButton.disabled ? ' You need more coins to buy another pack.' : '');
         if (focusOnAll) (repeatButton.disabled ? browse : repeatButton).focus({ preventScroll: true });
       }
@@ -294,13 +322,8 @@
       allButton.setAttribute('aria-disabled', 'true');
       packSounds.unlock();
       const remaining = cards.filter(card => !card.hasAttribute('data-flipped'));
-      const skipMotion = reducedMotion.matches;
-      await Promise.all(remaining.map(async (card, index) => {
-        if (index > 0 && !skipMotion) {
-          await new Promise(resolve => window.setTimeout(resolve, index * 160));
-        }
-        await reveal(card, false, skipMotion ? index * .14 : 0);
-      }));
+      panel.dataset.skipReveal = '';
+      await Promise.all(remaining.map((card, index) => reveal(card, false, index * .11)));
     });
 
     cards.forEach((card, index) => {
@@ -355,7 +378,8 @@
     });
 
     watchTearStrip(seal, rip);
-    ripButton.addEventListener('click', rip);
+    ripButton.addEventListener('click', () => void rip());
+    skipButton.addEventListener('click', () => void rip(true));
     stage.hidden = false;
     panel.querySelector('[data-controls]').hidden = false;
     status.textContent = 'Drag across the seal or press Rip Open.';

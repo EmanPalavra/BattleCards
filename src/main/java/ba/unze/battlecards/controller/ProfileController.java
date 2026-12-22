@@ -2,6 +2,7 @@ package ba.unze.battlecards.controller;
 
 import ba.unze.battlecards.model.UserAccount;
 import ba.unze.battlecards.service.ProfileAvatarService;
+import ba.unze.battlecards.service.ProfileFavoritesService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -12,23 +13,42 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.io.IOException;
 import java.security.Principal;
+import java.util.List;
 
 @Controller
 public class ProfileController {
     private final ProfileAvatarService avatars;
+    private final ProfileFavoritesService favorites;
 
-    public ProfileController(ProfileAvatarService avatars) {
+    public ProfileController(ProfileAvatarService avatars, ProfileFavoritesService favorites) {
         this.avatars = avatars;
+        this.favorites = favorites;
     }
 
     @GetMapping("/profile")
-    public String profile(Model model) {
+    public String profile(Principal principal, Model model) {
         model.addAttribute("page", "profile");
+        model.addAttribute("showcase", favorites.showcase(principal.getName()));
+        model.addAttribute("favoriteLimit", ProfileFavoritesService.LIMIT);
         return "profile";
+    }
+
+    @PostMapping("/profile/favorites")
+    public String saveFavorites(Principal principal, @RequestParam(name = "cardIds", required = false) List<Long> ids,
+                                RedirectAttributes flash) {
+        try {
+            favorites.save(principal.getName(), ids == null ? List.of() : ids);
+            flash.addFlashAttribute("message", "Favorite cards saved.");
+            flash.addFlashAttribute("favoritesSaved", true);
+        } catch (IllegalArgumentException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/profile";
     }
 
     @GetMapping(value = "/profile/avatar", produces = MediaType.IMAGE_JPEG_VALUE)

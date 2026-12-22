@@ -1,0 +1,85 @@
+/* Individual card illustrations and portrait booster art. */
+.artwork.art-0 { background: url('../images/cards/bc-00.webp') center / cover; }
+.artwork.art-1 { background: url('../images/cards/bc-01.webp') center / cover; }
+.artwork.art-2 { background: url('../images/cards/bc-02.webp') center / cover; }
+.artwork.art-3 { background: url('../images/cards/bc-03.webp') center / cover; }
+.artwork.art-4 { background: url('../images/cards/bc-04.webp') center / cover; }
+.artwork.art-5 { background: url('../images/cards/bc-05.webp') center / cover; }
+.artwork.art-6 { background: url('../images/cards/bc-06.webp') center / cover; }
+.artwork.art-7 { background: url('../images/cards/bc-07.webp') center / cover; }
+.artwork.art-8 { background: url('../images/cards/bc-08.webp') center / cover; }
+.artwork.art-9 { background: url('../images/cards/bc-09.webp') center / cover; }
+.artwork.art-10 { background: url('../images/cards/bc-10.webp') center / cover; }
+.artwork.art-11 { background: url('../images/cards/bc-11.webp') center / cover; }
+.artwork.art-12 { background: url('../images/cards/bc-12.webp') center / cover; }
+.artwork.art-13 { background: url('../images/cards/bc-13.webp') center / cover; }
+.artwork.art-14 { background: url('../images/cards/bc-14.webp') center / cover; }
+.artwork.art-15 { background: url('../images/cards/bc-15.webp') center / cover; }
+.artwork.art-16 { background: url('../images/cards/bc-16.webp') center / cover; }
+.artwork.art-17 { background: url('../images/cards/bc-17.webp') center / cover; }
+.artwork.art-18 { background: url('../images/cards/bc-18.webp') center / cover; }
+.artwork.art-19 { background: url('../images/cards/bc-19.webp') center / cover; }
+.artwork.art-20 { background: url('../images/cards/bc-20.webp') center / cover; }
+.artwork.art-21 { background: url('../images/cards/bc-21.webp') center / cover; }
+.artwork.art-22 { background: url('../images/cards/bc-22.webp') center / cover; }
+.artwork.art-23 { background: url('../images/cards/bc-23.webp') center / cover; }
+.artwork.art-24 { background: url('../images/cards/bc-24.webp') center / cover; }
+.artwork.art-25 { background: url('../images/cards/bc-25.webp') center / cover; }
+.artwork.art-26 { background: url('../images/cards/bc-26.webp') center / cover; }
+.artwork.art-27 { background: url('../images/cards/bc-27.webp') center / cover; }
+.artwork.art-28 { background: url('../images/cards/bc-28.webp') center / cover; }
+.artwork.art-29 { background: url('../images/cards/bc-29.webp') center / cover; }
+.artwork.art-30 { background: url('../images/cards/bc-30.webp') center / cover; }
+.artwork.art-31 { background: url('../images/cards/bc-31.webp') center / cover; }
+.artwork.art-32 { background: url('../images/cards/bc-32.webp') center / cover; }
+.artwork.art-33 { background: url('../images/cards/bc-33.webp') center / cover; }
+.artwork.art-34 { background: url('../images/cards/bc-34.webp') center / cover; }
+.artwork.art-35 { background: url('../images/cards/bc-35.webp') center / cover; }
+.artwork.art-36 { background: url('../images/cards/bc-36.webp') center / cover; }
+.artwork.art-37 { background: url('../images/cards/bc-37.webp') center / cover; }
+.artwork.art-38 { background: url('../images/cards/bc-38.webp') center / cover; }
+.artwork.art-39 { background: url('../images/cards/bc-39.webp') center / cover; }
+.artwork.art-40 { background: url('../images/cards/bc-40.webp') center / cover; }
+.artwork.art-41 { background: url('../images/cards/bc-41.webp') center / cover; }
+.artwork.art-42 { background: url('../images/cards/bc-42.webp') center / cover; }
+.artwork.art-43 { background: url('../images/cards/bc-43.webp') center / cover; }
+.artwork.art-44 { background: url('../images/cards/bc-44.webp') center / cover; }
+.artwork.art-45 { background: url('../images/cards/bc-45.webp') center / cover; }
+.artwork.art-46 { background: url('../images/cards/bc-46.webp') center / cover; }
+.artwork.art-47 { background: url('../images/cards/bc-47.webp') center / cover; }
+.artwork.art-48 { background: url('../images/cards/bc-48.webp') center / cover; }
+.artwork.art-49 { background: url('../images/cards/bc-49.webp') center / cover; }
+.artwork.art-50 { background: url('../images/cards/bc-50.webp') center / cover; }
+.artwork.art-51 { background: url('../images/cards/bc-51.webp') center / cover; }
+.artwork.art-52 { background: url('../images/cards/bc-52.webp') center / cover; }
+.artwork.art-53 { background: url('../images/cards/bc-53.webp') center / cover; }
+.artwork.art-54 { background: url('../images/cards/bc-54.webp') center / cover; }
+.artwork.art-55 { background: url('../images/cards/bc-55.webp') center / cover; }
+.artwork.art-56 { background: url('../images/cards/bc-56.webp') center / cover; }
+.artwork.art-57 { background: url('../images/cards/bc-57.webp') center / cover; }
+.artwork.art-58 { background: url('../images/cards/bc-58.webp') center / cover; }
+.artwork.art-59 { background: url('../images/cards/bc-59.webp') center / cover; }
+.artwork.art-60 { background: url('../images/cards/bc-60.webp') center / cover; }
+.artwork.art-61 { background: url('../images/cards/bc-61.webp') center / cover; }
+.artwork.art-62 { background: url('../images/cards/bc-62.webp') center / cover; }
+.artwork.art-63 { background: url('../images/cards/bc-63.webp') center / cover; }
+.artwork.art-64 { background: url('../images/cards/bc-64.webp') center / cover; }
+.artwork.art-65 { background: url('../images/cards/bc-65.webp') center / cover; }
+.artwork.art-66 { background: url('../images/cards/bc-66.webp') center / cover; }
+.artwork.art-67 { background: url('../images/cards/bc-67.webp') center / cover; }
+.artwork.art-68 { background: url('../images/cards/bc-68.webp') center / cover; }
+.artwork.art-69 { background: url('../images/cards/bc-69.webp') center / cover; }
+.artwork.art-70 { background: url('../images/cards/bc-70.webp') center / cover; }
+.artwork.art-71 { background: url('../images/cards/bc-71.webp') center / cover; }
+.artwork.art-72 { background: url('../images/cards/bc-72.webp') center / cover; }
+.artwork.art-73 { background: url('../images/cards/bc-73.webp') center / cover; }
+.artwork.art-74 { background: url('../images/cards/bc-74.webp') center / cover; }
+.artwork.art-75 { background: url('../images/cards/bc-75.webp') center / cover; }
+.cover-ember { --wrapper-art: url('../images/boosters/ember.webp'); }
+.cover-tide { --wrapper-art: url('../images/boosters/tide.webp'); }
+.cover-hollow { --wrapper-art: url('../images/boosters/hollow.webp'); }
+.cover-ironwood { --wrapper-art: url('../images/boosters/ironwood.webp'); }
+.cover-wrath { --wrapper-art: url('../images/boosters/wrath.webp'); }
+.cover-astral { --wrapper-art: url('../images/boosters/astral.webp'); }
+.cover-throne { --wrapper-art: url('../images/boosters/throne.webp'); }
+.booster .booster-art { background: var(--wrapper-art) center / cover; }

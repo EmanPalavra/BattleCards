@@ -47,13 +47,15 @@ BattleCards je kolekcionarska web aplikacija: korisnik se registruje, prijavljuj
 HTML forme šalju POST sa skrivenim poljem _method=PUT ili DELETE; Spring HiddenHttpMethodFilter pretvara ih u traženu HTTP metodu prije kontrolera. CSRF nije isključen. Brisanje kartice već u nečijoj kolekciji je spriječeno radi integriteta baze.
 
 ## Podaci
-First Edition ima 70 kartica i četiri standardna paketa s različitim omotima i po pet kartica. Svi paketi koriste zajednički katalog. Težine rijetkosti su Common 50, Uncommon 28, Rare 15, Epic 6 i Legendary 1. Ako neki nivo nema kartice, težine ostalih se proporcionalno normalizuju. Duplikati povećavaju količinu u kolekciji. PostgreSQL čuva saldo, kartice i nazive iz trenutka otvaranja u historiji.
+Katalog ima 70 aktivnih kartica i sedam standardnih paketa s po pet kartica. Četiri mjesta daju Common, a posljednje garantuje Rare ili višu rijetkost. Podrazumijevane šanse premium mjesta su Rare 70%, Super Rare 17%, Ultra Rare 8%, Secret Rare 3%, Ultimate Rare 1,65% i Astral Rare 0,35%. Postavi `PREMIUM_SLOT_WEIGHTS` na šest cijelih težina u baznim poenima, redom od Rare do Astral Rare, ako želiš promijeniti zadane šanse. Zbir mora biti 10.000.
 
-Nakon kupovine povuci preko gornjeg šava ili pritisni **Rip Open**. Karte možeš okrenuti pojedinačno ili odjednom pomoću **Reveal All**, a pokazivačem možeš nagnuti otkrivenu kartu. Common i Uncommon dijele blagi svjetlosni efekat, Rare ima plavu auru, Epic ljubičasti bljesak, a Legendary zlatne iskre i trajni sjaj folije. **Open Another Pack** kupuje novi primjerak istog paketa. Postavka za smanjeno kretanje preskače animacije. Katalog ima poređenje u kojem se ATK jedne karte poredi s DEF druge. Rang 1–6 zavisi od zbira ATK i DEF, a rijetkost određuje šansu izvlačenja.
+Paket ima tematski fond i odabire karticu ponderisano unutar već izvučene rijetkosti. Detalji paketa prikazuju dostupne, istaknute i ekskluzivne kartice. Ako nedostaje obavezna rijetkost, kupovina tog paketa je privremeno zaustavljena. Duplikati povećavaju količinu u kolekciji. PostgreSQL čuva saldo, kartice i nazive iz trenutka otvaranja u historiji, a ponovljeni zahtjev za istu kupovinu se odbija.
 
-**Sound effects** u prodavnici uključuje ili utišava zvukove otvaranja, karata i nagrade za novčiće. Svaka rijetkost ima svoj zvuk. Klik na profil otvara postavke slike, gdje možeš dodati JPG ili PNG do 5 MB. **Remember me** pamti prijavu do 30 dana na istom pregledniku. Odjava poništava zapamćenu prijavu.
+Nakon kupovine povuci preko gornjeg šava ili pritisni **Rip Open**. **Skip animation** odmah prikazuje poleđine kartica. Okreni ih pojedinačno ili ih prikaži odjednom pomoću **Reveal All**. Na mobilnom je folija vidljiva statično, a na desktopu reaguje na pokazivač. **Open Another Pack** kupuje novi primjerak istog paketa. Katalog ima poređenje ATK i DEF, a rang 1–6 zavisi od njihovog zbira.
 
-Pokretanje s uključenim `DEMO_ENABLED` instalira First Edition i proširenje od deset kartica. Postojeća baza dobija proširenje jednom i zadržava ranije kartice, kolekcije i saldo. Standardni paketi koji imaju originalne postavke prelaze na pet kartica po paketu po postojećim cijenama. Izbrisani unosi se ne vraćaju pri ponovnom pokretanju. Origins karte ostaju vidljive u kolekcijama u kojima su ranije osvojene.
+**Sound effects** u prodavnici uključuje ili utišava zvukove otvaranja, karata i nagrade za novčiće. Svaka rijetkost ima svoj zvuk. U profilu možeš dodati JPG ili PNG sliku do 5 MB i izložiti do pet omiljenih karata iz svoje kolekcije. **Remember me** pamti prijavu do 30 dana na istom pregledniku. Odjava poništava zapamćenu prijavu.
+
+Pokretanje s uključenim `DEMO_ENABLED` instalira First Edition, proširenje od deset kartica i tri tematska paketa. Jednokratna migracija u postojećoj bazi mijenja klasifikaciju po rijetkosti na istim zapisima. Standardni paketi koji imaju stare originalne postavke prelaze na pet kartica po postojećim cijenama. Origins karte ostaju vidljive u kolekcijama u kojima su ranije osvojene.
 
 ## Testiranje
 `mvn test` pokreće osnovne JUnit testove bez baze. Za integracijski test koristi **zasebnu testnu PostgreSQL bazu**, npr. `battlecards_test`. Postavi `DB_URL` na tu bazu, `DB_USER`, `DB_PASSWORD` i `BATTLECARDS_RUN_IT=true`, pa pokreni `mvn test`. Test upisuje podatke i provjerava registraciju, prijavu, otvaranje paketa, kolekciju, historiju, pristup administraciji i CRUD kartica.
@@ -66,3 +68,5 @@ Pokretanje s uključenim `DEMO_ENABLED` instalira First Edition i proširenje od
 - Završni ZIP nazvati brIndeksa1_brIndeksa2_brIndeksa3_WP.ZIP.
 
 Detaljnije: docs/PROJEKTNA_DOKUMENTACIJA.md i docs/Projektna-dokumentacija.pdf.
+
+[Fondovi paketa, raspodjela rijetkosti i rezultati simulacije](docs/BOOSTERS.md)

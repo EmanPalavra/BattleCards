@@ -1,5 +1,7 @@
 package ba.unze.battlecards.model;
 import jakarta.persistence.*;
+import java.util.ArrayList;
+import java.util.List;
 @Entity
 @Table(name="accounts")
 public class UserAccount {
@@ -9,6 +11,12 @@ public class UserAccount {
     @Column(nullable=false,length=20) private String role = "USER";
     @Column(nullable=false) private int coins = 500;
     @Column(columnDefinition="bytea") private byte[] avatar;
+    private Integer milestoneFlags;
+    @ElementCollection
+    @CollectionTable(name = "profile_favorite_cards", joinColumns = @JoinColumn(name = "account_id"))
+    @OrderColumn(name = "display_slot")
+    @Column(name = "card_id", nullable = false)
+    private List<Long> favoriteCardIds = new ArrayList<>();
     protected UserAccount() {}
     public UserAccount(String username,String passwordHash,String role) {
         this.username=username; this.passwordHash=passwordHash; this.role=role;
@@ -18,9 +26,25 @@ public class UserAccount {
     public String getPasswordHash(){return passwordHash;}
     public String getRole(){return role;}
     public int getCoins(){return coins;}
+    public List<Long> getFavoriteCardIds() { return List.copyOf(favoriteCardIds); }
+    public void setFavoriteCardIds(List<Long> ids) {
+        favoriteCardIds.clear();
+        favoriteCardIds.addAll(ids);
+    }
     public byte[] getAvatar(){return avatar;}
     public boolean hasAvatar(){return avatar != null;}
     public void setAvatar(byte[] avatar){this.avatar = avatar;}
+    public boolean hasMilestone(CollectionMilestone milestone) {
+        int flags = milestoneFlags == null ? 0 : milestoneFlags;
+        return (flags & milestone.getFlag()) != 0;
+    }
+
+    public boolean awardMilestone(CollectionMilestone milestone) {
+        if (hasMilestone(milestone) || coins > Integer.MAX_VALUE - milestone.getCoins()) return false;
+        coins += milestone.getCoins();
+        milestoneFlags = (milestoneFlags == null ? 0 : milestoneFlags) | milestone.getFlag();
+        return true;
+    }
     public void claimDailyCoins() {
         coins = Math.addExact(coins, 250);
     }

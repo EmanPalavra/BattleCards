@@ -1,5 +1,7 @@
 package ba.unze.battlecards;
 import ba.unze.battlecards.repository.*;
+import ba.unze.battlecards.service.CollectionService;
+import ba.unze.battlecards.model.CollectionMilestone;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +23,32 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @EnabledIfEnvironmentVariable(named="BATTLECARDS_RUN_IT",matches="true")
 class PostgresIntegrationTest {
+    @Test void savesOrderedFavoritesFromTheOwnersCollection() throws Exception {
+        String username = "favorites_" + UUID.randomUUID().toString().substring(0, 8);
+        var account = users.save(new ba.unze.battlecards.model.UserAccount(username, "hash", "USER"));
+        var available = cards.findAll().stream().filter(card -> !card.isRetired()).limit(3).toList();
+        var first = available.get(0);
+        var second = available.get(1);
+        var unowned = available.get(2);
+        collection.save(new ba.unze.battlecards.model.UserCard(account, first));
+        collection.save(new ba.unze.battlecards.model.UserCard(account, second));
+
+        mvc.perform(post("/profile/favorites").with(user(username)).with(csrf())
+                .param("cardIds", second.getId().toString(), "", first.getId().toString()))
+            .andExpect(redirectedUrl("/profile")).andExpect(flash().attributeExists("message"));
+        mvc.perform(post("/profile/favorites").with(user(username)).with(csrf())
+                .param("cardIds", unowned.getId().toString()))
+            .andExpect(flash().attributeExists("error"));
+        mvc.perform(post("/profile/favorites").with(user(username)).with(csrf())
+                .param("cardIds", first.getId().toString(), first.getId().toString()))
+            .andExpect(flash().attributeExists("error"));
+        mvc.perform(get("/profile").with(user(username))).andExpect(status().isOk())
+            .andExpect(content().string(containsString("2 of 5 on display")));
+        mvc.perform(post("/profile/favorites").with(user(username)).with(csrf()).param("cardIds", "", ""))
+            .andExpect(flash().attributeExists("message"));
+        mvc.perform(get("/profile").with(user(username))).andExpect(content().string(containsString("0 of 5 on display")));
+    }
+
     @Autowired MockMvc mvc;
     @Autowired UserAccountRepository users;
     @Autowired PackRepository packs;
@@ -96,8 +124,16 @@ class PostgresIntegrationTest {
         mvc.perform(post("/packs/daily-coins").with(user(username)).with(csrf())).andExpect(redirectedUrl("/packs"));
         assertEquals(1000, users.findByUsername(username).orElseThrow().getCoins());
         var pack=packs.findAll().getFirst();
-        mvc.perform(post("/packs/{id}/open",pack.getId()).with(user(username)).with(csrf())).andExpect(redirectedUrl("/packs"));
-        assertEquals(1000-pack.getPrice(),users.findByUsername(username).orElseThrow().getCoins());
+        String purchaseKey = UUID.randomUUID().toString();
+        var purchase = mvc.perform(post("/packs/{id}/open",pack.getId()).with(user(username)).with(csrf()).param("purchaseKey", purchaseKey))
+            .andExpect(redirectedUrl("/packs")).andReturn();
+        var opening = (CollectionService.OpeningResult) purchase.getFlashMap().get("opening");
+        mvc.perform(get("/packs").with(user(username)).flashAttrs(purchase.getFlashMap()))
+            .andExpect(status().isOk()).andExpect(content().string(containsString("New to collection")));
+        mvc.perform(post("/packs/{id}/open",pack.getId()).with(user(username)).with(csrf()).param("purchaseKey", purchaseKey))
+            .andExpect(redirectedUrl("/packs")).andExpect(flash().attributeExists("error"));
+        int rewards = opening.rewards().stream().mapToInt(CollectionMilestone::getCoins).sum();
+        assertEquals(1000-pack.getPrice()+rewards,users.findByUsername(username).orElseThrow().getCoins());
         assertEquals(pack.getCardCount(),collection.findCollection(username).stream().mapToInt(x->x.getQuantity()).sum());
         assertEquals(1,openings.findByAccountUsernameOrderByOpenedAtDesc(username).size());
         mvc.perform(get("/collection").with(user(username))).andExpect(status().isOk());

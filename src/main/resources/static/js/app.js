@@ -1,3 +1,14 @@
+const passwordToggle = document.querySelector('[data-password-toggle]');
+if (passwordToggle) {
+  const password = document.getElementById(passwordToggle.getAttribute('aria-controls'));
+  passwordToggle.addEventListener('click', () => {
+    const show = password.type === 'password';
+    password.type = show ? 'text' : 'password';
+    passwordToggle.textContent = show ? 'Hide' : 'Show';
+  });
+  passwordToggle.hidden = false;
+}
+
 document.querySelectorAll('form[data-confirm]').forEach(form => {
   form.addEventListener('submit', event => {
     if (!window.confirm(form.dataset.confirm)) {
@@ -30,7 +41,7 @@ if (artSelect) {
   });
 }
 
-const foilTarget = '.pack-tile';
+const foilTarget = '.pack-tile, .trading-card:is(.super-rare,.ultra-rare,.secret-rare,.ultimate-rare,.astral-rare)';
 document.addEventListener('pointermove', event => {
   if (event.pointerType === 'touch' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const item = event.target.closest(foilTarget);
@@ -40,6 +51,7 @@ document.addEventListener('pointermove', event => {
   const x = Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width));
   const y = Math.max(0, Math.min(1, (event.clientY - bounds.top) / bounds.height));
   item.style.setProperty('--glint-x', (x * 100).toFixed(1) + '%');
+  item.style.setProperty('--glint-y', (y * 100).toFixed(1) + '%');
   item.style.setProperty('--tilt-x', ((.5 - y) * 12).toFixed(1) + 'deg');
   item.style.setProperty('--tilt-y', ((x - .5) * 21).toFixed(1) + 'deg');
 });
@@ -47,5 +59,5 @@ document.addEventListener('pointermove', event => {
 document.addEventListener('pointerout', event => {
   const item = event.target.closest(foilTarget);
   if (!item || (event.relatedTarget instanceof Node && item.contains(event.relatedTarget))) return;
-  ['--glint-x', '--tilt-x', '--tilt-y'].forEach(property => item.style.removeProperty(property));
+  ['--glint-x', '--glint-y', '--tilt-x', '--tilt-y'].forEach(property => item.style.removeProperty(property));
 });

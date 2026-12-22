@@ -1,8 +1,17 @@
 package ba.unze.battlecards.model;
+
+import java.util.Locale;
+
 public enum Rarity {
-    COMMON(50), UNCOMMON(28), RARE(15), EPIC(6), LEGENDARY(1);
-    private final int weight;
-    Rarity(int weight) { this.weight = weight; }
-    public int getWeight() { return weight; }
-    public String getLabel() { return name().charAt(0) + name().substring(1).toLowerCase(); }
+    COMMON("Common"), RARE("Rare"), SUPER_RARE("Super Rare"), ULTRA_RARE("Ultra Rare"),
+    SECRET_RARE("Secret Rare"), ULTIMATE_RARE("Ultimate Rare"), ASTRAL_RARE("Astral Rare");
+
+    private final String label;
+
+    Rarity(String label) {
+        this.label = label;
+    }
+
+    public String getLabel() { return label; }
+    public String getCssName() { return name().toLowerCase(Locale.ROOT).replace('_', '-'); }
 }
