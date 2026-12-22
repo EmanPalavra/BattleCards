@@ -76,6 +76,18 @@ public class PlayerController {
         model.addAttribute("packs", packs.findAll().stream().filter(pack -> !pack.isRetired()).toList());
         model.addAttribute("page","packs");return "packs";
     }
+    @PostMapping("/packs/daily-coins")
+    public String claimDailyCoins(Principal principal, RedirectAttributes flash) {
+        try {
+            collection.claimDailyCoins(principal.getName());
+            flash.addFlashAttribute("message", "250 coins added to your wallet.");
+            flash.addFlashAttribute("coinsClaimed", true);
+        } catch (ArithmeticException e) {
+            flash.addFlashAttribute("error", "Your wallet cannot hold another 250 coins.");
+        }
+        return "redirect:/packs";
+    }
+
     @PostMapping("/packs/{id}/open") public String open(@PathVariable long id,Principal principal,RedirectAttributes flash){
         try{
             var pack = packs.findById(id).orElseThrow(() -> new IllegalArgumentException("Paket ne postoji."));

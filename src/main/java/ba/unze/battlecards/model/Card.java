@@ -3,6 +3,9 @@ import jakarta.persistence.*;
 @Entity
 @Table(name="cards")
 public class Card {
+    public static final int FIRST_EXPANSION_ART_INDEX = 66;
+    public static final int LAST_ART_INDEX = 75;
+
     @Id @GeneratedValue(strategy=GenerationType.IDENTITY) private Long id;
     @Column(nullable=false,length=80) private String name;
     @Column(nullable=false,length=30) private String element;

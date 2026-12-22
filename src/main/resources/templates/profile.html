@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Profile')}"></head>
+<body>
+<div class="shell">
+  <aside th:replace="~{fragments :: sidebar}"></aside>
+  <main class="main">
+    <header th:replace="~{fragments :: topbar('Profile')}"></header>
+    <div class="content">
+      <section class="page-heading">
+        <h1>Profile</h1>
+        <p th:text="${currentUser.username}">Player</p>
+      </section>
+      <div th:replace="~{fragments :: messages}"></div>
+      <p class="notice success" role="status" th:if="${param.avatar != null and currentUser.hasAvatar()}">Profile picture saved.</p>
+
+      <section class="panel profile-panel" aria-labelledby="picture-title">
+        <div class="profile-picture" data-avatar-preview>
+          <span th:replace="~{fragments :: avatar}"></span>
+          <img class="avatar pending-avatar" width="192" height="192" alt="New profile picture preview" hidden>
+        </div>
+        <div class="profile-picture-controls">
+          <h2 id="picture-title">Profile picture</h2>
+          <form data-avatar-form hidden th:action="@{/profile/avatar}"
+                th:data-csrf-header="${_csrf.headerName}" th:data-csrf-token="${_csrf.token}"
+                th:data-success-url="@{/profile(avatar='saved')}" method="post">
+            <div class="field">
+              <label for="profile-picture-file">Choose a picture</label>
+              <input type="file" id="profile-picture-file" accept="image/jpeg,image/png,.jpg,.jpeg,.png"
+                     aria-describedby="picture-help" required>
+              <small id="picture-help">JPG or PNG, up to 5 MB. The centre is cropped to a square.</small>
+            </div>
+            <button class="button primary" type="submit">Save picture</button>
+          </form>
+          <p class="profile-picture-error" data-avatar-error role="alert"></p>
+          <form th:if="${currentUser.hasAvatar()}" th:action="@{/profile/avatar/remove}" method="post">
+            <button class="button secondary" type="submit">Remove picture</button>
+          </form>
+          <noscript><p>Enable JavaScript to upload a profile picture.</p></noscript>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</body>
+</html>

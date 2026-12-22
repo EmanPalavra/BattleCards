@@ -25,3 +25,9 @@ The ZIP includes source code, original artwork, a Maven project, PostgreSQL conf
 
 - Prošla su sva tri Maven testa, uključujući PostgreSQL integraciju.
 - Chromium provjera obuhvatila je novi Overview, 60 prikazanih kartica, četiri različita omota, otvaranje stražnjeg šava i ručno okretanje jedne po jedne karte. Oba efekta rijetkosti provjerena su na testnim prikazima. Overview je provjeren i na širini od 390 px s uključenom opcijom smanjenog kretanja.
+
+### Mat ilustracije i proširenje na 70 kartica
+
+- Sva tri Maven testa su prošla, uključujući PostgreSQL integraciju i odabir posljednje nove ilustracije u administratorskoj formi.
+- Dva uzastopna pokretanja nad probnom bazom s postojećih 60 kartica završila su sa 70 kartica. Podaci prvih 60, vlasništvo nad karticama i saldo provjereni su poslije oba pokretanja.
+- U Chromiumu su provjereni katalog, učitavanje svih pet atlasa aktivnih kartica, statistika nove kartice, otvaranje paketa i prikaz kataloga na 390 px.

@@ -6,6 +6,10 @@
   <link rel="stylesheet" th:href="@{/css/style.css}">
   <link rel="stylesheet" th:href="@{/css/first-edition.css}">
   <script th:src="@{/js/app.js}" defer></script>
+  <link th:if="${openedPack != null}" rel="stylesheet" th:href="@{/css/pack-opening.css}">
+  <script th:if="${page == 'packs'}" th:src="@{/js/pack-sounds.js}" defer></script>
+  <script th:if="${page == 'packs'}" th:src="@{/js/pack-opening.js}" defer></script>
+  <script th:if="${page == 'profile'}" th:src="@{/js/profile.js}" defer></script>
 </head>
 <body>
 <aside class="sidebar" th:fragment="sidebar">
@@ -23,10 +27,17 @@
     </div>
   </nav>
   <div class="sidebar-foot">
-    <div class="profile"><span class="avatar" th:text="${#strings.substring(currentUser.username,0,1).toUpperCase()}">A</span><div><b th:text="${currentUser.username}">Player</b><small th:text="${currentUser.role=='ADMIN' ? 'Administrator' : 'Collector'}">Collector</small></div></div>
+    <a class="profile" th:href="@{/profile}" th:attr="aria-current=${page == 'profile' ? 'page' : null}">
+      <span th:replace="~{fragments :: avatar}"></span>
+      <span class="profile-name"><b th:text="${currentUser.username}">Player</b><small>Edit profile</small></span>
+    </a>
     <form th:action="@{/logout}" method="post"><button class="logout" type="submit">Sign out <span>↗</span></button></form>
   </div>
 </aside>
+<span th:fragment="avatar" class="avatar" aria-hidden="true">
+  <img th:if="${currentUser.hasAvatar()}" th:src="@{/profile/avatar}" alt="" width="192" height="192">
+  <span th:unless="${currentUser.hasAvatar()}" th:text="${#strings.substring(currentUser.username,0,1).toUpperCase()}">A</span>
+</span>
 <header class="topbar" th:fragment="topbar(title)">
   <div><span class="breadcrumb">BattleCards / </span><span th:text="${title}">Overview</span></div>
   <div class="wallet"><span>◉</span><strong th:text="${currentUser.coins}">500</strong><small>coins</small></div>
@@ -35,11 +46,12 @@
   <p role="status" class="notice success" th:if="${message}" th:text="${message}"></p>
   <p role="alert" class="notice error" th:if="${error}" th:text="${error}"></p>
 </div>
-<article th:fragment="card(c,quantity)" class="trading-card" th:classappend="${#strings.toLowerCase(c.rarity.name())}">
+<article th:fragment="card(c,quantity)" class="trading-card" th:classappend="${#strings.toLowerCase(c.rarity.name())}"
+         th:data-element="${c.element}">
   <header class="card-header">
     <h3 th:text="${c.name}">Card name</h3>
     <div class="card-markers">
-      <span th:text="${c.element}">Ember</span>
+      <span class="card-element" th:data-element="${c.element}" th:text="${c.element}">Ember</span>
       <span class="card-rank" role="img" th:aria-label="'Rank ' + ${c.rank}">
         <i th:each="pip : ${#numbers.sequence(1, c.rank)}" aria-hidden="true"></i>
       </span>
@@ -51,7 +63,7 @@
   <div class="card-info">
     <span class="card-rarity" th:text="${c.rarity.label}">Rare</span>
     <p th:text="${c.description}">Description</p>
-    <div class="card-stats"><span>ATK <b th:text="${c.attack}">850</b></span><span>DEF <b th:text="${c.defense}">650</b></span></div>
+    <div class="card-stats"><span>ATK / <b th:text="${c.attack}">850</b></span><span>DEF / <b th:text="${c.defense}">650</b></span></div>
   </div>
 </article>
 
@@ -61,14 +73,7 @@
     <span class="booster-reflection"></span>
     <span class="booster-brand">BATTLECARDS</span>
     <strong class="booster-title" th:text="${pack.name}">Booster pack</strong>
-    <span class="booster-count" th:text="${pack.cardCount} + ' CARDS'">3 CARDS</span>
-  </div>
-  <div class="booster-side booster-back">
-    <div class="booster-seal"></div>
-    <span class="booster-brand">FIRST EDITION</span>
-    <span class="booster-emblem">✦</span>
-    <span class="booster-seam"></span>
-    <span class="booster-barcode"></span>
+    <span class="booster-count" th:text="${pack.cardCount} + ' CARDS'">5 CARDS</span>
   </div>
 </div>
 </body></html>

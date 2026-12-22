@@ -15,7 +15,7 @@
 <div class="field">
   <label for="artIndex">Illustration</label>
   <select id="artIndex" th:field="*{artIndex}" data-art-select>
-    <option th:each="index : ${#numbers.sequence(0,65)}" th:value="${index}"
+    <option th:each="index : ${#numbers.sequence(0,lastArtIndex)}" th:value="${index}"
             th:text="${index < 6 ? 'Origins ' + (index + 1) : 'First Edition ' + (index - 5)}"></option>
   </select>
   <div class="artwork editor-art" th:classappend="'art-' + ${form.artIndex}" data-art-preview aria-hidden="true"></div>

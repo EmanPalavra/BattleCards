@@ -8,7 +8,7 @@ public class CardForm {
     @Min(0) @Max(3500) public int attack=950;
     @Min(0) @Max(3500) public int defense=650;
     @NotBlank @Size(max=600) public String description="";
-    @Min(0) @Max(65) public int artIndex=6;
+    @Min(0) @Max(Card.LAST_ART_INDEX) public int artIndex=6;
     public CardForm(){}
     public CardForm(Card c){name=c.getName();element=c.getElement();rarity=c.getRarity();attack=c.getAttack();defense=c.getDefense();description=c.getDescription();artIndex=c.getArtIndex();}
     public String getName(){return name;} public void setName(String x){name=x;}

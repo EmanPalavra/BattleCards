@@ -39,6 +39,12 @@ public class CollectionService {
     }
 
     @Transactional
+    public void claimDailyCoins(String username) {
+        UserAccount user = accounts.findForUpdate(username).orElseThrow();
+        user.claimDailyCoins();
+    }
+
+    @Transactional
     public List<Card> openPack(String username, long packId) {
         // Zaključavamo račun dok se saldo i kolekcija ne ažuriraju, zbog paralelnih otvaranja.
         UserAccount user = accounts.findForUpdate(username).orElseThrow();

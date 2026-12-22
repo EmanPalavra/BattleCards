@@ -9,13 +9,14 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
+import java.security.Principal;
 import java.util.Locale;
 @Controller
 public class AuthController {
     private final UserAccountRepository users;
     private final PasswordEncoder encoder;
     public AuthController(UserAccountRepository users,PasswordEncoder encoder){this.users=users;this.encoder=encoder;}
-    @GetMapping("/login") public String login(){return "login";}
+    @GetMapping("/login") public String login(Principal principal){return principal == null ? "login" : "redirect:/";}
     @GetMapping("/register") public String register(Model model){model.addAttribute("form",new RegisterForm());return "register";}
     @PostMapping("/register") public String register(@Valid @ModelAttribute("form") RegisterForm form,BindingResult errors){
         if(errors.hasErrors()) return "register";

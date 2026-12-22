@@ -1,0 +1,10 @@
+Kiln Tinker|Ember|COMMON|950|800|Every tool he drops returns to the forge a little sharper.
+Glassfin Runner|Tide|COMMON|1150|550|Its fins ring like glass when it breaks the surface.
+Briar Lantern|Ironwood|COMMON|650|1350|It lights only when someone has lost the path.
+Vault Scribe|Hollow|UNCOMMON|1200|1550|The names it records can be read only by candlelight.
+Cinder Bison|Ember|UNCOMMON|1700|950|Its braided mane crackles before a storm.
+Floodgate Sentry|Tide|RARE|1400|2350|It keeps the oldest lock closed even when the river runs backward.
+Barrow Harpist|Hollow|RARE|2000|1700|The last note carries farther than the sound of the bell.
+Grove Ironclad|Ironwood|EPIC|2250|2450|Each plate was forged around a living branch.
+Caldera Astronomer|Ember|EPIC|2750|1900|She charts the stars by the shadows they cast inside the caldera.
+Starfall Nautilus|Tide|LEGENDARY|3000|2750|Its shell holds the hush that follows a fallen star.

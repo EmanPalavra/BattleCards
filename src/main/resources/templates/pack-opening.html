@@ -1,0 +1,75 @@
+<section xmlns:th="http://www.thymeleaf.org" th:fragment="opening"
+         id="pack-opening" class="opening-panel" aria-labelledby="opening-title" data-phase="sealed">
+  <header class="opening-header">
+    <div>
+      <h2 id="opening-title" th:text="${openedPack.name}">Pack name</h2>
+      <p data-status role="status" aria-atomic="true">Your cards were added to your collection.</p>
+    </div>
+    <a class="text-link" th:href="@{/collection}">My collection <span aria-hidden="true">↗</span></a>
+  </header>
+
+  <div class="opening-stage" data-stage hidden>
+    <div class="opening-scene" data-scene>
+      <div class="opening-wrapper" data-wrapper>
+        <div class="wrapper-tilt" data-wrapper-tilt>
+          <div class="wrapper-body" data-wrapper-body>
+            <div th:replace="~{fragments :: booster(${openedPack})}"></div>
+          </div>
+          <div class="wrapper-strip" aria-hidden="true" data-strip>
+            <div th:replace="~{fragments :: booster(${openedPack})}"></div>
+          </div>
+          <button class="tear-seal" type="button" data-seal aria-label="Rip Open">
+            <span aria-hidden="true">‹ &nbsp; Tear here &nbsp; ›</span>
+          </button>
+        </div>
+      </div>
+
+      <ol class="opening-hand" data-hand hidden aria-label="Cards in this pack">
+        <li class="opening-card" th:each="card, position : ${drawn}" data-card
+            th:data-name="${card.name}" th:data-rarity="${card.rarity.label}"
+            th:data-tier="${#strings.toLowerCase(card.rarity.name())}">
+          <div class="pull-tilt" data-inspect>
+            <div class="pull-flip" data-flip>
+              <div class="pull-back" aria-hidden="true">
+                <div class="pull-back-border">
+                  <span class="pull-crest">✦</span>
+                  <strong>BattleCards</strong>
+                </div>
+              </div>
+              <div class="pull-face" data-face tabindex="-1" inert aria-hidden="true">
+                <template>
+                  <article th:replace="~{fragments :: card(${card}, null)}"></article>
+                </template>
+              </div>
+            </div>
+          </div>
+          <button type="button" class="pull-hit" data-reveal th:aria-label="'Reveal card ' + ${position.count}"></button>
+        </li>
+      </ol>
+    </div>
+    <div class="opening-effects" data-effects aria-hidden="true"></div>
+  </div>
+
+  <div class="opening-controls" data-controls hidden>
+    <button class="button primary" type="button" data-rip>Rip Open <span aria-hidden="true">✦</span></button>
+    <button class="button primary" type="button" data-reveal-all hidden>Reveal All</button>
+    <form th:action="@{/packs/{id}/open(id=${openedPack.id})}" method="post" data-repeat hidden>
+      <button class="button primary" type="submit" th:disabled="${currentUser.coins < openedPack.price}"
+              th:data-price="${openedPack.price}">
+        <span>Open Another Pack</span>
+        <small th:text="${openedPack.price} + ' coins'">150 coins</small>
+      </button>
+    </form>
+    <a class="button secondary" href="#packs-on-sale" data-browse hidden>Back to shop</a>
+  </div>
+  <p class="opening-error" data-error role="alert"></p>
+  <a class="text-link opening-history-link" th:href="@{/history}" data-history hidden>View opening history ↗</a>
+
+  <noscript>
+    <div class="card-grid">
+      <th:block th:each="card : ${drawn}">
+        <article th:replace="~{fragments :: card(${card}, null)}"></article>
+      </th:block>
+    </div>
+  </noscript>
+</section>

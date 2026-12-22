@@ -3,9 +3,9 @@
 Predmet: Web programiranje, Univerzitet u Zenici / Politehnički fakultet, akademska 2026/2027.
 
 ## Članovi tima i doprinosi
-- Eman Palavra (predstavnik), 20% — Spring MVC kontroleri, registracija i prijava te logika otvaranja paketa, potrošnje virtualnih novčića, kolekcije i historije.
-- Damir Lihtner, 20% — Thymeleaf prikazi i CSS za Overview, katalog i Pack Shop te JavaScript za otvaranje omota i prikaz jedne po jedne kartice.
-- Enis Selimović, 20% — PostgreSQL konfiguracija, JPA modeli i repozitoriji, administratorski CRUD, integracijsko testiranje i upute za pokretanje.
+- **Eman Palavra (predstavnik tima)** razradio je korisnički tok od registracije i prijave do pregleda kolekcije. Implementirao je Spring MVC kontrolere za katalog i filtriranje kartica, otvaranje paketa, kolekciju i historiju. Povezao je kupovinu paketa s provjerom i trošenjem virtualnih novčića, izvlačenjem kartica prema rijetkosti i evidentiranjem osvojenih kartica u korisničkoj kolekciji i historiji.
+- **Damir Lihtner** izradio je Thymeleaf prikaze i CSS za početni pregled, katalog i prodavnicu paketa. Uredio je raspored kartica i prikaz cijena, rijetkosti te vrijednosti ATK i DEF. Razradio je početnu interakciju otvaranja omota i okretanje kartica jednu po jednu.
+- **Enis Selimović** postavio je PostgreSQL bazu i izradio JPA modele i repozitorije za kartice, pakete, kolekcije i historiju. Implementirao je administratorsko dodavanje, uređivanje i brisanje kartica i paketa. Pripremio je upute za lokalno pokretanje i integracijsku provjeru prijave, kupovine i upisa u kolekciju.
 
 ## Tema i funkcionalnosti
 BattleCards je MVC aplikacija za skupljanje originalnih fantasy kartica. Nakon registracije/prijave korisnik može pregledati i filtrirati katalog, otvarati pakete za virtualne novčiće, pregledati kolekciju i historiju otvaranja. Administrator upravlja karticama i paketima. Aplikacija nema pravog novca.
@@ -24,11 +24,11 @@ BattleCards je MVC aplikacija za skupljanje originalnih fantasy kartica. Nakon r
 Modeli: UserAccount, Card, Pack, UserCard, PackOpening. UserCard je veza korisnika i kartice sa quantity, PackOpening bilježi historiju. Kontroleri su odvojeni od Thymeleaf pogleda; repozitoriji koriste Spring Data JPA. Otvaranje paketa radi se transakcijski. Lozinke su BCrypt hashirane, CSRF je uključen.
 
 ## Korištenje AI alata
-U raspodjeli rada, 40% je evidentirano kao udio AI pomoći. Ovaj udio obuhvata:
+Udio AI pomoći procijenjen je na najviše 40% ukupnog rada tima.
 
-- ChatGPT — razradu koncepta, naziva i opisa kartica te početne prijedloge za raspodjelu rijetkosti i vrijednosti ATK i DEF u setu od 60 kartica.
-- Alat za generisanje slika — izradu originalnih ilustracija kartica, ilustracija za četiri omota i široke ilustracije za Overview.
-- Codex — pregled usklađenosti sa zahtjevima predmeta, vizuelnu provjeru kataloga i otvaranja paketa u pregledniku te uređivanje radne dokumentacije.
+- **Sadržaj i ilustracije.** ChatGPT je pomogao u oblikovanju koncepta kartica, naziva, opisa i početnih prijedloga za rijetkost, ATK i DEF. Alat za generisanje slika korišten je za originalne ilustracije kartica, omote paketa te ilustracije za prijavu i početni pregled.
+- **Animacije i zvukovi.** Uz Codex su implementirani kidanje omota, 3D okretanje i pregled kartica, otkrivanje svih kartica odjednom i efekti po rijetkosti. Codex je izradio sintetizovane zvukove za otvaranje paketa, okretanje kartica, svaku rijetkost i potvrdu preuzimanja novčića.
+- **Profil, prijava i provjera.** Codex je dodao spremanje i uklanjanje profilne slike, opciju „Remember me“ i integracijsku provjeru zapamćene prijave i profilne slike. Korišten je i za provjeru korisničkih tokova u pregledniku te uređivanje dokumentacije.
 
 ## GitHub
 [Unijeti stvarni URL GitHub repozitorija nakon što tim kreira repozitorij.]
