@@ -1,6 +1,7 @@
 package ba.unze.battlecards.controller;
 import ba.unze.battlecards.dto.RegisterForm;
 import ba.unze.battlecards.model.UserAccount;
+import ba.unze.battlecards.repository.CardRepository;
 import ba.unze.battlecards.repository.UserAccountRepository;
 import jakarta.validation.Valid;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -15,8 +16,18 @@ import java.util.Locale;
 public class AuthController {
     private final UserAccountRepository users;
     private final PasswordEncoder encoder;
-    public AuthController(UserAccountRepository users,PasswordEncoder encoder){this.users=users;this.encoder=encoder;}
-    @GetMapping("/login") public String login(Principal principal){return principal == null ? "login" : "redirect:/";}
+    private final CardRepository cards;
+    public AuthController(UserAccountRepository users, PasswordEncoder encoder, CardRepository cards) {
+        this.users = users;
+        this.encoder = encoder;
+        this.cards = cards;
+    }
+    @GetMapping("/login") public String login(Principal principal, Model model) {
+        if (principal != null) return "redirect:/";
+        cards.findFirstByNameIgnoreCaseOrderByIdAsc("Moonwell Sovereign")
+            .filter(card -> !card.isRetired()).ifPresent(card -> model.addAttribute("loginCard", card));
+        return "login";
+    }
     @GetMapping("/register") public String register(Model model){model.addAttribute("form",new RegisterForm());return "register";}
     @PostMapping("/register") public String register(@Valid @ModelAttribute("form") RegisterForm form,BindingResult errors){
         if(errors.hasErrors()) return "register";

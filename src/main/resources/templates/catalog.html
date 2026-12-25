@@ -1,9 +1,61 @@
-<!DOCTYPE html><html lang="en" xmlns:th="http://www.thymeleaf.org">
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: head('Card catalogue')}"></head>
-<body><div class="shell"><aside th:replace="~{fragments :: sidebar}"></aside><main class="main"><header th:replace="~{fragments :: topbar('Card catalogue')}"></header><div class="content">
-<section class="page-heading"><h1>Card catalogue</h1><p>Browse by name or rarity, or <a class="text-link" th:href="@{/cards/compare}">compare ATK and DEF</a>.</p></section>
-<form class="filter-bar" th:action="@{/cards}" method="get"><label>Search <input name="q" th:value="${q}" placeholder="Search card name"></label><label>Rarity <select name="rarity"><option value="">All rarities</option><option th:each="r:${rarities}" th:value="${r.name()}" th:text="${r.label}" th:selected="${selectedRarity==r.name()}"></option></select></label><button class="button primary" type="submit">Filter</button><a class="button secondary" th:href="@{/cards}">Reset</a></form>
-<p class="muted" th:text="${cards.size()}+' cards found'"></p>
-<div class="card-grid"><th:block th:each="c:${cards}"><article th:replace="~{fragments :: card(${c},${owned.get(c.id)})}"></article></th:block></div>
-<div class="empty" th:if="${cards.isEmpty()}">No cards match your search.</div>
-</div></main></div></body></html>
+<body>
+<div class="shell">
+  <aside th:replace="~{fragments :: sidebar}"></aside>
+  <main class="main">
+    <header th:replace="~{fragments :: topbar('Card catalogue')}"></header>
+    <div class="content catalogue">
+      <section class="catalogue-hero" th:data-element="${selectedElement}" aria-labelledby="catalogue-title">
+        <div class="catalogue-heading">
+          <h1 id="catalogue-title">Card catalogue</h1>
+          <a class="button secondary catalogue-compare" th:href="@{/cards/compare}">Compare cards <span aria-hidden="true">↗</span></a>
+        </div>
+      </section>
+
+      <form class="catalogue-filters" th:action="@{/cards}" method="get" aria-label="Filter cards">
+        <div class="catalogue-field catalogue-search">
+          <label for="catalogue-query">Card name</label>
+          <div class="catalogue-input">
+            <input id="catalogue-query" type="search" name="q" th:value="${q}" placeholder="Search cards">
+          </div>
+        </div>
+        <div class="catalogue-field">
+          <label for="catalogue-element">Element</label>
+          <select id="catalogue-element" name="element">
+            <option value="">All elements</option>
+            <option th:each="element : ${elements}" th:value="${element.key}" th:text="${element.value}"
+                    th:selected="${selectedElement == element.key}" th:data-element="${element.key}"></option>
+          </select>
+        </div>
+        <div class="catalogue-field">
+          <label for="catalogue-rarity">Rarity</label>
+          <select id="catalogue-rarity" name="rarity">
+            <option value="">All rarities</option>
+            <option th:each="rarity : ${rarities}" th:value="${rarity.name()}" th:text="${rarity.label}"
+                    th:selected="${selectedRarity == rarity.name()}"></option>
+          </select>
+        </div>
+        <div class="catalogue-actions">
+          <button class="button primary" type="submit">Apply filters</button>
+          <a class="button secondary catalogue-reset" th:href="@{/cards}">Reset</a>
+        </div>
+      </form>
+
+      <p class="catalogue-count" th:text="|${cards.size()} ${cards.size() == 1 ? 'card' : 'cards'}|">70 cards</p>
+      <div class="card-grid" th:unless="${cards.isEmpty()}">
+        <th:block th:each="card : ${cards}">
+          <article th:replace="~{fragments :: card(${card}, ${owned.get(card.id)})}"></article>
+        </th:block>
+      </div>
+      <div class="empty catalogue-empty" th:if="${cards.isEmpty()}">
+        <h2>No matching cards</h2>
+        <p>Try another element, rarity or card name.</p>
+        <a class="text-link" th:href="@{/cards}">View all cards →</a>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

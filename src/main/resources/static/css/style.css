@@ -467,53 +467,6 @@ small {
     max-width:920px
 }
 
-.trading-card {
-    --rarity:#8994a5;
-    background:linear-gradient(155deg,#252e3a,#121722 70%);
-    border:1.5px solid var(--rarity);
-    border-radius:13px;
-    padding:8px;
-    overflow:hidden;
-    box-shadow:0 8px 25px #0005;
-    transition:transform .2s,box-shadow .2s
-}
-
-.trading-card:hover {
-    transform:translateY(-5px);
-    box-shadow:0 15px 35px #0009
-}
-
-.common {
-    --rarity:#9aa5b5
-}
-
-.uncommon {
-    --rarity:#69be82
-}
-
-.rare {
-    --rarity:#66b7ed
-}
-
-.epic {
-    --rarity:#b28df6
-}
-
-.legendary {
-    --rarity:#f3bf6b
-}
-
-.card-header {
-    display:flex;
-    justify-content:space-between;
-    text-transform:uppercase;
-    color:var(--rarity);
-    font-size:10px;
-    font-weight:800;
-    letter-spacing:.10em;
-    margin:2px 4px 8px
-}
-
 .artwork {
     position:relative;
     background-image:url('../images/origins-atlas.webp'), var(--art-fallback, none);
@@ -546,52 +499,6 @@ small {
 
 .art-5 {
     background-position:100% 100%
-}
-
-.owned {
-    position:absolute;
-    bottom:8px;
-    right:8px;
-    background:#0c111cdd;
-    color:#fff;
-    border:1px solid #ffffff44;
-    border-radius:6px;
-    padding:2px 8px;
-    font-weight:750
-}
-
-.card-info {
-    padding:12px 6px 5px
-}
-
-.card-info h3 {
-    font-family:Georgia,serif;
-    font-size:20px;
-    color:var(--rarity);
-    font-weight:700;
-    line-height:1.12
-}
-
-.card-info p {
-    font-size:12px;
-    line-height:1.52;
-    margin:7px 0 11px;
-    min-height:36px
-}
-
-.card-stats {
-    display:flex;
-    justify-content:space-between;
-    gap:7px;
-    border-top:1px solid #ffffff13;
-    padding-top:9px;
-    color:#a7b2c4;
-    font-size:11px
-}
-
-.card-stats b {
-    font-size:16px;
-    color:#f3eddf
 }
 
 .filter-bar {
@@ -1171,24 +1078,6 @@ td {
     .card-grid,.card-grid.featured {
         grid-template-columns:repeat(2,minmax(0,1fr));
         gap:12px
-    }
-    .trading-card {
-        padding:6px
-    }
-    .card-info {
-        padding:9px 3px
-    }
-    .card-info h3 {
-        font-size:16px
-    }
-    .card-info p {
-        font-size:11px
-    }
-    .card-stats {
-        font-size:9px
-    }
-    .card-stats b {
-        font-size:12px
     }
     .section-heading {
         align-items:start;

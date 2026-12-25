@@ -39,7 +39,10 @@ public class SeedData {
             transaction.executeWithoutResult(status -> {
                 if (markInstalled(jdbc, "SEVEN_RARITIES")) migrateRarities(jdbc);
             });
-            if (!enabled) return;
+            if (!enabled) {
+                transaction.executeWithoutResult(status -> MonsterBalance.apply(jdbc));
+                return;
+            }
 
             var starterCards = loadCards("starter-cards.txt", LEGACY_CARDS.size());
             var expansionCards = loadCards("expansion-cards.txt", Card.FIRST_EXPANSION_ART_INDEX);
@@ -73,6 +76,7 @@ public class SeedData {
                     packs.saveAll(List.of(booster(PackCover.WRATH, 150), booster(PackCover.ASTRAL, 150),
                         booster(PackCover.THRONE, 150)));
                 }
+                MonsterBalance.apply(jdbc);
             });
         };
     }

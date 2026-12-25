@@ -1,0 +1,148 @@
+.collection-album { margin-bottom: 30px; }
+.album-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 9px 18px;
+    margin-bottom: 15px;
+}
+.album-heading h2, .owned-collection h2 {
+    font: 500 clamp(1.65rem, 3vw, 2.2rem)/1.15 var(--serif);
+    color: #f9e7ce;
+}
+.album-heading p { margin-top: 5px; font-size: .9rem; }
+.album-set {
+    margin-bottom: 12px;
+    border: 1px solid #55424f;
+    border-radius: 12px;
+    background: #1b1720;
+}
+.album-set-heading {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) minmax(64px, 16%) 8px;
+    align-items: center;
+    gap: clamp(8px, 1.4vw, 16px);
+    padding: clamp(10px, 1.7vw, 18px);
+    list-style: none;
+    border-radius: 11px;
+    background: linear-gradient(115deg, #382830, #211926 62%);
+    cursor: pointer;
+}
+.album-set[open] > .album-set-heading { border-radius: 11px 11px 0 0; border-bottom: 1px solid #55424f; }
+.album-set-heading::-webkit-details-marker, .album-card::-webkit-details-marker { display: none; }
+.album-set-heading:focus-visible, .album-card:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.album-set-heading::after {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border: solid #e5bd86;
+    border-width: 0 1px 1px 0;
+    transform: rotate(45deg);
+}
+.album-set[open] > summary::after { transform: rotate(225deg); }
+.album-set-seal {
+    display: grid;
+    place-items: center;
+    width: clamp(33px, 4vw, 49px);
+    aspect-ratio: 4 / 5;
+    border: 1px solid #a37e65;
+    border-radius: 6px;
+    box-shadow: inset 0 0 0 2px #392932;
+    background: linear-gradient(145deg, #5a3e39, #2e2130);
+    color: #ffe1a9;
+    font: 700 .73rem var(--serif);
+    letter-spacing: .07em;
+}
+.album-set-info { display: grid; gap: 3px; }
+.album-set-info strong { font: 600 clamp(1.05rem, 2.2vw, 1.45rem)/1.1 var(--serif); color: #ffe9cf; }
+.album-set-info small { color: #d0bdc9; font-size: .75rem; }
+.album-set-progress { display: grid; justify-items: end; gap: 5px; text-align: right; color: #f1cb95; }
+.album-set-progress strong { font-size: .81rem; font-variant-numeric: tabular-nums; }
+.album-set-progress progress { width: 100%; height: 7px; accent-color: #dfae72; }
+.album-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 128px), 1fr));
+    align-items: start;
+    gap: 10px;
+    margin: 0;
+    padding: clamp(10px, 1.6vw, 19px);
+    list-style: none;
+}
+.album-card {
+    display: grid;
+    gap: 4px;
+    padding: 6px;
+    border: 1px solid #594750;
+    border-radius: 8px;
+    background: #241b27;
+    list-style: none;
+    cursor: pointer;
+}
+.album-owned { display: block; border-radius: 6px; }
+.album-owned:hover .trading-card { outline: 1px solid var(--gold); }
+.album-missing .album-card { aspect-ratio: 5 / 8; grid-template-rows: 1fr auto auto; }
+.album-card:hover, .album-missing[open] > .album-card { border-color: #d3a16c; background: #30232e; }
+.album-card strong {
+    color: #fae7d2;
+    font: 600 1rem/1.15 var(--serif);
+    overflow-wrap: anywhere;
+}
+.album-card small { color: #d4b8c4; font-size: .72rem; }
+.album-card-art {
+    position: relative;
+    display: block;
+    aspect-ratio: 1 / 1;
+    border: 1px solid #825e5b;
+    border-radius: 4px;
+    overflow: hidden;
+}
+.album-silhouette {
+    display: grid;
+    place-items: center;
+    border: 1px dashed #745c71;
+    background: radial-gradient(ellipse, #433049, #211a29 75%);
+    min-height: 0;
+    aspect-ratio: auto;
+}
+.album-silhouette::before {
+    content: '◇';
+    display: grid;
+    place-items: center;
+    width: 36%;
+    aspect-ratio: 2 / 3;
+    color: #997b94;
+    border: 1px solid #76596e;
+    border-radius: 5px;
+    background: #1b1523;
+    box-shadow: 4px 5px #16111c;
+    transform: rotate(-8deg);
+    font: 500 clamp(1rem, 2.4vw, 1.6rem) var(--serif);
+}
+.album-card-badge {
+    position: absolute;
+    inset: auto 4px 4px auto;
+    padding: 2px 5px;
+    border: 1px solid #886962;
+    border-radius: 4px;
+    background: #211721;
+    color: #ffe3b2;
+    font-size: .65rem;
+    font-weight: 700;
+}
+.album-sources {
+    display: grid;
+    gap: 5px;
+    padding: 8px;
+    margin-top: 4px;
+    border-radius: 6px;
+    background: #302330;
+}
+.album-sources p, .album-sources a { font-size: .74rem; overflow-wrap: anywhere; }
+.album-sources a { text-decoration: underline; text-underline-offset: 3px; }
+.owned-collection h2 { margin-bottom: 14px; }
+.owned-card-target { scroll-margin-top: 16px; border-radius: 7px; }
+.owned-card-target:target { outline: 2px solid var(--gold); outline-offset: 3px; }
+@media (max-width: 420px) {
+    .album-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

@@ -42,24 +42,80 @@ public class PlayerController {
         model.addAttribute("page","home");
         return "dashboard";
     }
-    @GetMapping("/cards") public String catalog(@RequestParam(defaultValue="") String q,
-                                                 @RequestParam(defaultValue="") String rarity,Principal principal,Model model){
-        var owned=inventory.findCollection(principal.getName()).stream().collect(Collectors.toMap(u->u.getCard().getId(),UserCard::getQuantity));
-        var filtered=cards.findAll().stream().filter(c -> !c.isRetired())
-            .filter(c->c.getName().toLowerCase(Locale.ROOT).contains(q.toLowerCase(Locale.ROOT)))
-            .filter(c->rarity.isBlank() || c.getRarity().name().equals(rarity))
+    @GetMapping("/cards")
+    public String catalog(@RequestParam(defaultValue = "") String q,
+                          @RequestParam(defaultValue = "") String rarity,
+                          @RequestParam(defaultValue = "") String element, Principal principal, Model model) {
+        var owned = inventory.findCollection(principal.getName()).stream()
+            .collect(Collectors.toMap(entry -> entry.getCard().getId(), UserCard::getQuantity));
+        var active = cards.findAll().stream().filter(card -> !card.isRetired()).toList();
+        var elements = active.stream().collect(Collectors.toMap(Card::getElementFamilyKey,
+            Card::getElementFamilyLabel, (first, ignored) -> first, TreeMap::new));
+        String query = q.strip().toLowerCase(Locale.ROOT);
+        String selectedElement = Card.elementFamilyKey(element);
+        var filtered = active.stream()
+            .filter(card -> card.getName().toLowerCase(Locale.ROOT).contains(query))
+            .filter(card -> rarity.isBlank() || card.getRarity().name().equals(rarity))
+            .filter(card -> selectedElement.isEmpty() || card.getElementFamilyKey().equals(selectedElement))
             .sorted(Comparator.comparing(Card::getRarity).reversed().thenComparing(Card::getName)).toList();
-        model.addAttribute("cards",filtered);model.addAttribute("owned",owned);model.addAttribute("q",q);model.addAttribute("selectedRarity",rarity);
-        model.addAttribute("page","cards");
+        model.addAttribute("cards", filtered);
+        model.addAttribute("owned", owned);
+        model.addAttribute("q", q);
+        model.addAttribute("selectedRarity", rarity);
+        model.addAttribute("selectedElement", selectedElement);
+        model.addAttribute("elements", elements);
+        model.addAttribute("page", "cards");
         return "catalog";
     }
     @GetMapping("/collection") public String collection(
             @ModelAttribute(value = "currentUser", binding = false) UserAccount user, Model model){
         var entries = inventory.findCollection(user.getUsername());
+        var catalogue = cards.findAll();
         model.addAttribute("entries", entries);
-        model.addAttribute("milestones", collection.milestones(user, entries.stream().map(UserCard::getCard).toList(), cards.findAll()));
+        model.addAttribute("album", collectionAlbum(entries, catalogue));
+        model.addAttribute("milestones", collection.milestones(user, entries.stream().map(UserCard::getCard).toList(), catalogue));
         model.addAttribute("page","collection");
         return "collection";
+    }
+
+    private List<AlbumSet> collectionAlbum(List<UserCard> entries, List<Card> catalogue) {
+        var quantities = entries.stream().collect(Collectors.toMap(entry -> entry.getCard().getId(), UserCard::getQuantity));
+        Map<Long, List<Pack>> packSources = new HashMap<>();
+        var available = packs.findAll().stream().filter(pack -> !pack.isRetired())
+            .sorted(Comparator.comparing(Pack::getCover).thenComparing(Pack::getName)).toList();
+        for (Pack pack : available) {
+            var pool = boosterDraw.pool(pack.getCover(), catalogue);
+            if (pack.getCardCount() < 1 || !pool.missingTiers(pack.getCardCount()).isEmpty()) continue;
+            for (var entry : pool.getEntries()) {
+                Card card = entry.card();
+                if (quantities.containsKey(card.getId()) || (pack.getCardCount() == 1 && card.getRarity() == Rarity.COMMON)) continue;
+                packSources.computeIfAbsent(card.getId(), ignored -> new ArrayList<>()).add(pack);
+            }
+        }
+
+        var bySet = catalogue.stream()
+            .filter(card -> !card.isRetired() || quantities.containsKey(card.getId()))
+            .sorted(Comparator.comparingInt(Card::getArtIndex).thenComparing(Card::getName))
+            .collect(Collectors.groupingBy(Card::getSetCode, TreeMap::new, Collectors.mapping(
+                card -> new AlbumCard(card, quantities.getOrDefault(card.getId(), 0), packSources.getOrDefault(card.getId(), List.of())),
+                Collectors.toList())));
+        return bySet.entrySet().stream().map(set -> new AlbumSet(set.getKey(), set.getValue())).toList();
+    }
+
+    public record AlbumCard(Card card, int quantity, List<Pack> sources) {}
+
+    public record AlbumSet(String code, List<AlbumCard> cards) {
+        public String getName() {
+            return switch (code) {
+                case "FE" -> "First Edition";
+                case "FE-X" -> "First Edition Expansion";
+                case "OR" -> "Origins";
+                default -> code;
+            };
+        }
+
+        public long getCollected() { return cards.stream().filter(entry -> entry.quantity() > 0).count(); }
+        public boolean isArchived() { return cards.stream().allMatch(entry -> entry.card().isRetired()); }
     }
 
     @GetMapping("/cards/compare")
@@ -91,6 +147,7 @@ public class PlayerController {
         var available = packs.findAll().stream().filter(pack -> !pack.isRetired()).toList();
         var catalogue = cards.findAll();
         model.addAttribute("packs", available);
+        model.addAttribute("previewCards", catalogue.stream().filter(card -> !card.isRetired()).toList());
         model.addAttribute("pools", available.stream().collect(Collectors.toMap(
             Pack::getId, pack -> boosterDraw.pool(pack.getCover(), catalogue))));
         model.addAttribute("premiumOdds", boosterDraw.getOdds());

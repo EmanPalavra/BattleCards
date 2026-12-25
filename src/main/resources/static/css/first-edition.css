@@ -90,81 +90,9 @@ body {
 .sidebar .profile-arrow { width: 15px; color: var(--gold); }
 .sidebar .logout { align-items: center; justify-content: flex-start; gap: 10px; padding: 8px 10px; color: #c0b1bf; }
 .sidebar .logout:hover { color: #fff4e4; }
-.pack-sound-toggle[hidden] { display: none; }
-
 .pack-shop-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 0 0 18px; }
 .pack-shop-actions .button { min-height: 42px; }
-.pack-sound-toggle[aria-pressed="true"] { color: #eed1a1; border-color: #ac844d; }
-.pack-sound-toggle[aria-pressed="false"] { color: var(--muted); }
-.pack-sound-toggle[aria-pressed="false"] span { text-decoration: line-through; }
 
-.trading-card {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    padding: 8px;
-    gap: 6px;
-    color: var(--paper);
-    border: 1px solid var(--rarity);
-    border-radius: 10px;
-    background: linear-gradient(145deg, color-mix(in srgb, var(--rarity) 26%, #211824), #1a1420 57%);
-    box-shadow: inset 0 0 0 3px #241620, 0 8px 25px #0008;
-}
-
-.trading-card:hover { box-shadow: inset 0 0 0 3px #241620, 0 14px 32px #000a; }
-.trading-card .card-header { display: block; margin: 0; padding: 5px 4px 0; }
-.trading-card .card-header h3 {
-    font: 700 clamp(.95rem, 1.7vw, 1.22rem)/1.12 var(--serif);
-    color: #fff1d3;
-    letter-spacing: -.015em;
-    text-transform: none;
-    overflow-wrap: anywhere;
-}
-.card-markers {
-    display: flex;
-    justify-content: space-between;
-    gap: 5px;
-    font-size: 9px;
-    letter-spacing: .085em;
-    margin-top: 5px;
-}
-.trading-card .artwork {
-    border-radius: 4px;
-    border: 1px solid color-mix(in srgb, var(--rarity) 70%, #47322a);
-    box-shadow: inset 0 0 14px #0004;
-    aspect-ratio: 1;
-}
-.trading-card .card-info {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    padding: 7px;
-    color: var(--ink);
-    border: 1px solid #927b60;
-    border-radius: 4px;
-    background: linear-gradient(150deg, #f6e7ca, #d8c3a1);
-}
-.card-rarity { font-size: 9px; letter-spacing: .085em; text-transform: uppercase; font-weight: 800; }
-.trading-card .card-info p {
-    color: #3c2c30;
-    font: italic .83rem/1.24 var(--serif);
-    margin: 4px 0 7px;
-    min-height: 0;
-}
-.trading-card .card-stats {
-    margin-top: auto;
-    border-color: #988065;
-    color: #433039;
-    font-size: 10px;
-    font-weight: 750;
-    letter-spacing: .04em;
-}
-.trading-card .card-stats b { color: var(--ink); font-size: 15px; }
-.trading-card.epic { --rarity: #d8a5f1; }
-.trading-card.legendary {
-    --rarity: #ffcf72;
-}
 .editor-art { width: min(220px, 100%); }
 .card-grid { align-items: stretch; }
 
@@ -231,8 +159,6 @@ body {
 @keyframes settle-in { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: none; } }
 
 @media (max-width: 620px) {
-    .trading-card .card-info p { font-size: .75rem; }
-    .trading-card .card-stats b { font-size: 13px; }
     .pack-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
     .pack-visual { height: 189px; }
     .pack-visual .booster { width: 103px; }
@@ -339,76 +265,6 @@ body {
     100% { opacity: 0; transform: translate(-5px, -108px) scale(.5); }
 }
 
-/* Printed card stock, an etched inner frame and restricted foil on the highest rarities. */
-.trading-card {
-    --frame: #af8764;
-    --frame-shadow: #4a342e;
-    --frame-highlight: #e1c29c;
-    --art-tone: #a78a72;
-    --frame-lining: color-mix(in srgb, var(--frame-shadow) 70%, var(--art-tone));
-    border: 1px solid #161015;
-    border-radius: 7px;
-    gap: 5px;
-    background:
-        repeating-linear-gradient(135deg,#fff1 0 1px,#17101612 1px 3px),
-        linear-gradient(152deg,var(--frame-highlight) 0%,var(--frame) 16%,var(--frame) 55%,var(--frame-lining) 100%);
-    box-shadow: inset 0 0 0 2px var(--frame-shadow), inset 0 0 0 4px var(--frame-highlight), 0 6px 18px #0008;
-}
-.trading-card.uncommon { --frame: #849b79; --frame-shadow: #2d453c; --frame-highlight: #c7d1a2; }
-.trading-card.rare { --frame: #82a8bb; --frame-shadow: #30465b; --frame-highlight: #bbd8df; }
-.trading-card.epic { --frame: #ad91bd; --frame-shadow: #483257; --frame-highlight: #dfbfdf; }
-.trading-card.legendary { --frame: #c99a4d; --frame-shadow: #62402c; --frame-highlight: #f5d89a; }
-.trading-card:is([data-element="Ember"], [data-element="Fire"]) { --art-tone: #af553c; }
-.trading-card:is([data-element="Tide"], [data-element="Ice"]) { --art-tone: #528e99; }
-.trading-card:is([data-element="Hollow"], [data-element="Shadow"]) { --art-tone: #806080; }
-.trading-card:is([data-element="Ironwood"], [data-element="Nature"]) { --art-tone: #64845d; }
-.trading-card:hover {
-    box-shadow: inset 0 0 0 2px var(--frame-shadow), inset 0 0 0 4px var(--frame-highlight), 0 14px 28px #0009;
-}
-.trading-card .card-header { padding: 4px 2px 0; }
-.trading-card .card-header h3 {
-    font-weight: 700;
-    color: #21151b;
-    padding: 4px 6px;
-    background: linear-gradient(160deg,#fff0d2, color-mix(in srgb, var(--frame-highlight) 65%, #f7e4be));
-    border: 1px solid var(--frame-lining);
-    box-shadow: inset 0 1px 1px #fff8;
-    border-radius: 2px;
-}
-.card-markers { color: #21151b; align-items: center; font-weight: 800; margin: 4px 2px 1px; }
-.card-element {
-    --element-ink: #47382a;
-    padding: 2px 5px;
-    color: #fff3d4;
-    background: var(--element-ink);
-    border-radius: 2px;
-}
-.card-element[data-element="Ember"], .card-element[data-element="Fire"] { --element-ink: #652b21; }
-.card-element[data-element="Tide"], .card-element[data-element="Ice"] { --element-ink: #21465c; }
-.card-element[data-element="Hollow"], .card-element[data-element="Shadow"] { --element-ink: #4a325b; }
-.card-element[data-element="Ironwood"], .card-element[data-element="Nature"] { --element-ink: #2d4939; }
-.card-rank { display: inline-flex; align-items: center; gap: 4px; padding-right: 2px; }
-.card-rank i {
-    width: 7px;
-    height: 7px;
-    transform: rotate(45deg);
-    background: #d8a752;
-    border: 1px solid #633922;
-}
-.trading-card .artwork {
-    border: 1px solid var(--frame-lining);
-    box-shadow: inset 0 0 0 2px #23161980, 0 0 0 1px color-mix(in srgb, var(--frame-highlight) 65%, transparent);
-    border-radius: 2px;
-    overflow: hidden;
-}
-.trading-card .card-info {
-    border-radius: 2px;
-    border-color: var(--frame-lining);
-    background: radial-gradient(circle,#49302215 .4px,transparent .8px) 0 0 / 5px 6px,
-        color-mix(in srgb, #eee1bf 91%, var(--frame-highlight));
-}
-.card-rarity { color: #362128; }
-
 /* Full-bleed illustrated foil wrappers share one portrait sheet with four covers. */
 .booster { aspect-ratio: 2 / 3; --cover-x: 0%; --cover-y: 0%; }
 .booster.cover-tide { --cover-x: 100%; }
@@ -468,7 +324,6 @@ body {
 }
 @media (prefers-reduced-motion: reduce) {
     .overview-embers, .overview-hero-heat { display: none; }
-    .trading-card:hover { transform: none; }
     .pack-tile:hover .pack-visual .booster, .pack-tile:focus-within .pack-visual .booster { transform: none; }
 }
 

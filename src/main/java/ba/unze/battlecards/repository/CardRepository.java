@@ -1,4 +1,8 @@
 package ba.unze.battlecards.repository;
 import ba.unze.battlecards.model.Card;
 import org.springframework.data.jpa.repository.JpaRepository;
-public interface CardRepository extends JpaRepository<Card,Long> {}
+import java.util.Optional;
+
+public interface CardRepository extends JpaRepository<Card,Long> {
+    Optional<Card> findFirstByNameIgnoreCaseOrderByIdAsc(String name);
+}

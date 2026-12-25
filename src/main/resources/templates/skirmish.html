@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Skirmish')}"></head>
+<body>
+<div class="shell">
+  <aside th:replace="~{fragments :: sidebar}"></aside>
+  <main class="main">
+    <header th:replace="~{fragments :: topbar('Skirmish')}"></header>
+    <div class="content skirmish-content">
+      <section class="page-heading">
+        <h1>Skirmish</h1>
+        <p th:text="|Choose ${teamSize} different cards from your collection with a combined level of ${budget} or less.|"></p>
+      </section>
+      <div th:replace="~{fragments :: messages}"></div>
+      <div class="arena-setup">
+        <section class="arena-panel" aria-labelledby="lineup-title">
+          <h2 id="lineup-title">Your lineup</h2>
+          <p th:if="${owned.size() < teamSize}">
+            Collect three different active cards to play. <a class="text-link" th:href="@{/packs}">Browse boosters →</a>
+          </p>
+          <form th:unless="${owned.size() < teamSize}" th:action="@{/skirmish}" method="post"
+                data-arena-form th:data-budget="${budget}">
+            <input type="hidden" name="rival" th:value="${selectedRival.name()}">
+            <fieldset class="arena-slot" th:each="number : ${#numbers.sequence(1, teamSize)}">
+              <legend th:text="|Round ${number}|"></legend>
+              <label>Monster
+                <select name="cardIds" required>
+                  <option value="">Choose a card</option>
+                  <option th:each="card : ${owned}" th:value="${card.id}"
+                          th:data-level="${card.rank}" th:data-effect="${card.effectText}"
+                          th:selected="${number <= chosenCards.size() and chosenCards[number - 1] == card.id}"
+                          th:text="|${card.name} · Lv ${card.rank} · ${card.attack} / ${card.defense} · ${card.combatRole}|"></option>
+                </select>
+              </label>
+              <label>Stance
+                <select name="stances" required>
+                  <option th:each="stance : ${stances}" th:value="${stance.name()}"
+                          th:selected="${number <= chosenStances.size() ? chosenStances[number - 1] == stance : stance.name() == 'BALANCED'}"
+                          th:text="${stance.label}"></option>
+                </select>
+              </label>
+              <p class="arena-effect-hint" data-effect-hint hidden></p>
+            </fieldset>
+            <div class="arena-actions">
+              <button class="button primary" type="submit" th:disabled="${opponent.size() != teamSize}">Play skirmish</button>
+              <output data-deployment aria-live="polite" hidden></output>
+            </div>
+          </form>
+        </section>
+        <section class="arena-panel" aria-labelledby="rival-title">
+          <h2 id="rival-title">Rival lineup</h2>
+          <nav class="arena-rivals" aria-label="Rival elements">
+            <a th:each="rival : ${rivals}" th:href="@{/skirmish(rival=${rival.name()})}"
+               th:aria-current="${selectedRival == rival ? 'true' : null}" th:text="${rival.label}"></a>
+          </nav>
+          <p th:if="${opponent.size() != teamSize}">This lineup is unavailable.</p>
+          <ol th:if="${opponent.size() == teamSize}" class="arena-rival-order">
+            <li th:each="pick : ${opponent}">
+              <strong th:text="${pick.card.name}"></strong>
+              <small th:text="|Level ${pick.card.rank} · ${pick.stance.label} · ${pick.card.attack} ATK / ${pick.card.defense} DEF|"></small>
+              <small th:if="${pick.card.effectMonster}" th:text="${pick.card.effectText}"></small>
+            </li>
+          </ol>
+          <details class="arena-rules">
+            <summary>Combat rules</summary>
+            <ul>
+              <li>Strike adds 100 ATK and removes 100 DEF. Guard adds 200 DEF and removes 150 ATK. Balanced keeps base stats.</li>
+              <li>Each monster deals damage equal to its ATK minus opposing DEF, with a minimum of zero. Higher damage wins the round.</li>
+              <li>Effects resolve together. A monster appears once. The side with more round wins takes the skirmish.</li>
+            </ul>
+          </details>
+        </section>
+      </div>
+      <section class="arena-results" th:if="${result != null}" aria-labelledby="arena-result-title">
+        <div class="section-heading">
+          <div><h2 id="arena-result-title" th:text="${result.title}"></h2>
+            <p th:text="|Round wins · You ${result.playerWins} · Rival ${result.opponentWins}|"></p></div>
+        </div>
+        <ol class="arena-rounds">
+          <li class="arena-panel" th:each="round, order : ${result.rounds}">
+            <h3 th:text="|Round ${order.count} · ${round.outcome == 0 ? 'Tie' : (round.outcome > 0 ? 'You win' : 'Rival wins')}|"></h3>
+            <div class="arena-match">
+              <div>
+                <article th:replace="~{cards :: face(${round.player.card}, null, 'mini', true)}"></article>
+                <p th:text="|${round.playerStats.attack} ATK / ${round.playerStats.defense} DEF|"></p>
+                <strong th:text="|${round.playerDamage} damage|"></strong>
+              </div>
+              <div>
+                <article th:replace="~{cards :: face(${round.opponent.card}, null, 'mini', true)}"></article>
+                <p th:text="|${round.opponentStats.attack} ATK / ${round.opponentStats.defense} DEF|"></p>
+                <strong th:text="|${round.opponentDamage} damage|"></strong>
+              </div>
+            </div>
+            <ul class="arena-effects" th:unless="${round.effects.isEmpty()}">
+              <li th:each="effect : ${round.effects}" th:text="${effect}"></li>
+            </ul>
+          </li>
+        </ol>
+      </section>
+    </div>
+  </main>
+</div>
+</body>
+</html>

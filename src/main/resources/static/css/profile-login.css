@@ -147,33 +147,10 @@
     background-position: center, center 23%;
 }
 .login-card {
-    width: min(100%, 298px);
-    padding: 8px;
-    border: 1px solid #e8d1af;
-    border-radius: 14px;
-    background: linear-gradient(131deg, #8ba4b9, #d7c5e7 25%, #c0a178 54%, #677789 75%, #b7bfdb);
-    box-shadow: 0 19px 44px #040814d9, 0 0 50px #9ca9e744, inset 0 0 0 2px #473b5e;
+    width: min(100%, 280px);
+    box-shadow: 0 19px 44px #040814bf;
     transform: rotate(-4deg);
 }
-.login-card-heading, .login-card-caption {
-    padding: 9px;
-    border: 1px solid #64556f;
-    background: #181c2b;
-    color: #f5ddb1;
-}
-.login-card-heading, .login-card-caption div {
-    display: flex;
-    justify-content: space-between;
-    gap: 6px;
-    text-transform: uppercase;
-    letter-spacing: .08em;
-    font-size: .65rem;
-    font-weight: 750;
-}
-.login-card-heading { border-radius: 7px 7px 0 0; }
-.login-card .login-card-art { aspect-ratio: 1 / 1.12; border: 1px solid #8d7c99; border-radius: 0; }
-.login-card-caption { border-radius: 0 0 7px 7px; }
-.login-card-caption p { margin-bottom: 6px; color: #fff0d9; font: 500 clamp(1.28rem, 2.15vw, 1.65rem)/1.12 var(--serif); }
 .login-page .auth-area { gap: 27px; }
 .login-page .auth-form .field input {
     min-height: 52px;
@@ -200,11 +177,7 @@
     .favorite-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .login-page .auth-layout { grid-template-columns: minmax(0, 1fr); min-height: auto; }
     .login-page .auth-visual { height: auto; padding: 16px 13px; border-right: 0; border-bottom: 1px solid #615464; }
-    .login-card { display: grid; grid-template-columns: 75px 1fr; width: min(100%, 310px); padding: 5px; transform: none; border-radius: 9px; }
-    .login-card .login-card-art { grid-column: 1; grid-row: 1 / span 2; height: 100%; aspect-ratio: auto; border-radius: 5px 0 0 5px; }
-    .login-card-heading { grid-column: 2; border-radius: 0 5px 0 0; }
-    .login-card-caption { grid-column: 2; border-radius: 0 0 5px 0; }
-    .login-card-caption div { flex-wrap: wrap; }
+    .login-card { width: min(100%, 132px); transform: none; }
     .login-page .auth-area { gap: 19px; }
 }
 @media (max-width: 380px) { .favorite-fields { grid-template-columns: minmax(0, 1fr); } }

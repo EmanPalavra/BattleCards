@@ -70,3 +70,5 @@ Pokretanje s uključenim `DEMO_ENABLED` instalira First Edition, proširenje od 
 Detaljnije: docs/PROJEKTNA_DOKUMENTACIJA.md i docs/Projektna-dokumentacija.pdf.
 
 [Fondovi paketa, raspodjela rijetkosti i rezultati simulacije](docs/BOOSTERS.md)
+
+**Skirmish** je borba u tri runde protiv elementarnog suparnika. Odaberi tri različite karte iz kolekcije i njihov stav, uz ukupan trošak do 11 nivoa. [Pravila i potpuni pregled balansa](docs/MONSTER_BALANCE.md) · [Ember ilustracije prije i poslije](docs/EMBER_PRIJE_POSLIJE.webp)

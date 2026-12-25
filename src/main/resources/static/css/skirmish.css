@@ -1,0 +1,45 @@
+.skirmish-content { max-width: 1320px; }
+.arena-setup {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 15px;
+}
+.arena-panel {
+    min-width: 0;
+    padding: clamp(13px, 2.4vw, 24px);
+    border: 1px solid #604754;
+    border-radius: 12px;
+    background: radial-gradient(ellipse at 0 0, #3e2932, transparent 68%), #201a26;
+}
+.arena-panel h2, .arena-results h2 { color: #f8e3c5; font: 500 clamp(1.4rem, 3vw, 2rem) var(--serif); margin-bottom: 12px; }
+.arena-slot {
+    border: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(88px, 25%);
+    padding: 0;
+    gap: 8px;
+    margin: 0 0 15px;
+    min-width: 0;
+}
+.arena-slot legend { margin-bottom: 5px; font: 700 .88rem var(--serif); color: #f4c88b; }
+.arena-slot label { display: grid; gap: 3px; min-width: 0; font-size: .77rem; color: #dfcddc; }
+.arena-slot select { width: 100%; min-width: 0; }
+.arena-effect-hint { grid-column: 1 / -1; font-size: .79rem; line-height: 1.35; }
+.arena-actions { display: flex; align-items: center; gap: 10px 15px; flex-wrap: wrap; }
+.arena-actions output { color: #e4c694; font-size: .82rem; font-variant-numeric: tabular-nums; }
+.arena-actions .arena-over-budget { color: #ffb2ab; }
+.arena-rivals { display: flex; flex-wrap: wrap; gap: 6px; }
+.arena-rivals a { padding: 6px 8px; border: 1px solid #604754; border-radius: 6px; font-weight: 650; font-size: .83rem; }
+.arena-rivals a:is([aria-current], :hover) { color: #ffe5b8; border-color: #a7805c; background: #492f31; }
+.arena-rival-order { padding-inline-start: 22px; }
+.arena-rival-order li { margin-block: 6px; }
+.arena-rival-order small { display: block; }
+.arena-rules summary { cursor: pointer; color: var(--gold); }
+.arena-rules ul, .arena-effects { color: #dbccdb; font-size: .81rem; padding-inline-start: 17px; }
+.arena-rounds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; list-style: none; padding: 0; }
+.arena-match { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-top: 9px; }
+.arena-match > div > p { font-size: .74rem; margin-top: 5px; }
+.arena-match > div > strong { font-size: .84rem; color: #f7d39e; }
+@media (max-width: 1150px) { .arena-rounds { grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); } }
+@media (max-width: 850px) { .arena-setup { grid-template-columns: minmax(0, 1fr); } }

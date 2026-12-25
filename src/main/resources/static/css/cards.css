@@ -1,0 +1,429 @@
+/* The stock belongs to the creature family. The ink, foil and relief belong to the rarity. */
+.trading-card {
+    --stock: #c6a66d;
+    --edge: #80613a;
+    --ridge: #e8d4a5;
+    --paper-ink: #2c251e;
+    --element-ink: #503844;
+    --element-light: #f0d4a6;
+    --emblem: polygon(50% 3%, 92% 26%, 92% 74%, 50% 97%, 8% 74%, 8% 26%);
+    --foil-x: var(--light-x, 68%);
+    --foil-y: var(--light-y, 35%);
+    position: relative;
+    isolation: isolate;
+    container-type: inline-size;
+    width: 100%;
+    min-width: 0;
+    aspect-ratio: 5 / 8;
+    align-self: start;
+    border: 1px solid #211a1d;
+    border-radius: 6px;
+    background:
+        url('../images/print-grain.png') 0 0 / 110px,
+        linear-gradient(158deg, var(--ridge), var(--stock) 32%, var(--stock) 72%, var(--edge));
+    box-shadow: 0 4px 12px #08060b76, inset 0 0 0 1px var(--edge);
+    color: var(--paper-ink);
+}
+.trading-card[data-family="WARRIOR"] { --stock: #b8754c; --edge: #78442d; --ridge: #deaa7c; }
+.trading-card[data-family="DRAGON"] { --stock: #82659d; --edge: #4d3867; --ridge: #c1a9da; }
+.trading-card[data-family="SPIRIT"] { --stock: #527aa3; --edge: #2c4f76; --ridge: #acc7de; }
+.trading-card[data-family="CONSTRUCT"] { --stock: #598773; --edge: #315b4d; --ridge: #abceb6; }
+.trading-card::before, .trading-card::after {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+}
+.trading-card::before {
+    inset: 1.7%;
+    border: 1px solid var(--edge);
+    border-radius: 3px;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ridge) 65%, transparent);
+}
+.trading-card::after {
+    inset: 2.1% 3%;
+    z-index: -1;
+    background:
+        linear-gradient(135deg,var(--ridge) 0 47%,var(--edge) 50% 62%,transparent 65%) top left,
+        linear-gradient(225deg,var(--ridge) 0 47%,var(--edge) 50% 62%,transparent 65%) top right,
+        linear-gradient(45deg,var(--ridge) 0 47%,var(--edge) 50% 62%,transparent 65%) bottom left,
+        linear-gradient(315deg,var(--ridge) 0 47%,var(--edge) 50% 62%,transparent 65%) bottom right;
+    background-size: 5% 3.2%;
+    background-repeat: no-repeat;
+}
+.card-face {
+    position: relative;
+    display: grid;
+    grid-template-rows: 26cqw 90cqw minmax(0, 1fr);
+    gap: 2.1cqw;
+    width: 100%;
+    height: 100%;
+    padding: 3.6cqw;
+}
+.card-header, .card-info { min-width: 0; }
+.card-header { display: grid; grid-template-rows: 17cqw minmax(0, 1fr); gap: 1cqw; }
+.card-name {
+    position: relative;
+    display: grid;
+    align-items: center;
+    padding: 0 3cqw 0 4cqw;
+    border: 1px solid var(--edge);
+    border-radius: 2px 2px 6px 2px;
+    background: url('../images/print-grain.png') 0 0 / 92px, color-mix(in srgb, #f1e4c6 76%, var(--ridge));
+    box-shadow: inset 0 1px #fff8, inset 2px 0 var(--ridge);
+    color: var(--paper-ink);
+    font: 700 clamp(.72rem, 8.2cqw, 2rem)/1 var(--serif);
+    letter-spacing: -.035em;
+}
+.card-name::before {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 5cqw;
+    height: 2cqw;
+    background: var(--ridge);
+    clip-path: polygon(40% 0, 100% 0, 100% 100%, 0 100%);
+}
+.card-name span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    padding-block: .06em;
+}
+.card-name-long { font-size: clamp(.68rem, 6.35cqw, 1.55rem); }
+.card-markers {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-width: 0;
+    gap: 2cqw;
+    padding-inline: .7cqw;
+}
+.card-element {
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+    gap: 1.1cqw;
+    color: #fff5dc;
+    background: var(--element-ink);
+    border: 1px solid #21182180;
+    border-radius: 2px 5px 2px 2px;
+    padding: .3cqw 1.55cqw .3cqw .75cqw;
+    font: 700 clamp(.55rem, 4.2cqw, .78rem)/1 var(--font);
+    letter-spacing: .05em;
+    text-transform: uppercase;
+}
+.card-element span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.card-emblem {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 5.6cqw;
+    aspect-ratio: 1;
+    background: #16141a62;
+    border-radius: 50%;
+}
+.card-emblem::before { content: ''; width: 82%; height: 82%; background: var(--element-light); clip-path: var(--emblem); }
+.trading-card:is([data-element="ember"], [data-element="fire"]) {
+    --element-ink: #71372a; --element-light: #ffc582;
+    --emblem: polygon(58% 0, 81% 32%, 72% 48%, 91% 40%, 100% 70%, 77% 98%, 26% 95%, 4% 75%, 18% 48%, 34% 61%, 37% 33%);
+}
+.trading-card:is([data-element="tide"], [data-element="ice"], [data-element="water"]) {
+    --element-ink: #245571; --element-light: #abedf4;
+    --emblem: polygon(2% 39%, 19% 24%, 39% 22%, 56% 39%, 70% 46%, 98% 32%, 91% 54%, 72% 67%, 54% 68%, 35% 50%, 18% 46%, 2% 59%);
+}
+.trading-card:is([data-element="hollow"], [data-element="shadow"], [data-element="dark"]) {
+    --element-ink: #4b365f; --element-light: #dcc7f7;
+    --emblem: polygon(50% 4%, 90% 25%, 96% 67%, 63% 95%, 19% 87%, 3% 44%, 27% 17%, 35% 28%, 25% 56%, 46% 76%, 69% 68%, 77% 45%, 63% 23%);
+}
+.trading-card:is([data-element="ironwood"], [data-element="nature"], [data-element="earth"]) {
+    --element-ink: #345745; --element-light: #cee5a6;
+    --emblem: polygon(46% 96%, 45% 65%, 18% 62%, 2% 24%, 30% 29%, 47% 48%, 47% 32%, 72% 6%, 96% 3%, 82% 43%, 57% 62%, 56% 96%);
+}
+.trading-card[data-element="light"] {
+    --element-ink: #653448; --element-light: #ffe5a6;
+    --emblem: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+}
+.card-rank { display: inline-flex; gap: 1.55cqw; padding-right: 1cqw; flex: none; }
+.card-rank i {
+    width: 3.1cqw;
+    aspect-ratio: 1;
+    transform: rotate(45deg);
+    border: 1px solid #563e2d;
+    background: linear-gradient(135deg, #f5deaa 0 48%, #b18054 52% 100%);
+}
+.card-face .card-illustration {
+    position: relative;
+    isolation: isolate;
+    min-width: 0;
+    min-height: 0;
+    aspect-ratio: auto;
+    border: 1px solid var(--edge);
+    border-radius: 2px;
+    background-size: contain;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-color: #211c23;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ridge) 65%, var(--edge));
+    overflow: hidden;
+}
+.card-info {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 1.1cqw;
+    padding: 1.75cqw 2.25cqw;
+    min-height: 0;
+    overflow: hidden;
+    border: 1px solid var(--edge);
+    border-radius: 2px;
+    box-shadow: inset 0 0 0 1px #fcf1d5a0;
+    background: url('../images/print-grain.png') 0 0 / 110px, #f2e4c8;
+}
+.card-classification { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 1.55cqw; min-width: 0; line-height: 1.15; }
+.card-classification strong { font: 700 clamp(.6rem, 5.05cqw, .98rem)/1.1 var(--serif); }
+.card-rarity, .card-set, .card-quantity {
+    color: #574334;
+    font-size: clamp(.49rem, 3.45cqw, .72rem);
+    font-weight: 750;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+.card-set { margin-left: auto; }
+.card-quantity { white-space: nowrap; color: #442c2c; }
+.card-description {
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+    overflow-wrap: anywhere;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    color: #3a2e24;
+    font: italic clamp(.64rem, 5.3cqw, 1.05rem)/1.22 var(--serif);
+}
+.card-stats {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 1.5cqw;
+    margin: 0;
+    padding-top: 1.1cqw;
+    border-top: 1px solid #ae9678;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+}
+.card-stats div { display: flex; align-items: baseline; gap: 1.45cqw; }
+.card-stats dt { font-size: clamp(.51rem, 3.9cqw, .8rem); font-weight: 750; }
+.card-stats dd { margin: 0; font: 700 clamp(.71rem, 6cqw, 1.2rem)/1 var(--serif); }
+.card-description.card-effect { font-style: normal; }
+.card-effect strong { margin-right: .18em; }
+.card-read-more { display: none; }
+.trading-card[data-ember-rules]:not([data-variant="mini"]) .card-info {
+    gap: .55cqw;
+    padding-block: 1cqw;
+}
+.trading-card[data-ember-rules]:not([data-variant="mini"]) .card-stats { padding-top: .8cqw; }
+@container (max-width: 170px) {
+    .card-description:has(+ .card-read-more:not([hidden])) { display: none; }
+    .card-read-more:not([hidden]) {
+        display: block;
+        align-self: stretch;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: #4b2c22;
+        font: 700 .68rem/1 var(--serif);
+        text-align: left;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+        white-space: nowrap;
+        cursor: pointer;
+    }
+    .card-read-more:focus-visible { outline: 1px solid #63422c; outline-offset: 1px; }
+}
+.trading-card[data-variant="mini"] .card-info { grid-template-rows: 1fr; align-items: center; }
+.trading-card[data-variant="mini"] :is(.card-description, .card-stats) { display: none; }
+
+/* Foil stamps share one ink path. Their metallic ramps and artwork response are independent. */
+.trading-card:is(.rare, .ultra-rare, .secret-rare, .ultimate-rare, .astral-rare) .card-name {
+    background: url('../images/print-grain.png') 0 0 / 90px, color-mix(in srgb, #1d1925 83%, var(--edge));
+    box-shadow: inset 0 1px #fff3, inset 2px 0 color-mix(in srgb, var(--ridge) 62%, var(--edge));
+    color: var(--stamp-fallback, #e8edf3);
+}
+@supports (background-clip: text) {
+    .trading-card:is(.rare, .ultra-rare, .secret-rare, .ultimate-rare, .astral-rare) .card-name span {
+        color: transparent;
+        background: var(--stamp) var(--foil-x) var(--foil-y) / 170% 115%;
+        background-clip: text;
+    }
+}
+.trading-card.rare { --stamp: linear-gradient(176deg, #84909c 12%, #f3f6f8 35%, #a9b2bd 59%, #e8edf3 75%); }
+.trading-card.ultra-rare {
+    --stamp-fallback: #ffe2a0;
+    --stamp: linear-gradient(164deg, #af813e 12%, #ffecc2 31%, #d4af62 54%, #ffeeae 70%, #b78136 94%);
+    --foil-idle: .22;
+    --foil-active: .58;
+}
+.trading-card.secret-rare {
+    --stamp: linear-gradient(137deg, #a9bfca 12%, #fbf7f5 28%, #bcabd8 44%, #dbe3ee 52%, #9bd0d2 66%, #ece2ec 80%);
+    --foil-idle: .32;
+    --foil-active: .63;
+}
+.trading-card.ultimate-rare {
+    --stamp-fallback: #e4c58a;
+    --stamp: linear-gradient(176deg, #ab8b5e 10%, #ffebbc 34%, #ae8757 51%, #e7c892 70%, #fff0c3 88%);
+    --foil-idle: .34;
+    --foil-active: .57;
+}
+.trading-card.astral-rare {
+    --stamp: linear-gradient(150deg, #a4acc5 13%, #f0f8fa 27%, #cdc0e5 43%, #f5f9fb 53%, #b6dfe4 68%, #d5dde8 86%);
+    --foil-idle: .38;
+    --foil-active: .76;
+}
+.trading-card.super-rare { --foil-idle: .22; --foil-active: .58; }
+.trading-card:is(.super-rare, .ultra-rare, .secret-rare, .ultimate-rare, .astral-rare) .card-illustration::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+        repeating-linear-gradient(0deg,#fff6 .3px,transparent .9px 3px),
+        linear-gradient(122deg, transparent 21%, #96ddfd90 35%, #e1b5ec9e 45%, #f5d1a777 51%, transparent 71%)
+            var(--foil-x) var(--foil-y) / 172% 145%;
+    mask-image: radial-gradient(ellipse 67% 58% at var(--foil-x) var(--foil-y), #000 7%, #0009 48%, transparent 92%);
+    mix-blend-mode: screen;
+    opacity: var(--foil-intensity, var(--foil-idle));
+    transition: opacity .25s ease;
+}
+.trading-card.ultra-rare .card-illustration::after {
+    background:
+        radial-gradient(ellipse at var(--foil-x) var(--foil-y), #ffe5ae8a, transparent 58%),
+        linear-gradient(134deg, transparent 21%, #9cdfde80 38%, #fadc81ae 47%, #e9b6ba80 56%, transparent 73%)
+            var(--foil-x) center / 170% 125%;
+}
+.trading-card.secret-rare .card-illustration::after {
+    background:
+        repeating-linear-gradient(136deg, #e6eaf0bc 0 .7px, transparent 1px 4.6px),
+        repeating-linear-gradient(43deg, #bbacf286 0 .7px, transparent 1px 12px),
+        conic-gradient(from 10deg at var(--foil-x) var(--foil-y), #b9a5d98a, transparent 25%, #92cdd194, transparent 66%, #b9a5d98a);
+    mask-image: radial-gradient(ellipse 78% 69% at var(--foil-x) var(--foil-y), #000 0 15%, #0009 66%, transparent 100%);
+}
+.trading-card.ultimate-rare::before {
+    border: 3px double #694c36;
+    box-shadow: -1px -1px #f0d9a9, 1px 1px #59432f, inset 1px 1px #dfba79;
+}
+.trading-card.ultimate-rare .card-illustration {
+    outline: 1px solid #a88052;
+    box-shadow: 0 -1px 0 1px #f1d8a0, 0 2px 0 1px #4a3429;
+}
+.trading-card.ultimate-rare .card-illustration::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: url('../images/card-relief.png') 0 0 / 31% auto;
+    mask-image: radial-gradient(ellipse at 51% 50%, transparent 42%, #000 93%);
+    opacity: .62;
+}
+.trading-card.ultimate-rare .card-illustration::after {
+    background:
+        url('../images/card-relief.png') 0 0 / 31% auto,
+        radial-gradient(ellipse at var(--foil-x) var(--foil-y), #e4c58a79, #ac885034 50%, transparent 69%);
+    mask-image: radial-gradient(ellipse 68% 60% at var(--foil-x) var(--foil-y), #000 2%, #000a 47%, transparent 87%);
+}
+.trading-card.astral-rare .card-illustration::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    backdrop-filter: saturate(.52) brightness(1.08);
+    mask-image: radial-gradient(ellipse 51% 61% at var(--foil-x) var(--foil-y), #000b, transparent 85%);
+    opacity: .55;
+}
+.trading-card.astral-rare .card-illustration::after {
+    background:
+        url('../images/astral-foil.png') var(--foil-x) var(--foil-y) / 82%,
+        radial-gradient(ellipse at var(--foil-x) var(--foil-y), #f0f8fac2, #b6dfe468 27%, transparent 66%),
+        linear-gradient(112deg, transparent 14%, #c9c4e880 38%, #e7f0f78f 47%, transparent 68%)
+            var(--foil-x) center / 167% 100%;
+    mask-image: radial-gradient(ellipse 77% 66% at var(--foil-x) var(--foil-y), #000 3%, #0009 64%, transparent 100%);
+}
+.trading-card[data-reflecting], .pull-tilt[data-reflecting] .trading-card {
+    --foil-intensity: var(--foil-active, 0);
+}
+.trading-card[data-variant="detail"] {
+    transform: perspective(1100px) rotateX(var(--card-tilt-x, 0deg)) rotateY(var(--card-tilt-y, 0deg));
+    transition: transform .35s ease-out;
+}
+.trading-card[data-variant="detail"] .card-description { scrollbar-width: thin; scrollbar-color: #987860 #efe0c3; }
+.trading-card[data-variant="detail"] .card-description:focus-visible { outline: 1px solid #63422c; outline-offset: -1px; }
+
+.card-inspect-button:not([hidden]) { display: grid; }
+.card-inspect-button {
+    position: absolute;
+    z-index: 1;
+    top: 22%;
+    right: 6%;
+    place-items: center;
+    width: clamp(24px, 14cqw, 36px);
+    aspect-ratio: 1;
+    border: 1px solid #a98661;
+    border-radius: 4px;
+    background: #201924ea;
+    color: #f7dfb7;
+    opacity: 0;
+}
+.card-inspect-button::before {
+    content: '';
+    width: 42%;
+    aspect-ratio: 1;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    transform: translate(-10%, -10%);
+}
+.card-inspect-button::after {
+    content: '';
+    position: absolute;
+    width: 20%;
+    height: 1.5px;
+    background: currentColor;
+    transform: translate(96%, 270%) rotate(45deg);
+}
+.trading-card:is(:hover, :focus-within) .card-inspect-button { opacity: 1; }
+@media (hover: none) { .card-inspect-button { opacity: 1; } }
+.card-inspection {
+    width: min(94vw, 400px);
+    max-height: calc(100dvh - 24px);
+    padding: 13px;
+    margin: auto;
+    border: 1px solid #775f58;
+    border-radius: 10px;
+    background: #1c1821;
+    color: #f8e8d0;
+}
+.card-inspection::backdrop { background: #0a0711de; }
+.card-inspection header.inspection-heading { display: flex; gap: 10px; align-items: start; justify-content: space-between; margin-bottom: 10px; }
+.inspection-heading h2 { font: 600 1.15rem/1.12 var(--serif); overflow-wrap: anywhere; }
+.card-inspection:not([data-show-name]) .inspection-heading h2 { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+.inspection-heading form { margin-left: auto; }
+.inspection-monster { color: #d7bfba; font-size: .78rem; margin-top: 3px; }
+.inspection-close { min-width: 33px; min-height: 33px; padding: 0; font-size: 1.2rem; }
+.inspection-card { width: min(100%, 335px, max(224px, calc((100dvh - 105px) * .607))); margin-inline: auto; }
+.inspection-effect {
+    max-width: 335px;
+    margin: 10px auto 0;
+    padding: 9px 11px;
+    border: 1px solid #71553f;
+    border-radius: 6px;
+    background: #2c2030;
+    color: #f7e7ce;
+    font-size: .87rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .trading-card[data-variant="detail"] { transform: none; transition: none; }
+    .trading-card[data-reflecting], .pull-tilt[data-reflecting] .trading-card { --foil-intensity: var(--foil-idle, 0); }
+}

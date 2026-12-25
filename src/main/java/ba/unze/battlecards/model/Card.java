@@ -1,5 +1,6 @@
 package ba.unze.battlecards.model;
 import jakarta.persistence.*;
+import java.util.Locale;
 @Entity
 @Table(name="cards")
 public class Card {
@@ -26,6 +27,29 @@ public class Card {
     public Long getId(){return id;} public String getName(){return name;} public String getElement(){return element;}
     public Rarity getRarity(){return rarity;} public int getAttack(){return attack;} public int getDefense(){return defense;}
     public String getDescription(){return description;} public int getArtIndex(){return artIndex;}
+    public static String elementFamilyKey(String element) {
+        String key = element.strip().toLowerCase(Locale.ROOT);
+        return switch (key) {
+            case "fire" -> "ember";
+            case "ice", "water" -> "tide";
+            case "shadow", "dark" -> "hollow";
+            case "nature", "earth" -> "ironwood";
+            default -> key;
+        };
+    }
+
+    public String getElementFamilyKey() { return elementFamilyKey(element); }
+
+    public String getElementFamilyLabel() {
+        return switch (getElementFamilyKey()) {
+            case "ember" -> "Ember";
+            case "tide" -> "Tide";
+            case "hollow" -> "Hollow";
+            case "ironwood" -> "Ironwood";
+            default -> element.strip();
+        };
+    }
+
     public boolean isRetired() { return Boolean.TRUE.equals(retired); }
     public void retire() { retired = true; }
     public CardDesign.Family getFamily() {
@@ -38,7 +62,37 @@ public class Card {
         return artIndex < FIRST_EXPANSION_ART_INDEX ? "FE" : "FE-X";
     }
 
+    public String getCreatureType() {
+        MonsterDesign design = MonsterDesign.of(this);
+        return design == null ? getFamily().getLabel() : design.type().getLabel();
+    }
+
+    public MonsterDesign.Effect getEffect() {
+        MonsterDesign design = MonsterDesign.of(this);
+        return design == null ? MonsterDesign.Effect.NONE : design.effect();
+    }
+
+    public int getEffectStrength() {
+        MonsterDesign design = MonsterDesign.of(this);
+        return design == null ? 0 : design.strength();
+    }
+
+    public String getEffectText() {
+        MonsterDesign.Effect effect = getEffect();
+        String family = getElementFamilyKey();
+        return !isRetired() && ("ember".equals(family) || "tide".equals(family))
+            ? effect.describeCompact(getEffectStrength()) : effect.describe(getEffectStrength());
+    }
+    public boolean isEffectMonster() { return getEffect() != MonsterDesign.Effect.NONE; }
+
+    public String getCombatRole() {
+        MonsterDesign design = MonsterDesign.of(this);
+        return design == null ? "Fighter" : design.role();
+    }
+
     public int getRank() {
+        MonsterDesign design = MonsterDesign.of(this);
+        if (design != null) return design.level();
         int total = attack + defense;
         if (total >= 4900) return 6;
         if (total >= 4050) return 5;

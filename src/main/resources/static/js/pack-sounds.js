@@ -1,173 +1,192 @@
 const packSounds = (() => {
   const AudioEngine = window.AudioContext || window.webkitAudioContext;
-  const toggle = document.querySelector('[data-pack-sound]');
-  const preferenceKey = 'battlecards-sound-effects';
-  let enabled = true;
-  let context;
-  let volume;
-  let noise;
-
+  const root = document.querySelector('[data-audio-root]')?.dataset.audioRoot;
+  const key = 'battlecards-shop-preferences';
+  const settings = { master: 80, effects: 80, mute: false, reduced: false };
   try {
-    enabled = localStorage.getItem(preferenceKey) !== 'off';
+    const saved = JSON.parse(localStorage.getItem(key));
+    if (saved) {
+      for (const name of ['master', 'effects']) {
+        if (Number.isFinite(saved[name])) settings[name] = Math.max(0, Math.min(100, saved[name]));
+      }
+      settings.mute = saved.mute === true;
+      settings.reduced = saved.reduced === true;
+    } else {
+      settings.mute = localStorage.getItem('battlecards-sound-effects') === 'off';
+    }
   } catch {
-    // Sound remains usable when browser storage is unavailable.
+    // Audio and motion settings still work in memory.
+  }
+
+  const supported = !!(AudioEngine && root);
+  const media = matchMedia('(prefers-reduced-motion: reduce)');
+  const scope = document.querySelector('[data-shop-preferences]');
+  const downloaded = new Map();
+  const decoded = new Map();
+  const groups = new Map([
+    ['foil', { limit: 2 }], ['card', { limit: 2 }], ['rarity', { limit: 1 }],
+    ['coins', { limit: 3 }], ['confirmation', { limit: 1 }]
+  ]);
+  const lastVariation = new Map();
+  let context;
+  let master;
+  let effects;
+
+  for (const group of groups.values()) {
+    group.active = new Set();
+    group.generation = 0;
+  }
+
+  function reduced() {
+    return settings.reduced || media.matches;
+  }
+
+  function applySettings() {
+    document.documentElement.toggleAttribute('data-reduced-pack-effects', reduced());
+    if (!context) return;
+    master.gain.setTargetAtTime(settings.mute ? 0 : settings.master / 100, context.currentTime, .017);
+    effects.gain.setTargetAtTime(settings.effects / 100, context.currentTime, .017);
+  }
+
+  if (scope) {
+    for (const [attribute, name] of [
+      ['master-volume', 'master'], ['effects-volume', 'effects'],
+      ['pack-sound', 'mute'], ['reduced-effects', 'reduced']
+    ]) {
+      const field = scope.querySelector('[data-' + attribute + ']');
+      const range = field.type === 'range';
+      if (range) field.value = settings[name];
+      else field.checked = settings[name];
+
+      field.addEventListener(range ? 'input' : 'change', () => {
+        settings[name] = range ? field.valueAsNumber : field.checked;
+        applySettings();
+        if (settings.mute) stop();
+        if (name === 'reduced') document.dispatchEvent(new Event('packmotionchange'));
+        try { localStorage.setItem(key, JSON.stringify(settings)); } catch {}
+      });
+    }
+    if (!supported) scope.querySelectorAll('[data-audio-control]').forEach(control => control.hidden = true);
+    scope.hidden = false;
+  }
+  applySettings();
+  media.addEventListener('change', () => {
+    applySettings();
+    document.dispatchEvent(new Event('packmotionchange'));
+  });
+
+  function request(name) {
+    if (!downloaded.has(name)) {
+      downloaded.set(name, fetch(root + name + '.ogg', { cache: 'force-cache' })
+        .then(response => response.ok ? response.arrayBuffer() : null)
+        .catch(() => null));
+    }
+    return downloaded.get(name);
+  }
+
+  function buffer(name) {
+    if (!decoded.has(name)) {
+      decoded.set(name, request(name)
+        .then(bytes => bytes && context.decodeAudioData(bytes.slice(0)))
+        .catch(() => null));
+    }
+    return decoded.get(name);
+  }
+
+  function preload(names) {
+    if (!supported) return;
+    for (const name of names) {
+      if (context) void buffer(name);
+      else void request(name);
+    }
   }
 
   function unlock() {
-    if (!AudioEngine || !enabled) return;
+    if (!supported || settings.mute) return;
     if (!context) {
-      try {
-        context = new AudioEngine();
-      } catch {
-        if (toggle) toggle.hidden = true;
-        return;
-      }
-      volume = context.createGain();
-      volume.gain.value = .58;
-      const compressor = context.createDynamicsCompressor();
-      compressor.threshold.value = -15;
-      compressor.ratio.value = 5;
-      volume.connect(compressor).connect(context.destination);
-      noise = context.createBuffer(1, context.sampleRate, context.sampleRate);
-      const samples = noise.getChannelData(0);
-      for (let index = 0; index < samples.length; index++) samples[index] = Math.random() * 2 - 1;
+      try { context = new AudioEngine(); } catch { return; }
+      effects = context.createGain();
+      master = context.createGain();
+      const limiter = context.createDynamicsCompressor();
+      limiter.threshold.value = -10;
+      limiter.ratio.value = 4;
+      effects.connect(master).connect(limiter).connect(context.destination);
+      master.gain.value = settings.master / 100;
+      effects.gain.value = settings.effects / 100;
+      preload(downloaded.keys());
     }
-    if (context.state !== 'running') void context.resume().catch(() => {});
+    if (context.state === 'suspended' || context.state === 'interrupted') {
+      void context.resume().catch(() => {});
+    }
   }
 
-  function envelope(source, time, duration, level, attack = .009) {
-    const gain = context.createGain();
-    gain.gain.setValueAtTime(.0001, time);
-    gain.gain.exponentialRampToValueAtTime(level, time + attack);
-    gain.gain.exponentialRampToValueAtTime(.0001, time + duration);
-    source.connect(gain).connect(volume);
+  function release(group, voice) {
+    group.active.delete(voice);
+    const now = context.currentTime;
+    voice.gain.gain.cancelScheduledValues(now);
+    voice.gain.gain.setTargetAtTime(0, now, .012);
+    voice.source.stop(now + .045);
   }
 
-  function tone(time, frequency, duration, level, type = 'sine', endFrequency = frequency) {
-    const oscillator = context.createOscillator();
-    oscillator.type = type;
-    oscillator.frequency.setValueAtTime(frequency, time);
-    oscillator.frequency.exponentialRampToValueAtTime(endFrequency, time + duration);
-    envelope(oscillator, time, duration, level);
-    oscillator.start(time);
-    oscillator.stop(time + duration);
+  function stop(...names) {
+    for (const name of names.length ? names : groups.keys()) {
+      const group = groups.get(name);
+      group.generation++;
+      for (const voice of group.active) release(group, voice);
+    }
   }
 
-  function texture(time, duration, level, frequency, endFrequency = frequency) {
+  function audible() {
+    return !settings.mute && settings.master > 0 && settings.effects > 0 && !document.hidden;
+  }
+
+  async function play(name, groupName, gain, rate = 1) {
+    if (!context || !audible()) return;
+    const group = groups.get(groupName);
+    const generation = group.generation;
+    const requestedAt = performance.now();
+    const clip = await buffer(name);
+    if (!clip || generation !== group.generation || !audible()
+        || context.state !== 'running' || performance.now() - requestedAt > 160) return;
+
+    while (group.active.size >= group.limit) release(group, group.active.values().next().value);
     const source = context.createBufferSource();
-    const filter = context.createBiquadFilter();
-    source.buffer = noise;
-    filter.type = 'bandpass';
-    filter.Q.value = .8;
-    filter.frequency.setValueAtTime(frequency, time);
-    filter.frequency.exponentialRampToValueAtTime(endFrequency, time + duration);
-    source.connect(filter);
-    envelope(filter, time, duration, level, .004);
-    source.start(time, Math.random() * .55, duration);
+    const trim = context.createGain();
+    const voice = { source, gain: trim };
+    source.buffer = clip;
+    source.playbackRate.value = rate;
+    trim.gain.value = gain;
+    source.connect(trim).connect(effects);
+    group.active.add(voice);
+    source.addEventListener('ended', () => {
+      group.active.delete(voice);
+      source.disconnect();
+      trim.disconnect();
+    }, { once: true });
+    source.start();
   }
 
-  function bell(time, frequency, duration, level) {
-    tone(time, frequency, duration, level);
-    tone(time, frequency * 2.76, duration * .48, level * .2);
+  function vary(name, count, group, gain) {
+    const previous = lastVariation.get(name);
+    const candidates = Array.from({ length: count }, (_, index) => index + 1).filter(index => index !== previous);
+    const next = candidates[Math.floor(Math.random() * candidates.length)];
+    lastVariation.set(name, next);
+    void play(name + '-' + next, group, gain, .97 + Math.random() * .06);
   }
 
-  function crystal(time, pitch, decay, volume) {
-    tone(time, pitch, decay, volume, 'triangle');
-    tone(time, pitch * 1.995, decay * .67, volume * .29);
-    tone(time + .008, pitch * 3.01, decay * .31, volume * .13);
-    tone(time + .083, pitch * .997, decay * .61, volume * .17);
+  const essentials = [
+    'packs/tear', 'packs/separate', 'packs/shimmer', 'cards/stack', 'cards/place',
+    'coins/movement', 'coins/settle', 'interface/confirm',
+    ...['packs/rustle', 'cards/slide', 'cards/flip'].flatMap(name => [1, 2, 3].map(index => name + '-' + index)),
+    ...[1, 2, 3, 4].map(index => 'coins/contact-' + index)
+  ];
+  if (supported) {
+    const load = () => preload(essentials);
+    if ('requestIdleCallback' in window) requestIdleCallback(load, { timeout: 600 });
+    else window.setTimeout(load, 0);
   }
+  window.addEventListener('pagehide', () => stop());
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
 
-  const raritySounds = {
-    common(time) {
-      tone(time, 435, .16, .12, 'triangle', 375);
-    },
-    rare(time) {
-      tone(time, 392, .18, .14, 'triangle');
-      tone(time + .075, 523, .22, .11, 'triangle');
-    },
-    'super-rare'(time) {
-      crystal(time, 587, .30, .12);
-      crystal(time + .07, 880, .39, .12);
-    },
-    'ultra-rare'(time) {
-      texture(time, .14, .14, 3100, 1200);
-      tone(time, 155, .24, .22, 'sine', 83);
-      [392, 494, 587, 784].forEach((pitch, i) => crystal(time + i * .043, pitch, .49, .133));
-    },
-    'secret-rare'(time) {
-      tone(time, 164, .36, .24, 'sine', 82);
-      texture(time, .24, .12, 2800, 6400);
-      [330, 494, 659, 784, 988, 1319].forEach((pitch, i) => crystal(time + i * .046, pitch, .59, .125));
-    },
-    'ultimate-rare'(time) {
-      tone(time, 146, .5, .30, 'sine', 64);
-      tone(time, 221, .28, .14, 'triangle', 117);
-      texture(time, .28, .16, 2100, 520);
-      [294, 440, 587].forEach((pitch, i) => crystal(time + i * .031, pitch, .64, .15));
-      [740, 880, 1175].forEach((pitch, i) => crystal(time + .19 + i * .061, pitch, .64, .16));
-    },
-    'astral-rare'(time) {
-      tone(time, 131, .62, .34, 'sine', 56);
-      texture(time, .40, .18, 650, 7200);
-      [262, 392, 523, 659].forEach((pitch, i) => crystal(time + i * .034, pitch, .79, .13));
-      [784, 1047, 1319, 1568].forEach((pitch, i) => crystal(time + .18 + i * .057, pitch, .76, .15));
-      [523, 659, 1047].forEach(pitch => crystal(time + .41, pitch, .72, .08));
-    }
-  };
-
-  function playRip() {
-    unlock();
-    if (!enabled || !context) return;
-    const time = context.currentTime + .015;
-    texture(time, .27, .29, 1800, 5600);
-    [.035, .063, .097, .145].forEach((offset, index) => texture(time + offset, .045, .24, 2700 + index * 640));
-    tone(time + .11, 148, .28, .27, 'sine', 49);
-    bell(time + .23, 1047, .37, .11);
-  }
-
-  function playReveal(rarity, delay = 0, impact = .2) {
-    unlock();
-    if (!enabled || !context) return;
-    const time = context.currentTime + .015 + delay;
-    texture(time, .15, .2, 4200, 950);
-    texture(time + .08, .075, .13, 1150);
-    if (impact >= .33) {
-      texture(time + .08, impact - .09, .13, 360, 3100);
-      tone(time + .09, 142, impact - .08, .08, 'sine', 280);
-    }
-    (raritySounds[rarity] || raritySounds.common)(time + impact);
-  }
-
-  function playCoins() {
-    unlock();
-    if (!enabled || !context) return;
-    const time = context.currentTime + .015;
-    [920, 1240, 1560].forEach((pitch, index) => {
-      const clink = time + index * .069;
-      texture(clink, .049, .1, 4200);
-      bell(clink, pitch, .43, .2);
-    });
-  }
-
-  if (toggle && AudioEngine) {
-    toggle.hidden = false;
-    toggle.setAttribute('aria-pressed', String(enabled));
-    toggle.addEventListener('click', () => {
-      enabled = !enabled;
-      toggle.setAttribute('aria-pressed', String(enabled));
-      try {
-        localStorage.setItem(preferenceKey, enabled ? 'on' : 'off');
-      } catch {
-        // Keep the setting for the current page.
-      }
-      if (context) volume.gain.setTargetAtTime(enabled ? .58 : 0, context.currentTime, .025);
-      if (enabled) {
-        unlock();
-        if (context) bell(context.currentTime + .015, 587, .21, .1);
-      }
-    });
-  }
-
-  return { unlock, playRip, playReveal, playCoins };
+  return { play, vary, unlock, preload, reduced, stop };
 })();

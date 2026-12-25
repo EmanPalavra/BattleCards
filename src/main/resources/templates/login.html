@@ -5,14 +5,9 @@
 <main class="auth-layout">
   <figure class="auth-visual">
     <div class="auth-visual-art" aria-hidden="true"></div>
-    <figcaption class="login-card">
-      <div class="login-card-heading"><span>Astral Rare</span><span>Tide</span></div>
-      <div class="login-card-art artwork art-35" aria-hidden="true"></div>
-      <div class="login-card-caption">
-        <p>Moonwell Sovereign</p>
-        <div><span>First Edition</span><span>ATK 2500 · DEF 2950</span></div>
-      </div>
-    </figcaption>
+    <div class="login-card" th:if="${loginCard != null}">
+      <article th:replace="~{cards :: face(${loginCard}, null, 'full', false)}"></article>
+    </div>
   </figure>
   <section class="auth-area" aria-labelledby="sign-in-title">
     <a class="brand" th:href="@{/}"><span class="brand-mark" aria-hidden="true">B</span><span>Battle<span class="gold">Cards</span></span></a>

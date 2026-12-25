@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<article th:fragment="face(c,quantity,variant,inspect)" class="trading-card"
+         th:classappend="${c.rarity.cssName}" th:data-variant="${variant}"
+         th:with="emberRules=${c.elementFamilyKey == 'ember' and !c.retired}"
+         th:data-ember-rules="${emberRules ? 'true' : null}"
+         th:data-card-id="${c.id}" th:data-element="${#strings.toLowerCase(c.element)}"
+         th:data-monster-class="${c.effectMonster ? 'Effect Monster' : 'Standard Monster'}"
+         th:data-combat-role="${c.combatRole}"
+         th:data-family="${c.family.name()}">
+  <div class="card-face">
+    <header class="card-header">
+      <h3 class="card-name" th:classappend="${c.name.length() > 40 ? 'card-name-long' : ''}">
+        <span th:text="${c.name}">Card name</span>
+      </h3>
+      <div class="card-markers">
+        <span class="card-element" th:title="${c.element}">
+          <i class="card-emblem" aria-hidden="true"></i><span th:text="${c.element}">Ember</span>
+        </span>
+        <span class="card-rank" role="img" th:aria-label="|Level ${c.rank}|">
+          <i th:each="pip : ${#numbers.sequence(1, c.rank)}" aria-hidden="true"></i>
+        </span>
+      </div>
+    </header>
+    <div class="card-illustration artwork" th:classappend="|art-${c.artIndex}|"
+         role="img" th:aria-label="|${c.name} illustration|"></div>
+    <div class="card-info">
+      <div class="card-classification">
+        <strong th:text="${c.creatureType}" th:title="${c.effectMonster ? 'Effect Monster' : 'Standard Monster'}">Dragon</strong>
+        <span class="card-rarity" th:text="${c.rarity.label}">Rare</span>
+        <small class="card-set" th:text="${c.setCode}">FE</small>
+        <span class="card-quantity" th:if="${quantity != null and quantity > 0}"
+              th:aria-label="|${quantity} owned|" th:text="|×${quantity}|">×1</span>
+      </div>
+      <p class="card-description" th:unless="${c.effectMonster}" th:text="${c.description}">Description</p>
+      <p class="card-description card-effect" th:if="${c.effectMonster}">
+        <strong>Effect</strong> <span th:text="${c.effectText}"></span>
+      </p>
+    <button th:if="${inspect and variant == 'full' and emberRules}"
+            hidden type="button" class="card-read-more" data-inspect-card
+            th:text="${c.effectMonster ? 'Read effect' : 'Read description'}"
+            th:aria-label="|Read ${c.name} ${c.effectMonster ? 'effect' : 'description'}|">Read effect</button>
+      <dl class="card-stats">
+        <div><dt>ATK</dt><dd th:text="${c.attack}">850</dd></div>
+        <div><dt>DEF</dt><dd th:text="${c.defense}">650</dd></div>
+      </dl>
+    </div>
+  </div>
+  <button th:if="${inspect}" hidden type="button" class="card-inspect-button" data-inspect-card
+          th:aria-label="|Inspect ${c.name}|" title="Inspect card"></button>
+</article>
+</body>
+</html>

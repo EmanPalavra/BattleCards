@@ -41,12 +41,12 @@ if (artSelect) {
   });
 }
 
-const foilTarget = '.pack-tile, .trading-card:is(.super-rare,.ultra-rare,.secret-rare,.ultimate-rare,.astral-rare)';
+const foilTarget = '.pack-tile';
 document.addEventListener('pointermove', event => {
   if (event.pointerType === 'touch' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const item = event.target.closest(foilTarget);
   if (!item) return;
-  const surface = item.querySelector('.pack-visual') || item;
+  const surface = item.querySelector('.pack-visual');
   const bounds = surface.getBoundingClientRect();
   const x = Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width));
   const y = Math.max(0, Math.min(1, (event.clientY - bounds.top) / bounds.height));

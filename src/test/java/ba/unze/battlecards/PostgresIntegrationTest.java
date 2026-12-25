@@ -1,10 +1,13 @@
 package ba.unze.battlecards;
+import ba.unze.battlecards.controller.PlayerController.AlbumSet;
+import ba.unze.battlecards.model.PackCover;
 import ba.unze.battlecards.repository.*;
 import ba.unze.battlecards.service.CollectionService;
 import ba.unze.battlecards.model.CollectionMilestone;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mock.web.MockHttpSession;
@@ -23,6 +26,79 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @EnabledIfEnvironmentVariable(named="BATTLECARDS_RUN_IT",matches="true")
 class PostgresIntegrationTest {
+    @Test void catalogueCombinesElementRarityAndNameAndGroupsLegacyElements() throws Exception {
+        var legacy = cards.save(new ba.unze.battlecards.model.Card(
+            "Catalogue Alias Sample", "Ice", ba.unze.battlecards.model.Rarity.RARE, 700, 650, "Test entry", 22));
+        try {
+            mvc.perform(get("/cards").with(user("admin").roles("ADMIN"))
+                    .param("element", "Tide").param("rarity", "RARE").param("q", "Alias Sample"))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("cards", org.hamcrest.Matchers.hasSize(1)))
+                .andExpect(model().attribute("selectedElement", "tide"))
+                .andExpect(content().string(containsString("Catalogue Alias Sample")))
+                .andExpect(content().string(containsString("1 card")));
+            mvc.perform(get("/cards").with(user("admin").roles("ADMIN"))
+                    .param("element", "hollow").param("rarity", "RARE").param("q", "Alias Sample"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("No matching cards")));
+        } finally {
+            cards.deleteById(legacy.getId());
+        }
+    }
+
+    @Test void balanceKeepsCardIdsAndSkirmishRequiresOwnedCards() throws Exception {
+        String username = "arena_" + UUID.randomUUID().toString().substring(0, 8);
+        var account = users.save(new ba.unze.battlecards.model.UserAccount(username, "hash", "USER"));
+        var catalogue = cards.findAll();
+        var lineup = java.util.List.of(6, 15, 20).stream()
+            .map(index -> catalogue.stream().filter(card -> card.getArtIndex() == index).findFirst().orElseThrow()).toList();
+        for (var card : lineup) collection.save(new ba.unze.battlecards.model.UserCard(account, card));
+        var wyrm = lineup.getLast();
+        assertEquals(2450, wyrm.getAttack());
+        assertEquals(6, wyrm.getRank());
+        assertEquals(3100, jdbc.queryForObject("SELECT old_attack FROM monster_balance_v1_backup WHERE card_id = ?",
+            Integer.class, wyrm.getId()));
+
+        mvc.perform(get("/skirmish").with(user(username))).andExpect(status().isOk())
+            .andExpect(content().string(containsString("Your lineup")));
+        var ids = lineup.stream().map(card -> card.getId().toString()).toArray(String[]::new);
+        mvc.perform(post("/skirmish").with(user(username)).with(csrf()).param("rival", "HOLLOW")
+                .param("cardIds", ids).param("stances", "GUARD", "STRIKE", "STRIKE"))
+            .andExpect(status().isOk()).andExpect(model().attributeExists("result"))
+            .andExpect(content().string(containsString("Round wins")));
+        ids[0] = catalogue.stream().filter(card -> !lineup.contains(card)).findFirst().orElseThrow().getId().toString();
+        mvc.perform(post("/skirmish").with(user(username)).with(csrf()).param("rival", "TIDE")
+                .param("cardIds", ids).param("stances", "GUARD", "STRIKE", "STRIKE"))
+            .andExpect(model().attribute("error", "Choose active cards from your own collection."));
+        assertEquals(wyrm.getId(), collection.findCollection(username).stream()
+            .filter(entry -> entry.getCard().getName().equals(wyrm.getName())).findFirst().orElseThrow().getCard().getId());
+    }
+
+    @Test void albumCountsUniqueCardsAndListsOnlyEligibleBoosters() throws Exception {
+        String username = "album_" + UUID.randomUUID().toString().substring(0, 8);
+        var account = users.save(new ba.unze.battlecards.model.UserAccount(username, "hash", "USER"));
+        var owned = cards.findAll().stream().filter(card -> card.getArtIndex() == 66).findFirst().orElseThrow();
+        var entry = new ba.unze.battlecards.model.UserCard(account, owned);
+        entry.increment();
+        collection.save(entry);
+
+        var result = mvc.perform(get("/collection").with(user(username)))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Collection album")))
+            .andExpect(content().string(containsString("×2")))
+            .andExpect(content().string(containsString("/packs#pack-")))
+            .andReturn();
+        java.util.List<?> sets = assertInstanceOf(java.util.List.class, result.getModelAndView().getModel().get("album"));
+        var expansion = sets.stream().map(AlbumSet.class::cast)
+            .filter(set -> set.code().equals("FE-X")).findFirst().orElseThrow();
+        assertEquals(1, expansion.getCollected());
+        assertEquals(10, expansion.cards().size());
+        var bison = expansion.cards().stream().filter(slot -> slot.card().getArtIndex() == 70).findFirst().orElseThrow();
+        assertEquals(0, bison.quantity());
+        assertEquals(java.util.List.of(PackCover.EMBER, PackCover.WRATH),
+            bison.sources().stream().map(ba.unze.battlecards.model.Pack::getCover).toList());
+    }
+
     @Test void savesOrderedFavoritesFromTheOwnersCollection() throws Exception {
         String username = "favorites_" + UUID.randomUUID().toString().substring(0, 8);
         var account = users.save(new ba.unze.battlecards.model.UserAccount(username, "hash", "USER"));
@@ -50,6 +126,7 @@ class PostgresIntegrationTest {
     }
 
     @Autowired MockMvc mvc;
+    @Autowired JdbcTemplate jdbc;
     @Autowired UserAccountRepository users;
     @Autowired PackRepository packs;
     @Autowired CardRepository cards;

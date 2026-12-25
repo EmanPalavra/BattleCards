@@ -7,12 +7,18 @@
   <link rel="stylesheet" th:href="@{/css/first-edition.css}">
   <link rel="stylesheet" th:href="@{/css/collector.css}">
   <link rel="stylesheet" th:href="@{/css/collector-assets.css}">
+  <link rel="stylesheet" th:href="@{/css/cards.css}">
+  <link th:if="${title == 'Card catalogue'}" rel="stylesheet" th:href="@{/css/catalogue.css}">
+  <link th:if="${page == 'collection'}" rel="stylesheet" th:href="@{/css/collection-album.css}">
+  <link th:if="${page == 'skirmish'}" rel="stylesheet" th:href="@{/css/skirmish.css}">
   <link th:if="${page == 'profile' or title == 'Sign in'}" rel="stylesheet" th:href="@{/css/profile-login.css}">
   <script th:src="@{/js/app.js}" defer></script>
-  <link th:if="${openedPack != null}" rel="stylesheet" th:href="@{/css/pack-opening.css}">
+  <script th:src="@{/js/cards.js}" defer></script>
+  <link th:if="${page == 'packs'}" rel="stylesheet" th:href="@{/css/pack-opening.css}">
   <script th:if="${page == 'packs'}" th:src="@{/js/pack-sounds.js}" defer></script>
   <script th:if="${page == 'packs'}" th:src="@{/js/pack-opening.js}" defer></script>
   <script th:if="${page == 'profile'}" th:src="@{/js/profile.js}" defer></script>
+  <script th:if="${page == 'skirmish'}" th:src="@{/js/skirmish.js}" defer></script>
 </head>
 <body>
 <aside class="sidebar" th:fragment="sidebar">
@@ -33,6 +39,9 @@
     </a>
     <a th:href="@{/history}" th:attr="aria-current=${page == 'history' ? 'page' : null}">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v5l3 2"/></svg> Opening history
+    </a>
+    <a th:href="@{/skirmish}" th:attr="aria-current=${page == 'skirmish' ? 'page' : null}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 4 3 1 11 11-2 2L5 7zm16 0-3 1-5 5m-2 2-4 4 2 2 4-4M5 14l5 5m4 0 5-5M6 17l-3 4m14-4 4 4"/></svg> Skirmish
     </a>
     <div sec:authorize="hasRole('ADMIN')">
       <span class="nav-label">Manage</span>
@@ -68,33 +77,9 @@
      th:data-favorites-saved="${favoritesSaved}"></p>
   <p role="alert" class="notice error" th:if="${error}" th:text="${error}"></p>
 </div>
-<article th:fragment="card(c,quantity)" class="trading-card" th:classappend="${c.rarity.cssName}"
-         th:data-element="${c.element}" th:data-family="${c.family.name()}">
-  <header class="card-header">
-    <h3 th:text="${c.name}">Card name</h3>
-    <div class="card-markers">
-      <span class="card-element" th:data-element="${c.element}">
-        <span th:text="${c.family.symbol}" aria-hidden="true"></span>
-        <span th:text="${c.element}">Ember</span>
-      </span>
-      <span class="card-rank" role="img" th:aria-label="'Rank ' + ${c.rank}">
-        <i th:each="pip : ${#numbers.sequence(1, c.rank)}" aria-hidden="true"></i>
-      </span>
-    </div>
-  </header>
-  <div class="artwork" th:classappend="' art-'+${c.artIndex}" role="img" th:attr="aria-label=${c.name}+' illustration'">
-    <span class="owned" th:if="${quantity != null and quantity > 0}" th:text="'×'+${quantity}">×1</span>
-  </div>
-  <div class="card-info">
-    <div class="card-classification">
-      <strong th:text="${c.family.label}">Dragon</strong>
-      <span class="card-rarity" th:text="${c.rarity.label}">Rare</span>
-      <small class="card-set" th:text="${c.setCode}">FE</small>
-    </div>
-    <p th:text="${c.description}">Description</p>
-    <div class="card-stats"><span>ATK / <b th:text="${c.attack}">850</b></span><span>DEF / <b th:text="${c.defense}">650</b></span></div>
-  </div>
-</article>
+<th:block th:fragment="card(c,quantity)">
+  <article th:replace="~{cards :: face(${c}, ${quantity}, 'full', true)}"></article>
+</th:block>
 
 <div th:fragment="booster(pack)" class="booster" th:classappend="' cover-' + ${pack.cover.fileName}" aria-hidden="true">
   <div class="booster-side booster-front">

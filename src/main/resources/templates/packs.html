@@ -15,13 +15,22 @@
         <div th:replace="~{fragments :: messages}"></div>
       </div>
 
-      <div class="pack-shop-actions">
+      <div class="pack-shop-actions" th:data-audio-root="@{/audio/}">
         <form th:action="@{/packs/daily-coins}" method="post" data-claim-coins th:data-coins-claimed="${coinsClaimed}">
-          <button class="button secondary" type="submit">Claim daily coins (+250)</button>
+          <button class="button daily-claim" type="submit">
+            <span class="reward-coin" aria-hidden="true"><span>B</span></span>
+            Claim daily coins <strong>+250</strong>
+          </button>
         </form>
-        <button class="button secondary pack-sound-toggle" type="button" data-pack-sound aria-pressed="true" hidden>
-          <span aria-hidden="true">♪</span> Sound effects
-        </button>
+        <details class="pack-audio" data-shop-preferences hidden>
+          <summary class="button secondary">Sound &amp; motion</summary>
+          <div class="pack-audio-settings">
+            <label data-audio-control>Master volume <input type="range" min="0" max="100" data-master-volume></label>
+            <label data-audio-control>Sound effects volume <input type="range" min="0" max="100" data-effects-volume></label>
+            <label data-audio-control><input type="checkbox" data-pack-sound> Mute sound</label>
+            <label><input type="checkbox" data-reduced-effects> Reduce visual effects</label>
+          </div>
+        </details>
       </div>
 
       <th:block th:if="${openedPack != null}">
@@ -53,7 +62,9 @@
               <ul class="pack-pool-list">
                 <li th:each="entry : ${pool.entries}"
                     th:if="${pack.cardCount > 1 or entry.card.rarity.name() != 'COMMON'}">
-                  <strong th:text="${entry.card.name}"></strong>
+                  <strong data-card-fallback th:text="${entry.card.name}"></strong>
+                  <button hidden type="button" class="pack-card-inspect" th:data-inspect-card="|preview-card-${entry.card.id}|"
+                          th:text="${entry.card.name}" th:aria-label="|Inspect ${entry.card.name}|"></button>
                   <span th:text="|${entry.card.rarity.label} · ${entry.affinity}|"></span>
                   <small th:if="${entry.featured}">Cover &amp; chase card</small>
                   <small th:if="${entry.exclusive}">Expansion exclusive</small>
@@ -71,6 +82,9 @@
         </article>
       </div>
       <div class="empty" th:if="${packs.isEmpty()}">No packs are currently available.</div>
+      <template th:each="card : ${previewCards}" th:id="|preview-card-${card.id}|">
+        <article th:replace="~{cards :: face(${card}, null, 'detail', false)}"></article>
+      </template>
 
     </div>
   </main>

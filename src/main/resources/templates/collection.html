@@ -2,6 +2,55 @@
 <head th:replace="~{fragments :: head('My collection')}"></head>
 <body><div class="shell"><aside th:replace="~{fragments :: sidebar}"></aside><main class="main"><header th:replace="~{fragments :: topbar('My collection')}"></header><div class="content">
 <section class="page-heading"><p class="eyebrow">YOUR INVENTORY</p><h1>My collection</h1><p th:text="${entries.size()}+' unique cards discovered.'"></p></section>
+<section class="collection-album" aria-labelledby="album-heading">
+  <header class="album-heading">
+    <div>
+      <h2 id="album-heading">Collection album</h2>
+      <p>Select a missing card to see which boosters can contain it.</p>
+    </div>
+    <a class="text-link" th:if="${!entries.isEmpty()}" href="#owned-cards">View owned cards ↓</a>
+  </header>
+  <p class="empty" th:if="${album.isEmpty()}">No sets are available yet.</p>
+  <details class="album-set" th:each="set, row : ${album}" th:open="${row.first}">
+    <summary class="album-set-heading">
+      <span class="album-set-seal" th:text="${set.code}">FE</span>
+      <span class="album-set-info">
+        <strong th:text="${set.name}">First Edition</strong>
+        <small th:text="${set.archived ? 'Archived set' : (set.collected == set.cards.size() ? 'Set complete' : 'Set progress')}"></small>
+      </span>
+      <span class="album-set-progress">
+        <strong th:text="${set.archived ? (set.collected + ' collected') : (set.collected + ' / ' + set.cards.size())}">0 / 60</strong>
+        <progress th:unless="${set.archived}" th:value="${set.collected}" th:max="${set.cards.size()}"
+                  th:aria-label="|${set.name} progress|"></progress>
+      </span>
+    </summary>
+    <ul class="album-grid">
+      <li th:each="item : ${set.cards}">
+        <a class="album-owned" th:if="${item.quantity > 0}" th:href="|#owned-card-${item.card.id}|"
+           th:aria-label="|View ${item.card.name}, ${item.quantity} owned|">
+          <article th:replace="~{cards :: face(${item.card}, ${item.quantity}, 'mini', false)}"></article>
+        </a>
+        <details class="album-missing" th:if="${item.quantity == 0}">
+          <summary class="album-card">
+            <span class="album-card-art album-silhouette" aria-hidden="true">
+              <span class="album-card-badge">Missing</span>
+            </span>
+            <strong th:text="${item.card.name}"></strong>
+            <small th:text="${item.card.rarity.label}"></small>
+          </summary>
+          <div class="album-sources">
+            <p th:if="${item.sources.isEmpty()}">Unavailable in current boosters.</p>
+            <th:block th:unless="${item.sources.isEmpty()}">
+              <p>Available in</p>
+              <a class="text-link" th:each="pack : ${item.sources}" th:href="@{/packs} + '#pack-' + ${pack.id}"
+                 th:text="${pack.name}"></a>
+            </th:block>
+          </div>
+        </details>
+      </li>
+    </ul>
+  </details>
+</section>
 <section class="collection-milestones" aria-labelledby="milestone-heading">
   <h2 id="milestone-heading">Collection milestones</h2>
   <ul>
@@ -21,5 +70,12 @@
   </ul>
 </section>
 <div class="empty" th:if="${entries.isEmpty()}"><h2>Your collection awaits.</h2><p>Open your first pack to discover your cards.</p><a class="button primary" th:href="@{/packs}">Open a pack →</a></div>
-<div class="card-grid"><th:block th:each="entry:${entries}"><article th:replace="~{fragments :: card(${entry.card},${entry.quantity})}"></article></th:block></div>
+<section class="owned-collection" id="owned-cards" th:unless="${entries.isEmpty()}" aria-labelledby="owned-heading">
+  <h2 id="owned-heading">Owned cards</h2>
+  <div class="card-grid">
+    <div class="owned-card-target" th:each="entry : ${entries}" th:id="|owned-card-${entry.card.id}|" tabindex="-1">
+      <article th:replace="~{fragments :: card(${entry.card},${entry.quantity})}"></article>
+    </div>
+  </div>
+</section>
 </div></main></div></body></html>
