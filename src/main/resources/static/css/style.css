@@ -1125,3 +1125,23 @@ td {
         transition:none!important
     }
 }
+
+.pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    margin: 24px 0;
+}
+.admin-search {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin: 12px 0;
+}
+.admin-search input {
+    flex: 1 1 200px;
+    max-width: 420px;
+}

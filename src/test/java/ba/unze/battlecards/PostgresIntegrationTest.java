@@ -1,5 +1,5 @@
 package ba.unze.battlecards;
-import ba.unze.battlecards.controller.PlayerController.AlbumSet;
+import ba.unze.battlecards.service.CollectionAlbumService.AlbumSet;
 import ba.unze.battlecards.model.PackCover;
 import ba.unze.battlecards.repository.*;
 import ba.unze.battlecards.service.CollectionService;
@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import javax.imageio.ImageIO;
@@ -24,6 +25,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 @SpringBootTest
 @AutoConfigureMockMvc
+@ActiveProfiles("test")
 @EnabledIfEnvironmentVariable(named="BATTLECARDS_RUN_IT",matches="true")
 class PostgresIntegrationTest {
     @Test void catalogueCombinesElementRarityAndNameAndGroupsLegacyElements() throws Exception {
@@ -133,6 +135,45 @@ class PostgresIntegrationTest {
     @Autowired UserCardRepository collection;
     @Autowired PackOpeningRepository openings;
 
+    @Test void invalidAdminInputsAndRequestsAreRejected() throws Exception {
+        long before = cards.count();
+        mvc.perform(post("/admin/cards").with(user("admin").roles("ADMIN")).with(csrf())
+                .param("name", "Invalid card").param("element", "Fire")
+                .param("description", "Test").param("attack", "3501"))
+            .andExpect(status().isOk())
+            .andExpect(model().attributeHasFieldErrors("form", "rarity", "attack", "defense", "artIndex"));
+        assertEquals(before, cards.count());
+        mvc.perform(get("/cards").with(user("admin").roles("ADMIN")).param("p", "invalid"))
+            .andExpect(status().isBadRequest()).andExpect(view().name("error"));
+        mvc.perform(get("/admin/cards/{id}/edit", Long.MAX_VALUE).with(user("admin").roles("ADMIN")))
+            .andExpect(status().isNotFound()).andExpect(view().name("error"));
+        assertThrows(org.springframework.dao.DataIntegrityViolationException.class, () -> jdbc.update(
+            "UPDATE cards SET attack = -1 WHERE id = (SELECT min(id) FROM cards)"));
+    }
+
+    @Test void paginationAndStableIdentitySurviveAdminEdits() throws Exception {
+        var original = cards.findActiveByDesignIndexIn(java.util.List.of(20)).getFirst();
+        try {
+            mvc.perform(put("/admin/cards/{id}", original.getId()).with(user("admin").roles("ADMIN")).with(csrf())
+                .param("name", "Renamed Sunvault").param("element", original.getElement())
+                .param("rarity", original.getRarity().name()).param("attack", String.valueOf(original.getAttack()))
+                .param("defense", String.valueOf(original.getDefense())).param("description", original.getDescription())
+                .param("artIndex", "19")).andExpect(redirectedUrl("/admin"));
+            var edited = cards.findById(original.getId()).orElseThrow();
+            assertEquals(20, edited.getDesignIndex());
+            assertEquals(original.getEffect(), edited.getEffect());
+            assertEquals(original.getRank(), edited.getRank());
+            assertEquals(PackCover.EMBER.weight(original), PackCover.EMBER.weight(edited));
+            mvc.perform(get("/cards").with(user("admin").roles("ADMIN")).param("p", "1"))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("cards", org.hamcrest.Matchers.hasSize(24)))
+                .andExpect(content().string(containsString("Page 2 of")));
+        } finally {
+            jdbc.update("UPDATE cards SET name = ?, art_index = ? WHERE id = ?",
+                original.getName(), original.getArtIndex(), original.getId());
+        }
+    }
+
     @Test void rememberedSessionCanSaveAndRemoveAnAvatar() throws Exception {
         String username = "profile_" + UUID.randomUUID().toString().substring(0, 8);
         mvc.perform(post("/register").with(csrf()).param("username", username).param("password", "Testing123!"))
@@ -213,6 +254,10 @@ class PostgresIntegrationTest {
         assertEquals(1000-pack.getPrice()+rewards,users.findByUsername(username).orElseThrow().getCoins());
         assertEquals(pack.getCardCount(),collection.findCollection(username).stream().mapToInt(x->x.getQuantity()).sum());
         assertEquals(1,openings.findByAccountUsernameOrderByOpenedAtDesc(username).size());
+        var storedOpening = openings.findByAccountUsernameOrderByOpenedAtDesc(username).getFirst();
+        assertEquals(pack.getCardCount(), jdbc.queryForObject(
+            "SELECT count(*) FROM pack_opening_items WHERE opening_id = ?", Integer.class, storedOpening.getId()));
+        assertNull(storedOpening.getDrawnCards());
         mvc.perform(get("/collection").with(user(username))).andExpect(status().isOk());
         mvc.perform(get("/history").with(user(username))).andExpect(status().isOk());
         mvc.perform(get("/admin").with(user(username))).andExpect(status().isForbidden());

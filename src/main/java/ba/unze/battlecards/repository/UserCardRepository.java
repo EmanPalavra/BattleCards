@@ -9,4 +9,19 @@ public interface UserCardRepository extends JpaRepository<UserCard,Long> {
     Optional<UserCard> findByAccountIdAndCardId(Long accountId,Long cardId);
     boolean existsByCardId(Long cardId);
     long countByAccountUsername(String username);
+
+    interface CardQuantity {
+        Long getCardId();
+        int getQuantity();
+    }
+
+    @Query("select uc.card.id as cardId, uc.quantity as quantity from UserCard uc "
+        + "where uc.account.username = :username and uc.card.id in :ids")
+    List<CardQuantity> findQuantities(@Param("username") String username, @Param("ids") Collection<Long> ids);
+
+    @Query("select count(uc) from UserCard uc where uc.account.username = :username and uc.card.retired is not true")
+    long countActiveOwned(@Param("username") String username);
+
+    @Query("select coalesce(sum(uc.quantity), 0) from UserCard uc where uc.account.username = :username")
+    long totalCopies(@Param("username") String username);
 }

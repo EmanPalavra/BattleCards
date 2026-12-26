@@ -35,7 +35,6 @@ public class SeedData {
                            @Value("${battlecards.demo.enabled}") boolean enabled,
                            @Value("${battlecards.admin.password}") String password) {
         return args -> {
-            jdbc.execute("CREATE TABLE IF NOT EXISTS installed_card_sets (code varchar(40) PRIMARY KEY)");
             transaction.executeWithoutResult(status -> {
                 if (markInstalled(jdbc, "SEVEN_RARITIES")) migrateRarities(jdbc);
             });
@@ -104,31 +103,16 @@ public class SeedData {
     }
 
     private static void migrateRarities(JdbcTemplate jdbc) {
-        jdbc.execute("ALTER TABLE cards DROP CONSTRAINT IF EXISTS cards_rarity_check");
-        jdbc.execute("ALTER TABLE packs DROP CONSTRAINT IF EXISTS packs_cover_check");
-        jdbc.update("UPDATE cards SET rarity = 'RARE' WHERE rarity = 'UNCOMMON'");
-        jdbc.update("UPDATE cards SET rarity = 'ULTRA_RARE' WHERE rarity = 'EPIC'");
-        jdbc.update("UPDATE cards SET rarity = 'SECRET_RARE' WHERE rarity = 'LEGENDARY'");
         for (int index = 0; index <= Card.LAST_ART_INDEX; index++) {
             CardDesign design = CardDesign.of(index);
-            jdbc.update("UPDATE cards SET rarity = ? WHERE art_index = ? AND name = ?",
-                design.rarity().name(), design.artIndex(), design.name());
+            jdbc.update("UPDATE cards SET rarity = ? WHERE design_index = ?",
+                design.rarity().name(), design.artIndex());
         }
-        jdbc.execute("""
-            ALTER TABLE cards ADD CONSTRAINT cards_rarity_check CHECK (
-                rarity IN ('COMMON','RARE','SUPER_RARE','ULTRA_RARE','SECRET_RARE','ULTIMATE_RARE','ASTRAL_RARE')
-            )
-            """);
-        jdbc.execute("""
-            ALTER TABLE packs ADD CONSTRAINT packs_cover_check CHECK (
-                cover IN ('EMBER','TIDE','HOLLOW','IRONWOOD','WRATH','ASTRAL','THRONE')
-            )
-            """);
     }
 
     private static boolean isLegacyCard(Card card) {
-        int index = card.getArtIndex();
-        return index >= 0 && index < LEGACY_CARDS.size() && LEGACY_CARDS.get(index).equals(card.getName());
+        Integer index = card.getDesignIndex();
+        return index != null && index >= 0 && index < LEGACY_CARDS.size();
     }
 
     private static boolean isLegacyPack(Pack pack) {

@@ -1,13 +1,15 @@
 @echo off
 cd /d "%~dp0"
-where mvn >nul 2>nul
+where java >nul 2>nul
 if errorlevel 1 (
-  echo Maven nije instaliran globalno.
-  echo Otvori pom.xml u IntelliJ IDEA, postavi JDK 21 i pokreni BattleCardsApplication.
-  pause
-  exit /b 1
+  if not defined JAVA_HOME (
+    echo Instaliraj JDK 21 i postavi JAVA_HOME ili koristi IntelliJ IDEA.
+    pause
+    exit /b 1
+  )
 )
 echo PostgreSQL mora biti pokrenut i baza battlecards kreirana.
-echo U application.properties provjeri korisnika i lozinku baze.
-call mvn spring-boot:run
+echo Za drugacije podatke konekcije postavi DB_URL, DB_USER i DB_PASSWORD.
+echo Maven Wrapper automatski preuzima Maven pri prvom pokretanju.
+call "%~dp0mvnw.cmd" spring-boot:run
 pause

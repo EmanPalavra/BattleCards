@@ -19,14 +19,6 @@ public class SecurityConfig {
             .orElseThrow(() -> new UsernameNotFoundException("Korisnik nije pronađen"));
     }
     @Bean PersistentTokenRepository rememberMeTokens(JdbcTemplate jdbc) {
-        jdbc.execute("""
-            CREATE TABLE IF NOT EXISTS persistent_logins (
-                username varchar(64) NOT NULL,
-                series varchar(64) PRIMARY KEY,
-                token varchar(64) NOT NULL,
-                last_used timestamp NOT NULL
-            )
-            """);
         var repository = new JdbcTokenRepositoryImpl();
         repository.setJdbcTemplate(jdbc);
         return repository;

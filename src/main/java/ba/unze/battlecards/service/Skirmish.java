@@ -48,6 +48,7 @@ public final class Skirmish {
             Round previous = index == 0 ? null : rounds.getLast();
             var effects = new ArrayList<String>();
             int outcome = previous == null ? 0 : previous.getOutcome();
+            // Resolve both effects from the same prior-round state before calculating damage.
             Delta leftBuff = resolve(left, right, previous == null ? null : previous.player(), outcome, effects);
             Delta rightBuff = resolve(right, left, previous == null ? null : previous.opponent(), -outcome, effects);
             Stats leftStats = effective(left, leftBuff, rightBuff);

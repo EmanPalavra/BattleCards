@@ -1,32 +1,69 @@
 package ba.unze.battlecards.model;
+
 import jakarta.persistence.*;
+
 import java.util.Locale;
+
 @Entity
-@Table(name="cards")
+@Table(name = "cards")
 public class Card {
     public static final int FIRST_EXPANSION_ART_INDEX = 66;
     public static final int LAST_ART_INDEX = 75;
 
-    @Id @GeneratedValue(strategy=GenerationType.IDENTITY) private Long id;
-    @Column(nullable=false,length=80) private String name;
-    @Column(nullable=false,length=30) private String element;
-    @Enumerated(EnumType.STRING) @Column(nullable=false,length=20) private Rarity rarity;
-    @Column(nullable=false) private int attack;
-    @Column(nullable=false) private int defense;
-    @Column(nullable=false,length=600) private String description;
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    @Column(nullable = false, length = 80)
+    private String name;
+    @Column(nullable = false, length = 30)
+    private String element;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private Rarity rarity;
+    @Column(nullable = false)
+    private int attack;
+    @Column(nullable = false)
+    private int defense;
+    @Column(nullable = false, length = 600)
+    private String description;
     // Indeks slike u atlasu, redom slijeva nadesno i od vrha prema dnu.
-    @Column(nullable=false) private int artIndex;
+    @Column(nullable = false)
+    private int artIndex;
+    // Original design identity is immutable and independent of the name and chosen artwork.
+    @Column(name = "design_index", updatable = false)
+    private Integer designIndex;
     private Boolean retired;
-    protected Card(){}
-    public Card(String name,String element,Rarity rarity,int attack,int defense,String description,int artIndex){
-        update(name,element,rarity,attack,defense,description,artIndex);
+
+    protected Card() {}
+
+    public Card(String name, String element, Rarity rarity, int attack, int defense, String description, int artIndex) {
+        update(name, element, rarity, attack, defense, description, artIndex);
+        CardDesign design = CardDesign.of(artIndex);
+        if (design != null && design.name().equals(name)) designIndex = artIndex;
     }
-    public void update(String name,String element,Rarity rarity,int attack,int defense,String description,int artIndex){
-        this.name=name;this.element=element;this.rarity=rarity;this.attack=attack;this.defense=defense;this.description=description;this.artIndex=artIndex;
+    public static Card custom(String name, String element, Rarity rarity, int attack, int defense,
+                              String description, int artIndex) {
+        Card card = new Card();
+        card.update(name, element, rarity, attack, defense, description, artIndex);
+        return card;
     }
-    public Long getId(){return id;} public String getName(){return name;} public String getElement(){return element;}
-    public Rarity getRarity(){return rarity;} public int getAttack(){return attack;} public int getDefense(){return defense;}
-    public String getDescription(){return description;} public int getArtIndex(){return artIndex;}
+    public void update(String name, String element, Rarity rarity, int attack, int defense, String description, int artIndex) {
+        this.name = name;
+        this.element = element;
+        this.rarity = rarity;
+        this.attack = attack;
+        this.defense = defense;
+        this.description = description;
+        this.artIndex = artIndex;
+    }
+    public Long getId() { return id; }
+    public String getName() { return name; }
+    public String getElement() { return element; }
+    public Rarity getRarity() { return rarity; }
+    public int getAttack() { return attack; }
+    public int getDefense() { return defense; }
+    public String getDescription() { return description; }
+    public int getArtIndex() { return artIndex; }
+    public Integer getDesignIndex() { return designIndex; }
     public static String elementFamilyKey(String element) {
         String key = element.strip().toLowerCase(Locale.ROOT);
         return switch (key) {
@@ -41,7 +78,11 @@ public class Card {
     public String getElementFamilyKey() { return elementFamilyKey(element); }
 
     public String getElementFamilyLabel() {
-        return switch (getElementFamilyKey()) {
+        return elementFamilyLabel(element);
+    }
+
+    public static String elementFamilyLabel(String element) {
+        return switch (elementFamilyKey(element)) {
             case "ember" -> "Ember";
             case "tide" -> "Tide";
             case "hollow" -> "Hollow";
@@ -53,13 +94,14 @@ public class Card {
     public boolean isRetired() { return Boolean.TRUE.equals(retired); }
     public void retire() { retired = true; }
     public CardDesign.Family getFamily() {
-        CardDesign design = CardDesign.of(artIndex);
+        CardDesign design = designIndex == null ? CardDesign.of(artIndex) : CardDesign.of(designIndex);
         return design == null ? CardDesign.Family.BEAST : design.family();
     }
 
     public String getSetCode() {
-        if (artIndex < 6) return "OR";
-        return artIndex < FIRST_EXPANSION_ART_INDEX ? "FE" : "FE-X";
+        int identity = designIndex == null ? artIndex : designIndex;
+        if (identity < 6) return "OR";
+        return identity < FIRST_EXPANSION_ART_INDEX ? "FE" : "FE-X";
     }
 
     public String getCreatureType() {

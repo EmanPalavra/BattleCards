@@ -43,12 +43,17 @@
         </div>
       </form>
 
-      <p class="catalogue-count" th:text="|${cards.size()} ${cards.size() == 1 ? 'card' : 'cards'}|">70 cards</p>
+      <p class="catalogue-count" th:text="|${cardPage.totalElements} ${cardPage.totalElements == 1 ? 'card' : 'cards'}|">70 cards</p>
       <div class="card-grid" th:unless="${cards.isEmpty()}">
         <th:block th:each="card : ${cards}">
           <article th:replace="~{fragments :: card(${card}, ${owned.get(card.id)})}"></article>
         </th:block>
       </div>
+      <nav class="pagination" aria-label="Catalogue pages" th:if="${cardPage.totalPages > 1}">
+        <a th:if="${cardPage.hasPrevious()}" class="button secondary" th:href="@{/cards(q=${q},element=${selectedElement},rarity=${selectedRarity},p=${cardPage.number - 1})}">Previous</a>
+        <span th:text="|Page ${cardPage.number + 1} of ${cardPage.totalPages}|"></span>
+        <a th:if="${cardPage.hasNext()}" class="button secondary" th:href="@{/cards(q=${q},element=${selectedElement},rarity=${selectedRarity},p=${cardPage.number + 1})}">Next</a>
+      </nav>
       <div class="empty catalogue-empty" th:if="${cards.isEmpty()}">
         <h2>No matching cards</h2>
         <p>Try another element, rarity or card name.</p>

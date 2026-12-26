@@ -35,8 +35,7 @@ public record CardDesign(int artIndex, String name, Family family, Rarity rarity
     }
 
     public static CardDesign of(Card card) {
-        CardDesign design = of(card.getArtIndex());
-        return design != null && design.name.equals(card.getName()) ? design : null;
+        return card.getDesignIndex() == null ? null : of(card.getDesignIndex());
     }
 
     private static Map<Integer, CardDesign> load() {

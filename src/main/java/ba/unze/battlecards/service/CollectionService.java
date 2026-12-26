@@ -60,7 +60,7 @@ public class CollectionService {
         if (pack.isRetired()) {
             throw new IllegalArgumentException("Ovaj paket više nije u prodaji.");
         }
-        var catalogue = cards.findAll();
+        var catalogue = cards.findActive();
         List<Card> drawnCards = boosterDraw.pool(pack.getCover(), catalogue).draw(random, pack.getCardCount());
         user.spend(pack.getPrice());
         var owned = inventory.findCollection(username).stream()
@@ -83,8 +83,8 @@ public class CollectionService {
             .map(MilestoneProgress::milestone)
             .filter(user::awardMilestone)
             .toList();
-        String cardNames = drawnCards.stream().map(Card::getName).collect(Collectors.joining(", "));
-        history.save(new PackOpening(user, pack.getName(), cardNames, pack.getPrice(), requestKey));
+        // The opening and its ordered pull snapshots commit with the wallet and collection.
+        history.save(new PackOpening(user, pack.getName(), drawnCards, pack.getPrice(), requestKey));
         return new OpeningResult(List.copyOf(pulls), rewards);
     }
 
@@ -93,7 +93,8 @@ public class CollectionService {
         int astral = owned.stream().anyMatch(card -> card.getRarity() == Rarity.ASTRAL_RARE) ? 1 : 0;
         var editionIds = new HashSet<Long>();
         for (Card card : catalogue) {
-            if (!card.isRetired() && card.getArtIndex() >= 6 && CardDesign.of(card) != null) editionIds.add(card.getId());
+            if (!card.isRetired() && card.getDesignIndex() != null && card.getDesignIndex() >= 6
+                && CardDesign.of(card) != null) editionIds.add(card.getId());
         }
         int editionOwned = (int) owned.stream().filter(card -> editionIds.contains(card.getId())).count();
         return List.of(

@@ -9,26 +9,16 @@ final class MonsterBalance {
     private MonsterBalance() {}
 
     static void apply(JdbcTemplate jdbc) {
-        jdbc.execute("""
-            CREATE TABLE IF NOT EXISTS monster_balance_v1_backup (
-                card_id bigint PRIMARY KEY,
-                card_name varchar(80) NOT NULL,
-                art_index integer NOT NULL,
-                old_attack integer NOT NULL,
-                old_defense integer NOT NULL,
-                new_attack integer NOT NULL,
-                new_defense integer NOT NULL
-            )
-            """);
+        // Back up each original once before applying its balance; renamed cards retain their identity.
         var rows = MonsterDesign.inventory().stream().map(design -> new Object[]{
-            design.attack(), design.defense(), design.artIndex(), design.name()
+            design.attack(), design.defense(), design.artIndex()
         }).toList();
         jdbc.batchUpdate("""
             WITH saved AS (
                 INSERT INTO monster_balance_v1_backup
                     (card_id, card_name, art_index, old_attack, old_defense, new_attack, new_defense)
                 SELECT id, name, art_index, attack, defense, ?, ?
-                FROM cards WHERE art_index = ? AND name = ?
+                FROM cards WHERE design_index = ?
                 FOR UPDATE
                 ON CONFLICT (card_id) DO NOTHING
                 RETURNING card_id, new_attack, new_defense
@@ -46,23 +36,20 @@ final class MonsterBalance {
     }
 
     private static void refine(JdbcTemplate jdbc, List<Object[]> rows, String backupTable, String elements) {
-        jdbc.execute("""
-            CREATE TABLE IF NOT EXISTS %s
-            (LIKE monster_balance_v1_backup INCLUDING ALL)
-            """.formatted(backupTable));
+        // Only upgrade stats that still match the prior balance, preserving administrator overrides.
         jdbc.batchUpdate("""
-            WITH desired(attack, defense, art_index, name) AS (
-                VALUES (CAST(? AS integer), CAST(? AS integer), CAST(? AS integer), CAST(? AS varchar))
+            WITH desired(attack, defense, design_index) AS (
+                VALUES (CAST(? AS integer), CAST(? AS integer), CAST(? AS integer))
             ), saved AS (
                 INSERT INTO %s
                     (card_id, card_name, art_index, old_attack, old_defense, new_attack, new_defense)
                 SELECT card.id, card.name, card.art_index, card.attack, card.defense, desired.attack, desired.defense
                 FROM cards AS card
-                JOIN desired ON desired.art_index = card.art_index AND desired.name = card.name
+                JOIN desired ON desired.design_index = card.design_index
                 JOIN monster_balance_v1_backup AS v1
-                  ON v1.card_id = card.id AND v1.card_name = card.name AND v1.art_index = card.art_index
+                  ON v1.card_id = card.id
                 WHERE lower(btrim(card.element)) IN (%s)
-                  AND card.art_index >= 6 AND card.retired IS NOT TRUE
+                  AND card.design_index >= 6 AND card.retired IS NOT TRUE
                   AND (card.attack, card.defense) = (v1.new_attack, v1.new_defense)
                   AND (card.attack, card.defense) <> (desired.attack, desired.defense)
                 FOR UPDATE OF card

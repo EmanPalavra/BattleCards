@@ -33,7 +33,7 @@ public enum PackCover {
         if (card.isRetired()) return 0;
         if (design == null) return 4;
         if (!design.exclusive().isEmpty() && !design.exclusive().contains(this)) return 0;
-        if (card.getArtIndex() == featuredArtIndex) return 12;
+        if (design.artIndex() == featuredArtIndex) return 12;
         if (affinity.equalsIgnoreCase(card.getElement()) || design.themes().contains(affinity)
                 || design.exclusive().contains(this)) return 8;
         if (design.themes().contains("GENERAL")) return 4;

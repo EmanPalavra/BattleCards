@@ -18,7 +18,7 @@
     <option th:each="index : ${#numbers.sequence(0,lastArtIndex)}" th:value="${index}"
             th:text="${index < 6 ? 'Origins ' + (index + 1) : 'First Edition ' + (index - 5)}"></option>
   </select>
-  <div class="artwork editor-art" th:classappend="'art-' + ${form.artIndex}" data-art-preview aria-hidden="true"></div>
+  <div class="artwork editor-art" th:classappend="'art-' + ${form.artIndex == null ? 6 : form.artIndex}" data-art-preview aria-hidden="true"></div>
   <small class="error-text" th:errors="*{artIndex}"></small>
 </div>
 <div class="actions"><button class="button primary" type="submit">Save card</button><a class="button secondary" th:href="@{/admin}">Cancel</a></div>

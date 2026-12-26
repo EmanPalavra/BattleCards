@@ -8,6 +8,7 @@ import ba.unze.battlecards.model.PackCover;
 import ba.unze.battlecards.repository.CardRepository;
 import ba.unze.battlecards.repository.PackRepository;
 import ba.unze.battlecards.repository.UserCardRepository;
+import ba.unze.battlecards.service.PageSupport;
 import jakarta.validation.Valid;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -43,15 +45,24 @@ public class AdminController {
     }
 
     @GetMapping
-    public String admin(Model model) {
-        model.addAttribute("cards", cards.findAll());
+    public String admin(@RequestParam(defaultValue = "") String q,
+                        @RequestParam(defaultValue = "0") int p, Model model) {
+        String query = q.strip();
+        if (query.length() > 80) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+        var result = PageSupport.fetch(p, 25,
+            pageable -> cards.search(query.toLowerCase(java.util.Locale.ROOT), "", "", true, pageable));
+        model.addAttribute("cards", result.getContent());
+        model.addAttribute("cardPage", result);
+        model.addAttribute("q", query);
         model.addAttribute("packs", packs.findAll());
         return "admin";
     }
 
     @GetMapping("/cards/new")
     public String newCard(Model model) {
-        model.addAttribute("form", new CardForm());
+        model.addAttribute("form", CardForm.defaults());
         return cardForm(model, null);
     }
 
@@ -104,7 +115,7 @@ public class AdminController {
 
     @GetMapping("/packs/new")
     public String newPack(Model model) {
-        model.addAttribute("form", new PackForm());
+        model.addAttribute("form", PackForm.defaults());
         return packForm(model, null);
     }
 

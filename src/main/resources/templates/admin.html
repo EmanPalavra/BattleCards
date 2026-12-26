@@ -4,7 +4,19 @@
 <section class="page-heading"><p class="eyebrow">ADMINISTRATION</p><h1>Manage content</h1><p>Create, inspect, edit and delete catalogue cards and packs.</p></section>
 <div th:replace="~{fragments :: messages}"></div>
 <section class="section-heading"><h2>Cards</h2><a class="button primary" th:href="@{/admin/cards/new}">+ Add card</a></section>
+<form class="admin-search" th:action="@{/admin}" method="get">
+  <label for="admin-card-query">Search cards</label>
+  <input id="admin-card-query" type="search" name="q" th:value="${q}" maxlength="80" placeholder="Card name">
+  <button class="button secondary" type="submit">Search</button>
+  <a class="button secondary" th:href="@{/admin}">Reset</a>
+</form>
+<p class="muted" th:text="|${cardPage.totalElements} cards|"></p>
 <div class="table-wrap"><table><thead><tr><th>Name</th><th>Rarity</th><th>Element</th><th>ATK / DEF</th><th>Actions</th></tr></thead><tbody><tr th:each="c:${cards}"><td><div class="table-card"><div class="thumb artwork" th:classappend="'art-'+${c.artIndex}"></div><b th:text="${c.name}"></b><small th:if="${c.retired}">Archived</small></div></td><td th:text="${c.rarity.label}"></td><td th:text="${c.element}"></td><td th:text="${c.attack}+' / '+${c.defense}"></td><td><div class="actions"><a class="button small secondary" th:href="@{/admin/cards/{id}/edit(id=${c.id})}">Edit</a><form th:action="@{/admin/cards/{id}(id=${c.id})}" method="post" data-confirm="Delete this card?"><input type="hidden" name="_method" value="DELETE"><button class="button small danger" type="submit">Delete</button></form></div></td></tr></tbody></table></div>
+<nav class="pagination" aria-label="Admin card pages" th:if="${cardPage.totalPages > 1}">
+  <a th:if="${cardPage.hasPrevious()}" class="button secondary" th:href="@{/admin(q=${q},p=${cardPage.number - 1})}">Previous</a>
+  <span th:text="|Page ${cardPage.number + 1} of ${cardPage.totalPages}|"></span>
+  <a th:if="${cardPage.hasNext()}" class="button secondary" th:href="@{/admin(q=${q},p=${cardPage.number + 1})}">Next</a>
+</nav>
 <section class="section-heading"><h2>Packs</h2><a class="button primary" th:href="@{/admin/packs/new}">+ Add pack</a></section>
 <div class="table-wrap"><table><thead><tr><th>Name</th><th>Cards</th><th>Price</th><th>Actions</th></tr></thead><tbody><tr th:each="p:${packs}"><td><span th:text="${p.name}"></span> <small th:if="${p.retired}">Archived</small></td><td th:text="${p.cardCount}"></td><td th:text="${p.price}"></td><td><div class="actions"><a class="button small secondary" th:href="@{/admin/packs/{id}/edit(id=${p.id})}">Edit</a><form th:action="@{/admin/packs/{id}(id=${p.id})}" method="post" data-confirm="Delete this pack?"><input type="hidden" name="_method" value="DELETE"><button class="button small danger" type="submit">Delete</button></form></div></td></tr></tbody></table></div>
 </div></main></div></body></html>

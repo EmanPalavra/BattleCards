@@ -61,8 +61,7 @@ public record MonsterDesign(int artIndex, String name, Type type, String role, i
     public static List<MonsterDesign> inventory() { return INVENTORY; }
 
     public static MonsterDesign of(Card card) {
-        MonsterDesign design = BY_ART.get(card.getArtIndex());
-        return design != null && design.name.equals(card.getName()) ? design : null;
+        return card.getDesignIndex() == null ? null : BY_ART.get(card.getDesignIndex());
     }
 
     private static List<MonsterDesign> load() {

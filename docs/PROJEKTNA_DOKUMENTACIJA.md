@@ -15,13 +15,13 @@ BattleCards je MVC aplikacija za skupljanje originalnih fantasy kartica. Nakon r
 2. Otvoriti folder BattleCards u IntelliJ IDEA, uvesti pom.xml i postaviti JDK 21.
 3. U PostgreSQL kreirati bazu battlecards (CREATE DATABASE battlecards;). Alternativa: docker compose up -d.
 4. Podrazumijevana konekcija je `jdbc:postgresql://localhost:5432/battlecards`, korisnik `postgres`, lozinka `postgres`, kao u Docker Compose konfiguraciji. Za lokalnu instalaciju s drugim podacima postaviti `DB_URL`, `DB_USER` i `DB_PASSWORD` u IntelliJ Run Configuration ili terminalu. Hibernate kreira tabele u postojećoj bazi.
-5. Pokrenuti BattleCardsApplication.java u IntelliJ ili mvn spring-boot:run. Preglednik: http://localhost:8080.
+5. Pokrenuti BattleCardsApplication.java u IntelliJ ili mvnw.cmd spring-boot:run. Preglednik: http://localhost:8080.
 6. Prijaviti se na demo admin/BattleCards2027! ili registrovati vlastiti račun. Demo lozinke koristiti samo lokalno. Na prvom pokretanju admin se može inicijalizovati vlastitom lozinkom kroz ADMIN_PASSWORD.
 7. Admin CRUD: Manage content > Add card/Edit/Delete; analogno za pakete. PUT/DELETE se mapiraju skrivenim _method poljem. Korisnički tok: Pack shop > Open pack > My collection > Opening history.
-8. Pokrenuti mvn test; za integraciju vidjeti README.md i koristiti namjensku testnu bazu.
+8. Pokrenuti mvnw.cmd test; za integraciju vidjeti README.md i koristiti namjensku testnu bazu.
 
 ## Struktura i baza
-Modeli: UserAccount, Card, Pack, UserCard, PackOpening. UserCard je veza korisnika i kartice sa quantity, PackOpening bilježi historiju. Kontroleri su odvojeni od Thymeleaf pogleda; repozitoriji koriste Spring Data JPA. Otvaranje paketa radi se transakcijski. Lozinke su BCrypt hashirane, CSRF je uključen.
+Modeli: UserAccount, Card, Pack, UserCard, PackOpening, PackOpeningItem. UserCard je veza korisnika i kartice sa quantity, PackOpening bilježi historiju. Kontroleri su odvojeni od Thymeleaf pogleda; repozitoriji koriste Spring Data JPA. Otvaranje paketa radi se transakcijski. Lozinke su BCrypt hashirane, CSRF je uključen.
 
 ## Korištenje AI alata
 - **Kartice i paketi.** ChatGPT je pomogao pri oblikovanju naziva, opisa i početnih prijedloga za rijetkost, ATK i DEF. AI alati korišteni su za originalne ilustracije, omote, proširenje kataloga i tematske pakete te za doradu efekata otvaranja omota, 3D okretanja kartica i zvukova po rijetkosti.

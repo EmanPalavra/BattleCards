@@ -43,7 +43,7 @@ public class BoosterDraw {
             CardDesign design = CardDesign.of(card);
             candidates.computeIfAbsent(card.getRarity(), ignored -> new ArrayList<>())
                 .add(new Entry(card, weight, design != null && !design.exclusive().isEmpty(),
-                    design != null && card.getArtIndex() == cover.getFeaturedArtIndex()));
+                    design != null && design.artIndex() == cover.getFeaturedArtIndex()));
         }
         return new Pool(odds, candidates);
     }
@@ -94,6 +94,7 @@ public class BoosterDraw {
                 throw new IllegalArgumentException("This booster is temporarily unavailable because its card pool is incomplete.");
             }
             List<Card> cards = new ArrayList<>(count);
+            // The last slot is premium; the rarity roll is separate from the weighted card roll.
             for (int slot = 1; slot < count; slot++) cards.add(drawCard(random, Rarity.COMMON));
             cards.add(drawCard(random, drawRarity(random)));
             return cards;

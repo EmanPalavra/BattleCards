@@ -20,7 +20,7 @@ class CollectionServiceTest {
         var catalogue = Arrays.stream(Rarity.values()).map(rarity -> card(rarity.ordinal() + 1, rarity)).toList();
         when(accounts.findForUpdate("test")).thenReturn(Optional.of(account));
         when(packs.findById(1L)).thenReturn(Optional.of(new Pack("Origins","Test",100,2)));
-        when(cards.findAll()).thenReturn(catalogue);
+        when(cards.findActive()).thenReturn(catalogue);
         when(inventory.save(any(UserCard.class))).thenAnswer(call -> call.getArgument(0));
         var service=new CollectionService(accounts,cards,packs,inventory,history,
             new BoosterDraw("10000,0,0,0,0,0"));
@@ -30,7 +30,11 @@ class CollectionServiceTest {
         assertNotEquals(Rarity.COMMON, drawn.pulls().getLast().card().getRarity());
         assertEquals(400,account.getCoins());
         verify(inventory,times(2)).save(any(UserCard.class));
-        verify(history).save(any(PackOpening.class));
+        var captured = org.mockito.ArgumentCaptor.forClass(PackOpening.class);
+        verify(history).save(captured.capture());
+        assertEquals(2, captured.getValue().getItems().size());
+        assertEquals(1, captured.getValue().getItems().getFirst().getSlot());
+        assertEquals(drawn.pulls().getFirst().card().getName(), captured.getValue().getItems().getFirst().getCardName());
     }
 
     @Test void marksOnlyTheFirstCopyAndPaysMilestonesOnce() {
@@ -43,7 +47,7 @@ class CollectionServiceTest {
         var owned = new ArrayList<UserCard>();
         for (int id = 1; id <= 8; id++) owned.add(new UserCard(user, card(id, Rarity.COMMON)));
         when(accounts.findForUpdate("test")).thenReturn(Optional.of(user));
-        when(cards.findAll()).thenReturn(List.of(card(9, Rarity.COMMON), card(10, Rarity.ASTRAL_RARE)));
+        when(cards.findActive()).thenReturn(List.of(card(9, Rarity.COMMON), card(10, Rarity.ASTRAL_RARE)));
         when(packs.findById(1L)).thenReturn(Optional.of(new Pack("Test", "Test", 90, 5)));
         when(inventory.findCollection("test")).thenReturn(owned);
         when(inventory.save(any(UserCard.class))).thenAnswer(call -> {

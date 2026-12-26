@@ -85,12 +85,10 @@ public class SkirmishController {
     }
 
     private List<Pick> rivalTeam(Rival rival) {
-        var catalogue = cards.findAll();
+        var catalogue = cards.findActiveByDesignIndexIn(rival.slots.stream().map(Slot::artIndex).toList());
         var team = new ArrayList<Pick>(Skirmish.TEAM_SIZE);
         for (Slot slot : rival.slots) {
-            var identity = ba.unze.battlecards.model.CardDesign.of(slot.artIndex);
-            catalogue.stream().filter(card -> !card.isRetired() && card.getArtIndex() == slot.artIndex
-                    && identity.name().equals(card.getName()))
+            catalogue.stream().filter(card -> Objects.equals(card.getDesignIndex(), slot.artIndex))
                 .findFirst().ifPresent(card -> team.add(new Pick(card, slot.stance)));
         }
         return List.copyOf(team);
