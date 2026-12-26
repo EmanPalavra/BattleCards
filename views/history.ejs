@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<%- include('partials/head', { title: 'Opening history' }) %>
+<body>
+<div class="shell">
+  <%- include('partials/sidebar') %>
+  <main class="main">
+    <%- include('partials/topbar', { title: 'Opening history' }) %>
+    <div class="content">
+      <section class="page-heading">
+        <p class="eyebrow">YOUR ACTIVITY</p>
+        <h1>Opening history</h1>
+        <p>Every pack you have opened and the cards you discovered.</p>
+      </section>
+      <% if (openings.length === 0) { %>
+      <div class="empty">No openings yet. <a href="/packs">Explore packs →</a></div>
+      <% } else { %>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Pack</th><th>Cards drawn</th><th>Coins</th><th>Opened (UTC)</th></tr></thead>
+          <tbody>
+            <% openings.forEach((o) => { %>
+            <tr>
+              <td><%= o.packName %></td>
+              <td><%= o.drawnCards %></td>
+              <td><%= o.price %></td>
+              <td><%= o.openedAt.slice(0, 16).replace('T', ' ') %></td>
+            </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+      <% } %>
+      <% if (historyPage.totalPages > 1) { %>
+      <nav class="pagination" aria-label="Opening history pages">
+        <% if (historyPage.hasPrevious()) { %><a class="button secondary" href="/history?p=<%= historyPage.number - 1 %>">Previous</a><% } %>
+        <span>Page <%= historyPage.number + 1 %> of <%= historyPage.totalPages %></span>
+        <% if (historyPage.hasNext()) { %><a class="button secondary" href="/history?p=<%= historyPage.number + 1 %>">Next</a><% } %>
+      </nav>
+      <% } %>
+    </div>
+  </main>
+</div>
+</body>
+</html>

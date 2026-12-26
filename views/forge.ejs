@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<%- include('partials/head', { title: 'Forge' }) %>
+<body>
+<div class="shell">
+  <%- include('partials/sidebar') %>
+  <main class="main">
+    <%- include('partials/topbar', { title: 'Forge' }) %>
+    <div class="content forge-page">
+      <section class="page-heading arena-header">
+        <div>
+          <p class="eyebrow">DUPLICATE CRAFTING</p>
+          <h1>Card Forge</h1>
+          <p>Salvage extra copies into coins. You always keep at least <strong>1 copy</strong> of every card in your collection.</p>
+        </div>
+        <div class="arena-quota">
+          <span class="arena-quota-label">Extra copies value</span>
+          <strong>+<%= forge.totalExtraCoins %> coins</strong>
+          <small><%= forge.totalExtraCopies %> extra <%= forge.totalExtraCopies === 1 ? 'copy' : 'copies' %></small>
+        </div>
+      </section>
+
+      <%- include('partials/messages') %>
+
+      <section class="panel forge-rates" aria-label="Salvage rates by rarity">
+        <h2>Salvage rates</h2>
+        <div class="forge-rate-grid">
+          <% rarities.forEach((r) => { %>
+          <div class="forge-rate-item <%= r.cssName %>">
+            <span><%= r.label %></span>
+            <strong>+<%= forge.salvageValues[r.name] %></strong>
+          </div>
+          <% }) %>
+        </div>
+      </section>
+
+      <% if (forge.duplicates.length === 0) { %>
+      <div class="empty">
+        <h2>No duplicates to salvage</h2>
+        <p>Open more booster packs to collect duplicates you can melt into coins.</p>
+        <a class="button primary" href="/packs">Visit Pack shop →</a>
+      </div>
+      <% } else { %>
+      <section class="forge-banner">
+        <div class="forge-banner-copy">
+          <strong>Melt all excess copies at once</strong>
+          <p><%= forge.totalExtraCopies %> extra <%= forge.totalExtraCopies === 1 ? 'copy' : 'copies' %> across <%= forge.duplicates.length %> <%= forge.duplicates.length === 1 ? 'card' : 'cards' %> · keeps 1 copy of each.</p>
+        </div>
+        <details class="forge-confirm">
+          <summary class="button primary">Salvage All Extras (+<%= forge.totalExtraCoins %> coins)</summary>
+          <div class="forge-confirm-popover">
+            <p>Confirm melting all <strong><%= forge.totalExtraCopies %></strong> duplicates for <strong>+<%= forge.totalExtraCoins %> coins</strong>?</p>
+            <form action="/collection/salvage-all" method="post" data-salvage-form>
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <input type="hidden" name="returnTo" value="forge">
+              <button class="button primary small" type="submit">Confirm salvage</button>
+            </form>
+          </div>
+        </details>
+      </section>
+
+      <div class="card-grid forge-grid">
+        <% forge.duplicates.forEach((item) => { %>
+        <div class="owned-card-target forge-card-tile">
+          <%- include('partials/card', { c: item.card, quantity: item.quantity, variant: 'full', inspect: true }) %>
+          <div class="forge-card-footer">
+            <small><%= item.extraCopies %> extra · +<%= item.totalValue %> coins total</small>
+            <form action="/collection/salvage/<%= item.card.id %>" method="post" data-salvage-form>
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <input type="hidden" name="returnTo" value="forge">
+              <button class="button secondary small full" type="submit">Salvage 1 Duplicate (+<%= item.unitValue %> coins)</button>
+            </form>
+          </div>
+        </div>
+        <% }) %>
+      </div>
+      <% } %>
+    </div>
+  </main>
+</div>
+</body>
+</html>

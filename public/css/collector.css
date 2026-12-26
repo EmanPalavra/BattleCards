@@ -1,0 +1,54 @@
+.pack-grid { align-items: start; }
+.pack-tile { border-color: #554252; }
+.pack-details { display: grid; gap: 8px; }
+.pack-details > p { margin: 0; }
+.pack-pool { border-top: 1px solid #554558; padding: 7px 0 1px; }
+.pack-pool summary { padding: 4px 0; color: var(--gold); cursor: pointer; font-weight: 700; }
+.pack-pool h3 { margin: 10px 0 5px; font: 700 1rem var(--serif); }
+.pack-pool p, .pack-pool dd, .pack-pool dt { font-size: .78rem; }
+.pack-pool-odds { margin: 0; }
+.pack-pool-odds > div { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; }
+.pack-pool-odds dd { margin: 0; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--gold); }
+.pack-pool-list { margin: 5px 0; max-height: 235px; overflow-y: auto; padding: 0 5px 0 0; list-style: none; }
+.pack-pool-list li { display: grid; padding: 5px 1px; border-bottom: 1px solid #4d3a4c; font-size: .8rem; }
+.pack-pool-list li span { color: var(--muted); font-size: .72rem; }
+.pack-pool-list li small { color: var(--gold); }
+.card-inspection-ready [data-card-fallback] { display: none; }
+.pack-card-inspect {
+    width: fit-content;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #f9e6c7;
+    font-weight: 750;
+    text-align: left;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: #bb9872;
+}
+.collection-milestones { margin: 0 0 24px; }
+.collection-milestones h2 { font: 700 1.4rem var(--serif); margin: 0 0 10px; }
+.collection-milestones ul {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 208px), 1fr));
+    gap: 9px; list-style: none; margin: 0; padding: 0;
+}
+.collection-milestones li {
+    display: grid; align-content: start; gap: 7px;
+    background: #221b2a; border: 1px solid #56445d; border-radius: 7px; padding: 12px;
+}
+.collection-milestones h3 { font: 700 1rem var(--serif); }
+.collection-milestones p, .milestone-meta { font-size: .78rem; color: #daccdf; }
+.milestone-meta { display: flex; gap: 5px 8px; justify-content: space-between; flex-wrap: wrap; }
+.milestone-meta strong { color: #efce88; }
+.collection-milestones progress { width: 100%; height: 7px; accent-color: #d8a763; }
+.booster.cover-wrath { --foil: #eea86b; --foil-dark: #641a26; --cover-x: 0%; }
+.booster.cover-astral { --foil: #bad5ef; --foil-dark: #352267; --cover-x: 100%; }
+.booster.cover-throne { --foil: #a6c4b2; --foil-dark: #1c493f; --cover-y: 100%; }
+.booster-front::after {
+    background:
+        repeating-linear-gradient(90deg,#ffffff81 0 1px,#11121b2f 1px 3px,#d6be9a30 3px 5px) top / 100% 12px no-repeat,
+        repeating-linear-gradient(90deg,#ffffff81 0 1px,#11121b2f 1px 3px,#d6be9a30 3px 5px) bottom / 100% 12px no-repeat,
+        linear-gradient(105deg, #100a1980, transparent 10%, #fff2 19%, transparent 22% 83%, #fff2 87%, #140f235c 97%),
+        linear-gradient(0deg,#0d0919f6 5%,#130a1ad7 25%,transparent 49% 72%,#13091abc 94%);
+}
+.booster-title { overflow-wrap: anywhere; }

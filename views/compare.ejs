@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<%- include('partials/head', { title: 'Compare cards' }) %>
+<body>
+<div class="shell">
+  <%- include('partials/sidebar') %>
+  <main class="main">
+    <%- include('partials/topbar', { title: 'Compare cards' }) %>
+    <div class="content">
+      <section class="page-heading">
+        <a class="text-link" href="/cards">← Card catalogue</a>
+        <h1>Compare cards</h1>
+        <p>Compare one card’s ATK with another card’s DEF. A higher ATK breaks through. Equal stats tie.</p>
+      </section>
+      <form class="filter-bar" action="/cards/compare" method="get">
+        <label>Attacking card
+          <select name="attacker" required>
+            <option value="">Choose attacker</option>
+            <% cards.forEach((card) => { %>
+            <option value="<%= card.id %>"<% if (attackerId === card.id) { %> selected<% } %>><%= card.name %> · <%= card.attack %> ATK</option>
+            <% }) %>
+          </select>
+        </label>
+        <label>Defending card
+          <select name="defender" required>
+            <option value="">Choose defender</option>
+            <% cards.forEach((card) => { %>
+            <option value="<%= card.id %>"<% if (defenderId === card.id) { %> selected<% } %>><%= card.name %> · <%= card.defense %> DEF</option>
+            <% }) %>
+          </select>
+        </label>
+        <button class="button primary" type="submit">Compare</button>
+      </form>
+      <%- include('partials/messages') %>
+      <% if (result) { %>
+      <section aria-labelledby="comparison-result">
+        <div class="section-heading">
+          <div>
+            <h2 id="comparison-result"><%= result %></h2>
+            <p><%= attacker.attack %> ATK vs <%= defender.defense %> DEF · Difference <%= difference %></p>
+          </div>
+        </div>
+        <div class="card-grid featured">
+          <%- include('partials/card', { c: attacker, quantity: null, variant: 'full', inspect: true }) %>
+          <%- include('partials/card', { c: defender, quantity: null, variant: 'full', inspect: true }) %>
+        </div>
+      </section>
+      <% } %>
+    </div>
+  </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<%- include('partials/head', { title: 'My collection' }) %>
+<body>
+<div class="shell">
+  <%- include('partials/sidebar') %>
+  <main class="main">
+    <%- include('partials/topbar', { title: 'My collection' }) %>
+    <div class="content">
+      <section class="page-heading">
+        <p class="eyebrow">YOUR INVENTORY</p>
+        <h1>My collection</h1>
+        <p><%= entries.length %> unique cards discovered.</p>
+      </section>
+      <%- include('partials/messages') %>
+      <section class="forge-banner" aria-label="Duplicate crafting">
+        <div class="forge-banner-copy">
+          <strong>Duplicate Forge</strong>
+          <% if (forge.totalExtraCopies > 0) { %>
+          <p>You have <strong><%= forge.totalExtraCopies %></strong> extra <%= forge.totalExtraCopies === 1 ? 'copy' : 'copies' %> worth <strong>+<%= forge.totalExtraCoins %> coins</strong> (always keeps 1 of each).</p>
+          <% } else { %>
+          <p>Melt duplicate copies into coins while keeping at least 1 of every card.</p>
+          <% } %>
+        </div>
+        <div class="forge-banner-actions">
+          <a class="button secondary" href="/forge">Open Forge ↗</a>
+          <% if (forge.totalExtraCopies > 0) { %>
+          <details class="forge-confirm">
+            <summary class="button primary">Salvage All Extras (+<%= forge.totalExtraCoins %> coins)</summary>
+            <div class="forge-confirm-popover">
+              <p>Melt all <strong><%= forge.totalExtraCopies %></strong> extra copies for <strong>+<%= forge.totalExtraCoins %> coins</strong>? You will keep 1 copy of every card.</p>
+              <form action="/collection/salvage-all" method="post" data-salvage-form>
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <input type="hidden" name="returnTo" value="collection">
+                <button class="button primary small" type="submit">Confirm salvage</button>
+              </form>
+            </div>
+          </details>
+          <% } %>
+        </div>
+      </section>
+      <section class="collection-album" aria-labelledby="album-heading">
+        <header class="album-heading">
+          <div>
+            <h2 id="album-heading">Collection album</h2>
+            <p>Select a missing card to see which boosters can contain it.</p>
+          </div>
+          <% if (entries.length > 0) { %><a class="text-link" href="#owned-cards">View owned cards ↓</a><% } %>
+        </header>
+        <% if (album.length === 0) { %><p class="empty">No sets are available yet.</p><% } %>
+        <% album.forEach((set, idx) => { %>
+        <details class="album-set"<% if (idx === 0) { %> open<% } %>>
+          <summary class="album-set-heading">
+            <span class="album-set-seal"><%= set.code %></span>
+            <span class="album-set-info">
+              <strong><%= set.name %></strong>
+              <small><%= set.archived ? 'Archived set' : (set.collected === set.cards.length ? 'Set complete' : 'Set progress') %></small>
+            </span>
+            <span class="album-set-progress">
+              <strong><%= set.archived ? (set.collected + ' collected') : (set.collected + ' / ' + set.cards.length) %></strong>
+              <% if (!set.archived) { %>
+              <progress value="<%= set.collected %>" max="<%= set.cards.length %>" aria-label="<%= set.name %> progress"></progress>
+              <% } %>
+            </span>
+          </summary>
+          <ul class="album-grid">
+            <% set.cards.forEach((item) => { %>
+            <li>
+              <% if (item.quantity > 0) { %>
+              <a class="album-owned" href="#owned-card-<%= item.card.id %>" aria-label="View <%= item.card.name %>, <%= item.quantity %> owned">
+                <%- include('partials/card', { c: item.card, quantity: item.quantity, variant: 'mini', inspect: false }) %>
+              </a>
+              <% } else { %>
+              <details class="album-missing">
+                <summary class="album-card">
+                  <span class="album-card-art album-silhouette" aria-hidden="true">
+                    <span class="album-card-badge">Missing</span>
+                  </span>
+                  <strong><%= item.card.name %></strong>
+                  <small><%= item.card.rarity.label %></small>
+                </summary>
+                <div class="album-sources">
+                  <% if (item.sources.length === 0) { %>
+                  <p>Unavailable in current boosters.</p>
+                  <% } else { %>
+                  <p>Available in</p>
+                  <% item.sources.forEach((pack) => { %>
+                  <a class="text-link" href="/packs#pack-<%= pack.id %>"><%= pack.name %></a>
+                  <% }) %>
+                  <% } %>
+                </div>
+              </details>
+              <% } %>
+            </li>
+            <% }) %>
+          </ul>
+        </details>
+        <% }) %>
+      </section>
+      <section class="collection-milestones" aria-labelledby="milestone-heading">
+        <h2 id="milestone-heading">Collection milestones</h2>
+        <ul>
+          <% milestones.forEach((item) => { %>
+          <li>
+            <h3><%= item.milestone.label %></h3>
+            <p><%= item.milestone.description %></p>
+            <div class="milestone-meta">
+              <% if (item.awarded) { %><span>Reward earned</span><% } %>
+              <% if (!item.awarded && item.complete) { %><span>Ready after your next pack</span><% } %>
+              <% if (!item.awarded && !item.complete && item.goal > 0) { %><span><%= item.count %> / <%= item.goal %></span><% } %>
+              <% if (item.goal === 0) { %><span>Set unavailable</span><% } %>
+              <strong>+<%= item.milestone.coins %> coins</strong>
+            </div>
+            <% if (!item.awarded && item.goal > 0) { %>
+            <progress value="<%= item.count %>" max="<%= item.goal %>" aria-label="<%= item.milestone.label %>"></progress>
+            <% } %>
+          </li>
+          <% }) %>
+        </ul>
+      </section>
+      <% if (entries.length === 0) { %>
+      <div class="empty"><h2>Your collection awaits.</h2><p>Open your first pack to discover your cards.</p><a class="button primary" href="/packs">Open a pack →</a></div>
+      <% } else { %>
+      <section class="owned-collection" id="owned-cards" aria-labelledby="owned-heading">
+        <h2 id="owned-heading">Owned cards</h2>
+        <div class="card-grid">
+          <% entries.forEach((entry) => { %>
+          <div class="owned-card-target" id="owned-card-<%= entry.card.id %>" tabindex="-1">
+            <%- include('partials/card', { c: entry.card, quantity: entry.quantity, variant: 'full', inspect: true }) %>
+            <% if (entry.quantity > 1) { const salvageValue = getSalvageValue(entry.card); %>
+            <form class="card-salvage-form" action="/collection/salvage/<%= entry.card.id %>" method="post" data-salvage-form>
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <input type="hidden" name="returnTo" value="collection">
+              <button class="button secondary small full" type="submit">Salvage 1 Duplicate (+<%= salvageValue %> coins)</button>
+            </form>
+            <% } %>
+          </div>
+          <% }) %>
+        </div>
+      </section>
+      <% } %>
+    </div>
+  </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<%- include('partials/head', { title: 'Create account' }) %>
+<body class="auth-body">
+<main class="auth-layout">
+  <section class="auth-visual">
+    <div class="auth-visual-art"></div>
+    <div class="auth-visual-text">
+      <p class="eyebrow">FIRST EDITION</p>
+      <h1>Your story<br>starts here.</h1>
+    </div>
+  </section>
+  <section class="auth-area">
+    <a class="brand" href="/login"><span class="brand-mark">B</span><span>Battle<span class="gold">Cards</span></span></a>
+    <div class="auth-form">
+      <h2>Create your account</h2>
+      <p>Start with 500 free virtual coins.</p>
+      <form action="/register" method="post">
+        <div class="field">
+          <label for="username">Username</label>
+          <input id="username" name="username" value="<%= form.username %>" autocomplete="username" required minlength="3" maxlength="30">
+          <% if (fieldErrors.username) { %><small class="error-text"><%= fieldErrors.username %></small><% } %>
+        </div>
+        <div class="field">
+          <label for="password">Password (8+ characters)</label>
+          <input id="password" type="password" name="password" autocomplete="new-password" required minlength="8" maxlength="72">
+          <% if (fieldErrors.password) { %><small class="error-text"><%= fieldErrors.password %></small><% } %>
+        </div>
+        <button class="button primary full" type="submit">Create account →</button>
+      </form>
+      <p>Already a collector? <a class="text-link" href="/login">Sign in</a></p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

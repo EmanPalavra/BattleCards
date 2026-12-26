@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<%- include('partials/head', { title: 'Pack shop' }) %>
+<body>
+<div class="shell">
+  <%- include('partials/sidebar') %>
+  <main class="main">
+    <%- include('partials/topbar', { title: 'Pack shop' }) %>
+    <div class="content">
+      <section class="page-heading">
+        <h1>Pack shop</h1>
+        <p>Choose a collection. Each booster has one guaranteed Rare-or-higher card.</p>
+      </section>
+      <div data-pack-messages>
+        <%- include('partials/messages') %>
+      </div>
+
+      <div class="pack-shop-actions" data-audio-root="/audio/">
+        <form action="/packs/daily-coins" method="post" data-claim-coins data-coins-claimed="<%= coinsClaimed %>" data-already-claimed="<%= dailyClaim.claimedToday %>" data-next-claim="<%= dailyClaim.nextClaimAt %>">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button class="button daily-claim<%= dailyClaim.claimedToday ? ' daily-claimed' : '' %>" type="submit"<% if (dailyClaim.claimedToday) { %> disabled aria-disabled="true"<% } %>>
+            <span class="reward-coin" aria-hidden="true"><span>B</span></span>
+            <% if (dailyClaim.claimedToday) { %>
+            <span>Claimed today</span>
+            <small class="daily-countdown" data-daily-countdown="<%= dailyClaim.nextClaimAt %>">00:00 UTC</small>
+            <% } else { %>
+            <span>Claim daily coins</span> <strong>+250</strong>
+            <% } %>
+          </button>
+        </form>
+        <details class="pack-audio" data-shop-preferences hidden>
+          <summary class="button secondary">Sound &amp; motion</summary>
+          <div class="pack-audio-settings">
+            <label data-audio-control>Master volume <input type="range" min="0" max="100" data-master-volume></label>
+            <label data-audio-control>Sound effects volume <input type="range" min="0" max="100" data-effects-volume></label>
+            <label data-audio-control><input type="checkbox" data-pack-sound> Mute sound</label>
+            <label><input type="checkbox" data-reduced-effects> Reduce visual effects</label>
+          </div>
+        </details>
+      </div>
+
+      <% if (openedPack) { %>
+        <%- include('partials/pack-opening') %>
+      <% } %>
+
+      <div id="packs-on-sale" class="pack-grid">
+        <% packs.forEach((pack) => {
+          const pool = pools[pack.id];
+          const unavailable = pool.missingTiers(pack.cardCount).length > 0;
+        %>
+        <article class="pack-tile" id="pack-<%= pack.id %>">
+          <div class="pack-visual">
+            <%- include('partials/booster', { pack }) %>
+          </div>
+          <div class="pack-details">
+            <h2><%= pack.name %></h2>
+            <p><%= pack.description %></p>
+            <details class="pack-pool">
+              <summary>Expansion details</summary>
+              <p><%= pack.cover.theme %></p>
+              <p><%= pack.cardCount - 1 %> Common + 1 premium slot</p>
+              <% if (unavailable) { %>
+              <p class="notice error">The pool is incomplete. Purchases are paused.</p>
+              <% } %>
+              <h3>Premium slot odds</h3>
+              <dl class="pack-pool-odds">
+                <% premiumOdds.forEach((odd) => { %>
+                <div>
+                  <dt><%= odd.rarity.label %></dt>
+                  <dd><%= odd.percent %>%</dd>
+                </div>
+                <% }) %>
+              </dl>
+              <h3>Eligible cards</h3>
+              <ul class="pack-pool-list">
+                <% pool.entries.forEach((entry) => {
+                  if (pack.cardCount > 1 || entry.card.rarity.name !== 'COMMON') { %>
+                <li>
+                  <strong data-card-fallback><%= entry.card.name %></strong>
+                  <button hidden type="button" class="pack-card-inspect" data-inspect-card="preview-card-<%= entry.card.id %>" aria-label="Inspect <%= entry.card.name %>"><%= entry.card.name %></button>
+                  <span><%= entry.card.rarity.label %> · <%= entry.affinity %></span>
+                  <% if (entry.featured) { %><small>Cover &amp; chase card</small><% } %>
+                  <% if (entry.exclusive) { %><small>Expansion exclusive</small><% } %>
+                </li>
+                <% } }) %>
+              </ul>
+            </details>
+            <form action="/packs/<%= pack.id %>/open" method="post" data-pack-purchase>
+              <input type="hidden" name="purchaseKey" value="<%= purchaseKey %>">
+              <button class="button primary full" type="submit"<% if (unavailable || currentUser.coins < pack.price) { %> disabled<% } %>>
+                <span><%= unavailable ? 'Unavailable' : (currentUser.coins < pack.price ? 'Not enough coins' : 'Buy pack') %></span>
+                <span><%= pack.price %> coins</span>
+              </button>
+            </form>
+          </div>
+        </article>
+        <% }) %>
+      </div>
+      <% if (packs.length === 0) { %><div class="empty">No packs are currently available.</div><% } %>
+      <% previewCards.forEach((card) => { %>
+      <template id="preview-card-<%= card.id %>">
+        <%- include('partials/card', { c: card, quantity: null, variant: 'detail', inspect: false }) %>
+      </template>
+      <% }) %>
+    </div>
+  </main>
+</div>
+</body>
+</html>

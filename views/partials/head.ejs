@@ -1,0 +1,25 @@
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> · BattleCards</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/first-edition.css">
+  <link rel="stylesheet" href="/css/collector.css">
+  <link rel="stylesheet" href="/css/collector-assets.css">
+  <link rel="stylesheet" href="/css/cards.css">
+  <% if (title === 'Card catalogue') { %><link rel="stylesheet" href="/css/catalogue.css"><% } %>
+  <% if (page === 'collection') { %><link rel="stylesheet" href="/css/collection-album.css"><% } %>
+  <% if (page === 'skirmish') { %><link rel="stylesheet" href="/css/skirmish.css"><% } %>
+  <% if (page === 'arena' || page === 'collection' || page === 'forge') { %><link rel="stylesheet" href="/css/arena-forge.css"><% } %>
+  <% if (page === 'profile' || title === 'Sign in') { %><link rel="stylesheet" href="/css/profile-login.css"><% } %>
+  <script src="/js/app.js" defer></script>
+  <script src="/js/cards.js" defer></script>
+  <% if (page === 'packs') { %>
+  <link rel="stylesheet" href="/css/pack-opening.css">
+  <script src="/js/pack-sounds.js" defer></script>
+  <script src="/js/pack-opening.js" defer></script>
+  <% } %>
+  <% if (page === 'profile') { %><script src="/js/profile.js" defer></script><% } %>
+  <% if (page === 'skirmish') { %><script src="/js/skirmish.js" defer></script><% } %>
+  <% if (page === 'arena') { %><script src="/js/arena.js" defer></script><% } %>
+  <% if (page === 'collection' || page === 'forge') { %><script src="/js/forge.js" defer></script><% } %>
+</head>

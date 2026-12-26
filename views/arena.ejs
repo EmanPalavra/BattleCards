@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<%- include('partials/head', { title: 'Arena' }) %>
+<body>
+<div class="shell">
+  <%- include('partials/sidebar') %>
+  <main class="main">
+    <%- include('partials/topbar', { title: 'Arena' }) %>
+    <div class="content arena-page">
+      <section class="page-heading arena-header">
+        <div>
+          <p class="eyebrow">QUICK 3V3 PVE</p>
+          <h1>Quick Arena</h1>
+          <p>Pick 3 unique cards and choose <strong>ATK</strong> or <strong>DEF</strong> for each round. Beat the AI lineup to earn coins.</p>
+        </div>
+        <div class="arena-quota" aria-live="polite">
+          <span class="arena-quota-label">Daily battles left</span>
+          <strong><%= status.remaining %> / <%= status.limit %></strong>
+          <small>Win +<%= rewards.win %> · Draw +<%= rewards.draw %> · Loss +<%= rewards.loss %> coins</small>
+        </div>
+      </section>
+
+      <%- include('partials/messages') %>
+
+      <% if (matchResult) { %>
+      <section class="arena-summary panel arena-outcome-<%= matchResult.matchOutcome %>" aria-labelledby="arena-result-heading">
+        <div class="arena-summary-top">
+          <div>
+            <p class="eyebrow">MATCH RESULT · <%= matchResult.opponent.coverLabel.toUpperCase() %></p>
+            <h2 id="arena-result-heading"><%= matchResult.matchTitle %></h2>
+            <p>Rounds: You <strong><%= matchResult.playerWins %></strong> · AI <strong><%= matchResult.opponentWins %></strong><% if (matchResult.draws > 0) { %> · Draw <strong><%= matchResult.draws %></strong><% } %></p>
+          </div>
+          <div class="arena-reward-badge">
+            <span>Coins earned</span>
+            <strong>+<%= matchResult.coinsEarned %></strong>
+          </div>
+        </div>
+        <ol class="arena-round-results">
+          <% matchResult.rounds.forEach((round) => { %>
+          <li class="arena-round-card outcome-<%= round.outcome > 0 ? 'win' : (round.outcome < 0 ? 'loss' : 'draw') %>">
+            <header>
+              <span>Round <%= round.roundNumber %></span>
+              <strong><%= round.winnerLabel %></strong>
+            </header>
+            <div class="arena-round-duel">
+              <div class="arena-duelist">
+                <%- include('partials/card', { c: round.player.card, quantity: null, variant: 'mini', inspect: false }) %>
+                <div class="arena-stat-pill stance-<%= round.player.stance.toLowerCase() %>">
+                  <small>Your <%= round.player.stance %></small>
+                  <strong><%= round.player.value %></strong>
+                </div>
+              </div>
+              <span class="arena-vs" aria-hidden="true">VS</span>
+              <div class="arena-duelist">
+                <%- include('partials/card', { c: round.opponent.card, quantity: null, variant: 'mini', inspect: false }) %>
+                <div class="arena-stat-pill stance-<%= round.opponent.stance.toLowerCase() %>">
+                  <small>AI <%= round.opponent.stance %></small>
+                  <strong><%= round.opponent.value %></strong>
+                </div>
+              </div>
+            </div>
+          </li>
+          <% }) %>
+        </ol>
+      </section>
+      <% } %>
+
+      <div class="arena-grid">
+        <section class="panel arena-box" aria-labelledby="arena-player-heading">
+          <h2 id="arena-player-heading">Your 3-card team</h2>
+          <% if (owned.length < teamSize) { %>
+          <div class="empty">
+            <h3>Need more cards</h3>
+            <p>You need at least <%= teamSize %> unique active cards in your collection to enter the Arena. Open a pack first!</p>
+            <a class="button primary" href="/packs">Go to Pack shop →</a>
+          </div>
+          <% } else if (status.remaining <= 0) { %>
+          <div class="empty">
+            <h3>Daily limit reached</h3>
+            <p>You have played all <%= status.limit %> Arena battles today. Your limit resets at <strong>00:00 UTC</strong>.</p>
+            <a class="button secondary" href="/collection">Visit My collection</a>
+          </div>
+          <% } else { %>
+          <form action="/arena" method="post" class="arena-form" data-arena-quick-form>
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <input type="hidden" name="battleToken" value="<%= battleToken %>">
+            <% for (let i = 0; i < teamSize; i++) {
+              const chosenId = chosenCards[i] || '';
+              const chosenStance = chosenStances[i] === 'DEF' ? 'DEF' : 'ATK';
+            %>
+            <fieldset class="arena-round-input">
+              <legend>Round <%= i + 1 %></legend>
+              <div class="arena-input-row">
+                <label class="field">
+                  <span>Card</span>
+                  <select name="cardIds" required data-arena-select="<%= i %>">
+                    <option value="">Choose a card</option>
+                    <% owned.forEach((card) => { %>
+                    <option value="<%= card.id %>" data-atk="<%= card.attack %>" data-def="<%= card.defense %>" data-rarity="<%= card.rarity.label %>"<% if (chosenId === card.id) { %> selected<% } %>><%= card.name %> · <%= card.attack %> ATK / <%= card.defense %> DEF</option>
+                    <% }) %>
+                  </select>
+                </label>
+                <div class="field arena-stance-field">
+                  <span>Stance</span>
+                  <div class="arena-stance-toggle">
+                    <label class="stance-option">
+                      <input type="radio" name="stance-choice-<%= i %>" value="ATK"<% if (chosenStance === 'ATK') { %> checked<% } %> data-stance-radio="<%= i %>">
+                      <span>ATK</span>
+                    </label>
+                    <label class="stance-option">
+                      <input type="radio" name="stance-choice-<%= i %>" value="DEF"<% if (chosenStance === 'DEF') { %> checked<% } %> data-stance-radio="<%= i %>">
+                      <span>DEF</span>
+                    </label>
+                    <input type="hidden" name="stances" value="<%= chosenStance %>" data-stance-hidden="<%= i %>">
+                  </div>
+                </div>
+              </div>
+              <p class="arena-matchup-hint" data-matchup-hint="<%= i %>" data-ai-atk="<%= opponent.slots[i].card.attack %>" data-ai-def="<%= opponent.slots[i].card.defense %>"></p>
+            </fieldset>
+            <% } %>
+            <button class="button primary full" type="submit" data-arena-submit>Start Battle (<%= status.remaining %> left today)</button>
+          </form>
+          <% } %>
+        </section>
+
+        <section class="panel arena-box" aria-labelledby="arena-ai-heading">
+          <div class="arena-ai-head">
+            <div>
+              <p class="eyebrow">OPPONENT LINEUP</p>
+              <h2 id="arena-ai-heading"><%= opponent.coverLabel %></h2>
+            </div>
+            <a class="button secondary small" href="/arena?reroll=1">New opponent</a>
+          </div>
+          <nav class="arena-theme-nav" aria-label="Opponent theme">
+            <% covers.forEach((cover) => { %>
+            <a href="/arena?theme=<%= cover.name %>"<% if (selectedTheme === cover.name) { %> aria-current="true"<% } %>><%= cover.label.split(' ')[0] %></a>
+            <% }) %>
+          </nav>
+          <ol class="arena-ai-list">
+            <% opponent.slots.forEach((slot, idx) => { %>
+            <li>
+              <span class="arena-round-num">R<%= idx + 1 %></span>
+              <div class="thumb artwork art-<%= slot.card.artIndex %>"></div>
+              <div class="arena-ai-info">
+                <strong><%= slot.card.name %></strong>
+                <small><%= slot.card.rarity.label %> · <b><%= slot.card.attack %> ATK</b> / <b><%= slot.card.defense %> DEF</b></small>
+              </div>
+            </li>
+            <% }) %>
+          </ol>
+          <p class="muted arena-rules-note">If you pick <strong>ATK</strong>, your card’s ATK clashes with the AI’s DEF. If you pick <strong>DEF</strong>, your card’s DEF blocks the AI’s ATK.</p>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

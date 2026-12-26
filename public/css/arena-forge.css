@@ -1,0 +1,473 @@
+/* Quick Arena & Duplicate Forge — matches BattleCards dark slate & gold theme */
+
+.daily-claimed {
+  opacity: 0.72;
+  cursor: not-allowed;
+}
+
+.daily-countdown {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--gold);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Arena */
+.arena-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 18px;
+}
+
+.arena-quota {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 20px;
+  min-width: 210px;
+  text-align: right;
+}
+
+.arena-quota-label {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.arena-quota strong {
+  display: block;
+  font-size: 26px;
+  color: var(--gold);
+  line-height: 1.25;
+}
+
+.arena-quota small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.arena-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.arena-box {
+  display: grid;
+  gap: 16px;
+  padding: 22px;
+}
+
+.arena-form {
+  display: grid;
+  gap: 14px;
+}
+
+.arena-round-input {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+  background: var(--panel2);
+  margin: 0;
+}
+
+.arena-round-input legend {
+  padding: 0 8px;
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.arena-input-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: end;
+}
+
+.arena-stance-field {
+  min-width: 132px;
+}
+
+.arena-stance-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.stance-option {
+  display: block;
+  cursor: pointer;
+}
+
+.stance-option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.stance-option span {
+  display: grid;
+  place-items: center;
+  padding: 7px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.stance-option input:checked + span {
+  background: var(--gold);
+  color: #16120c;
+}
+
+.stance-option input:focus-visible + span {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.arena-matchup-hint {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--muted);
+  min-height: 18px;
+}
+
+.arena-ai-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.arena-theme-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.arena-theme-nav a {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--panel2);
+}
+
+.arena-theme-nav a[aria-current="true"],
+.arena-theme-nav a:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.arena-ai-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.arena-ai-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--panel2);
+  border: 1px solid var(--border);
+}
+
+.arena-round-num {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--gold);
+  width: 24px;
+  text-align: center;
+}
+
+.arena-ai-info strong {
+  display: block;
+  font-size: 14px;
+}
+
+.arena-ai-info small {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.arena-rules-note {
+  font-size: 12px;
+}
+
+/* Arena Match Summary */
+.arena-summary {
+  padding: 22px;
+  margin-bottom: 22px;
+  border: 1px solid var(--border);
+}
+
+.arena-outcome-win {
+  border-color: rgba(110, 210, 145, 0.5);
+}
+
+.arena-outcome-loss {
+  border-color: rgba(235, 110, 110, 0.45);
+}
+
+.arena-outcome-draw {
+  border-color: rgba(243, 191, 107, 0.5);
+}
+
+.arena-summary-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.arena-reward-badge {
+  padding: 10px 18px;
+  border-radius: 10px;
+  background: rgba(243, 191, 107, 0.12);
+  border: 1px solid rgba(243, 191, 107, 0.45);
+  text-align: center;
+}
+
+.arena-reward-badge span {
+  display: block;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.arena-reward-badge strong {
+  font-size: 24px;
+  color: var(--gold);
+}
+
+.arena-round-results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.arena-round-card {
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+}
+
+.arena-round-card header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+}
+
+.arena-round-card.outcome-win header strong {
+  color: #7ee0a0;
+}
+
+.arena-round-card.outcome-loss header strong {
+  color: #f08a8a;
+}
+
+.arena-round-card.outcome-draw header strong {
+  color: var(--gold);
+}
+
+.arena-round-duel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+}
+
+.arena-duelist {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+}
+
+.arena-vs {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.arena-stat-pill {
+  width: 100%;
+  text-align: center;
+  padding: 5px 6px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.arena-stat-pill small {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.arena-stat-pill strong {
+  font-size: 15px;
+  color: var(--text);
+}
+
+/* Forge */
+.forge-banner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  margin-bottom: 22px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+}
+
+.forge-banner-copy strong {
+  font-size: 16px;
+  color: var(--gold);
+}
+
+.forge-banner-copy p {
+  font-size: 13px;
+  margin-top: 2px;
+}
+
+.forge-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.forge-confirm {
+  position: relative;
+}
+
+.forge-confirm summary {
+  list-style: none;
+}
+
+.forge-confirm summary::-webkit-details-marker {
+  display: none;
+}
+
+.forge-confirm-popover {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--gold);
+  background: var(--panel2);
+  display: grid;
+  gap: 10px;
+  max-width: 300px;
+}
+
+.forge-confirm-popover p {
+  font-size: 13px;
+  color: var(--text);
+}
+
+.card-salvage-form {
+  margin-top: 8px;
+}
+
+.forge-rates {
+  padding: 18px 20px;
+  margin-bottom: 22px;
+}
+
+.forge-rates h2 {
+  font-size: 16px;
+  margin-bottom: 12px;
+}
+
+.forge-rate-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+}
+
+.forge-rate-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  font-size: 12px;
+}
+
+.forge-rate-item strong {
+  color: var(--gold);
+}
+
+.forge-card-tile {
+  display: grid;
+  gap: 8px;
+}
+
+.forge-card-footer {
+  display: grid;
+  gap: 6px;
+}
+
+.forge-card-footer small {
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+@media (max-width: 980px) {
+  .arena-grid,
+  .arena-round-results {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .arena-input-row {
+    grid-template-columns: 1fr;
+  }
+  .arena-quota {
+    text-align: left;
+    width: 100%;
+  }
+}

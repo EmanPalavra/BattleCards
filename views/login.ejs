@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<%- include('partials/head', { title: 'Sign in' }) %>
+<body class="auth-body login-page">
+<main class="auth-layout">
+  <figure class="auth-visual">
+    <div class="auth-visual-art" aria-hidden="true"></div>
+    <% if (loginCard) { %>
+    <div class="login-card">
+      <%- include('partials/card', { c: loginCard, quantity: null, variant: 'full', inspect: false }) %>
+    </div>
+    <% } %>
+  </figure>
+  <section class="auth-area" aria-labelledby="sign-in-title">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">B</span><span>Battle<span class="gold">Cards</span></span></a>
+    <div class="auth-form">
+      <div class="login-heading">
+        <h1 id="sign-in-title">Sign in</h1>
+      </div>
+      <% if (paramError) { %><p class="notice error" role="alert">Incorrect username or password.</p><% } %>
+      <% if (paramLogout) { %><p class="notice success" role="status">You have signed out.</p><% } %>
+      <% if (paramRegistered) { %><p class="notice success" role="status">Account created. Sign in with your new credentials.</p><% } %>
+      <form action="/login" method="post">
+        <div class="field">
+          <label for="username">Username</label>
+          <div class="login-input">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 20v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2"/></svg>
+            <input id="username" name="username" autocomplete="username" required>
+          </div>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <div class="password-field login-input">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg>
+            <input id="password" name="password" type="password" autocomplete="current-password" required>
+            <button type="button" class="password-toggle" aria-controls="password" data-password-toggle hidden>Show</button>
+          </div>
+        </div>
+        <label class="remember-me">
+          <input type="checkbox" name="remember-me" value="true" aria-labelledby="remember-label" aria-describedby="remember-duration">
+          <span id="remember-label">Remember me</span>
+          <small id="remember-duration">30 days on this device</small>
+        </label>
+        <button class="button primary full" type="submit">Sign in <span aria-hidden="true">→</span></button>
+      </form>
+      <p class="auth-register">New collector? <a class="text-link" href="/register">Create an account</a></p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

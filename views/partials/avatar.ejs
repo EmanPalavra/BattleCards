@@ -1,0 +1,7 @@
+<span class="avatar" aria-hidden="true">
+  <% if (currentUser && currentUser.hasAvatar()) { %>
+  <img src="/profile/avatar" alt="" width="192" height="192">
+  <% } else { %>
+  <span><%= currentUser ? currentUser.username.slice(0, 1).toUpperCase() : 'A' %></span>
+  <% } %>
+</span>

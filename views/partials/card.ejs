@@ -1,0 +1,51 @@
+<%
+  const _variant = typeof variant === 'string' ? variant : 'full';
+  const _inspect = typeof inspect === 'boolean' ? inspect : true;
+  const _qty = (typeof quantity !== 'undefined' && quantity !== null) ? quantity : null;
+  const emberRules = c.elementFamilyKey === 'ember' && !c.retired;
+%>
+<article class="trading-card <%= c.rarity.cssName %>" data-variant="<%= _variant %>"<% if (emberRules) { %> data-ember-rules="true"<% } %> data-card-id="<%= c.id %>" data-element="<%= c.element.toLowerCase() %>" data-monster-class="<%= c.effectMonster ? 'Effect Monster' : 'Standard Monster' %>" data-combat-role="<%= c.combatRole %>" data-family="<%= c.family.name %>">
+  <div class="card-face">
+    <header class="card-header">
+      <h3 class="card-name<%= c.name.length > 40 ? ' card-name-long' : '' %>">
+        <span><%= c.name %></span>
+      </h3>
+      <div class="card-markers">
+        <span class="card-element" title="<%= c.element %>">
+          <i class="card-emblem" aria-hidden="true"></i><span><%= c.element %></span>
+        </span>
+        <span class="card-rank" role="img" aria-label="Level <%= c.rank %>">
+          <% for (let pip = 1; pip <= c.rank; pip++) { %><i aria-hidden="true"></i><% } %>
+        </span>
+      </div>
+    </header>
+    <div class="card-illustration artwork art-<%= c.artIndex %>" role="img" aria-label="<%= c.name %> illustration"></div>
+    <div class="card-info">
+      <div class="card-classification">
+        <strong title="<%= c.effectMonster ? 'Effect Monster' : 'Standard Monster' %>"><%= c.creatureType %></strong>
+        <span class="card-rarity"><%= c.rarity.label %></span>
+        <small class="card-set"><%= c.setCode %></small>
+        <% if (_qty !== null && _qty > 0) { %>
+        <span class="card-quantity" aria-label="<%= _qty %> owned">×<%= _qty %></span>
+        <% } %>
+      </div>
+      <% if (!c.effectMonster) { %>
+      <p class="card-description"><%= c.description %></p>
+      <% } else { %>
+      <p class="card-description card-effect">
+        <strong>Effect</strong> <span><%= c.effectText %></span>
+      </p>
+      <% } %>
+      <% if (_inspect && _variant === 'full' && emberRules) { %>
+      <button hidden type="button" class="card-read-more" data-inspect-card aria-label="Read <%= c.name %> <%= c.effectMonster ? 'effect' : 'description' %>"><%= c.effectMonster ? 'Read effect' : 'Read description' %></button>
+      <% } %>
+      <dl class="card-stats">
+        <div><dt>ATK</dt><dd><%= c.attack %></dd></div>
+        <div><dt>DEF</dt><dd><%= c.defense %></dd></div>
+      </dl>
+    </div>
+  </div>
+  <% if (_inspect) { %>
+  <button hidden type="button" class="card-inspect-button" data-inspect-card aria-label="Inspect <%= c.name %>" title="Inspect card"></button>
+  <% } %>
+</article>
