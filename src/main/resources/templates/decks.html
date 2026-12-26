@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Deck builder')}"></head>
+<body><div class="shell">
+<aside th:replace="~{fragments :: sidebar}"></aside>
+<main class="main"><header th:replace="~{fragments :: topbar('Deck builder')}"></header>
+<div class="content deck-content">
+  <section class="deck-hero"><div><h1>Deck builder</h1><p>Assemble a battle deck from your collection and command it in the Skirmish Arena.</p><a class="button primary" th:href="@{/decks/new}">+ Build a deck</a></div><div class="deck-hero-art" aria-hidden="true"><div class="deck-sleeve sleeve-one"></div><div class="deck-sleeve sleeve-two"></div><div class="deck-sleeve sleeve-three"></div></div></section>
+  <div th:replace="~{fragments :: messages}"></div>
+  <div class="section-heading deck-list-heading"><div><h2>Saved decks</h2><p th:text="|${decks.size()} of 20 deck slots|"></p></div><a class="button secondary" th:href="@{/skirmish/arena}">Enter arena</a></div>
+  <div th:if="${decks.isEmpty()}" class="deck-empty"><span class="deck-empty-symbol" aria-hidden="true">◇</span><h2>Your arsenal is empty</h2><p>Create a deck now. Save a draft and complete it as you collect more cards.</p><a class="button primary" th:href="@{/decks/new}">Create first deck</a></div>
+  <div class="deck-grid" th:unless="${decks.isEmpty()}">
+    <article class="deck-summary" th:each="deck : ${decks}">
+      <div class="deck-summary-visual"><div class="deck-preview-cards" th:if="${!deck.entries.isEmpty()}"><div th:each="entry,stat : ${deck.entries}" th:if="${stat.index < 3}" class="deck-preview-art artwork" th:classappend="|art-${entry.card.artIndex}|" th:title="${entry.card.name}"></div></div><div th:if="${deck.entries.isEmpty()}" class="deck-preview-empty" aria-hidden="true">◇</div><span class="deck-status" th:classappend="${deck.ready ? 'ready' : 'draft'}" th:text="${deck.ready ? 'Battle ready' : 'Draft'}"></span></div>
+      <div class="deck-summary-body"><h2 th:text="${deck.name}"></h2><div class="deck-metrics"><span><b th:text="${deck.total}"></b> / 16 cards</span><span><b th:text="${deck.averageLevel}"></b> avg. level</span></div><div class="deck-progress" role="progressbar" th:aria-valuenow="${deck.total}" aria-valuemin="0" aria-valuemax="16"><i th:style="|width:${deck.total * 100 / 16}%|"></i></div><p class="deck-hint" th:text="${deck.ready ? 'Ready for lane combat.' : 'A deck needs 6–16 active, owned cards.'}"></p>
+      <div class="deck-summary-actions"><a class="button primary" th:if="${deck.ready}" th:href="@{/skirmish/arena(deck=${deck.id})}">Battle</a><a class="button secondary" th:href="@{/decks/{id}/edit(id=${deck.id})}">Edit deck</a><form th:action="@{/decks/{id}(id=${deck.id})}" method="post" data-delete-deck><input type="hidden" name="_method" value="DELETE"><button type="submit" class="deck-delete">Delete</button></form></div></div>
+    </article>
+  </div>
+</div></main></div></body></html>

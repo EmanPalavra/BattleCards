@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Deck builder')}"></head>
+<body><div class="shell"><aside th:replace="~{fragments :: sidebar}"></aside>
+<main class="main"><header th:replace="~{fragments :: topbar('Deck builder')}"></header>
+<div class="content deck-content">
+<section class="page-heading"><a class="text-link" th:href="@{/decks}">← Saved decks</a><h1 th:text="${recordId == null ? 'Create deck' : 'Edit deck'}"></h1><p>Choose cards from your collection. Up to three owned copies of each card; six cards unlock the Arena.</p></section>
+<form th:action="${recordId == null} ? @{/decks} : @{/decks/{id}(id=${recordId})}" th:object="${form}" method="post" data-deck-editor th:data-max="${maxCards}" th:data-min="${minCards}">
+<input th:if="${recordId != null}" type="hidden" name="_method" value="PUT">
+<div class="deck-builder-layout"><section class="deck-collection">
+  <div class="deck-toolbar"><div><h2>Your collection</h2><p th:text="|${owned.size()} available designs|"></p></div><label class="deck-search"><span>Search cards</span><input placeholder="Name or element" type="search" data-deck-search></label></div>
+  <div th:if="${owned.isEmpty()}" class="deck-empty"><h3>No active cards yet</h3><p>Open a booster to begin building your deck.</p><a class="button primary" th:href="@{/packs}">Visit pack shop</a></div>
+  <p class="deck-no-results" data-no-results hidden>No cards match your search.</p>
+  <div class="deck-card-grid">
+    <article th:each="entry : ${owned}" class="deck-card-option" th:data-name="${entry.card.name}" th:data-element="${entry.card.element}" th:data-rank="${entry.card.rank}">
+      <article th:replace="~{cards :: face(${entry.card}, ${entry.owned}, 'mini', true)}"></article>
+      <div class="deck-card-stats"><span th:text="|ATK ${entry.card.attack}|"></span><span th:text="|DEF ${entry.card.defense}|"></span></div>
+      <div class="deck-card-quantity"><button class="quantity-step" type="button" data-step="-1" th:aria-label="|Remove ${entry.card.name}|">−</button><input type="number" min="0" th:max="${entry.limit}" th:name="|counts[${entry.card.id}]|" th:value="${entry.selected}" th:aria-label="|Copies of ${entry.card.name}|" data-quantity><button class="quantity-step" type="button" data-step="1" th:aria-label="|Add ${entry.card.name}|">+</button></div>
+      <small th:text="${entry.card.retired ? 'Retired · remove from deck' : 'Owned ' + entry.owned + ' · max ' + entry.limit}"></small>
+    </article>
+  </div>
+</section><aside class="deck-builder-summary">
+  <h2>Deck details</h2><div class="field"><label for="deck-name">Deck name</label><input id="deck-name" th:field="*{name}" maxlength="48" placeholder="Name your deck" required><small class="error-text" th:errors="*{name}"></small></div>
+  <div th:if="${#fields.hasErrors('global')}" class="notice error" role="alert"><p th:each="err : ${#fields.globalErrors()}" th:text="${err}"></p></div>
+  <p class="error-text" th:if="${#fields.hasErrors('*') and !#fields.hasErrors('name')}">Check card quantities before saving.</p>
+  <div class="deck-build-count"><strong data-deck-total>0</strong><span> / 16 cards</span></div><div class="deck-progress" role="progressbar" aria-valuemin="0" aria-valuemax="16" aria-valuenow="0" data-deck-progress><i></i></div>
+  <p class="deck-hint" aria-live="polite" data-deck-status>Draft · 6 cards needed to battle</p><div class="deck-metrics"><span>Average level <b data-deck-level>0</b></span></div>
+  <h3>Selected cards</h3><ul class="deck-selection-list" data-deck-selection><li>Choose cards to fill your deck.</li></ul>
+  <button class="button primary" type="submit" data-save-deck>Save deck</button><a class="button secondary" th:href="@{/decks}">Cancel</a>
+</aside></div>
+</form></div></main></div></body></html>

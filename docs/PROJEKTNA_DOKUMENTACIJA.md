@@ -21,7 +21,7 @@ BattleCards je MVC aplikacija za skupljanje originalnih fantasy kartica. Nakon r
 8. Pokrenuti mvnw.cmd test; za integraciju vidjeti README.md i koristiti namjensku testnu bazu.
 
 ## Struktura i baza
-Modeli: UserAccount, Card, Pack, UserCard, PackOpening, PackOpeningItem. UserCard je veza korisnika i kartice sa quantity, PackOpening bilježi historiju. Kontroleri su odvojeni od Thymeleaf pogleda; repozitoriji koriste Spring Data JPA. Otvaranje paketa radi se transakcijski. Lozinke su BCrypt hashirane, CSRF je uključen.
+Modeli: UserAccount, Card, Pack, UserCard, PackOpening, PackOpeningItem, Deck, DeckCard. UserCard je veza korisnika i kartice sa quantity, PackOpening bilježi historiju. Kontroleri su odvojeni od Thymeleaf pogleda; repozitoriji koriste Spring Data JPA. Otvaranje paketa radi se transakcijski. Lozinke su BCrypt hashirane, CSRF je uključen.
 
 ## Korištenje AI alata
 - **Kartice i paketi.** ChatGPT je pomogao pri oblikovanju naziva, opisa i početnih prijedloga za rijetkost, ATK i DEF. AI alati korišteni su za originalne ilustracije, omote, proširenje kataloga i tematske pakete te za doradu efekata otvaranja omota, 3D okretanja kartica i zvukova po rijetkosti.
@@ -33,3 +33,7 @@ Modeli: UserAccount, Card, Pack, UserCard, PackOpening, PackOpeningItem. UserCar
 
 ## Predaja
 Evidentirati eventualnu dalju upotrebu AI-a. Predstavnik predaje izvorni kod i završni PDF kroz Google Classroom u arhivi `brIndeksa1_brIndeksa2_brIndeksa3_WP.ZIP` do 11.01.2027. u 23:59. U komentaru navodi imena preostala dva člana. Prezentacija je 13.01.2027. u terminu vježbi i učestvuju svi članovi.
+
+### Deck Builder i Skirmish Arena
+
+Korisnik upravlja vlastitim spilovima preko GET, POST, PUT i DELETE kontrolera. Modeli Deck i DeckCard povezani su sa korisnickim racunom i karticama u PostgreSQL-u. Servis provjerava vlasnistvo, dostupnost, broj primjeraka i kapacitet, a Flyway V5 kreira tabele i indekse. Arena izvrsava originalni potezni borbeni sistem protiv racunara: tri linije, ruka, energija, Strike i Guard, efekti, vitalnost cudovista i jezgre. Trenutni duel je stanje sesije, a spremljeni spilovi ostaju u bazi.

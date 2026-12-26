@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Skirmish Arena')}"></head>
+<body><div class="shell">
+<aside th:replace="~{fragments :: sidebar}"></aside>
+<main class="main"><header th:replace="~{fragments :: topbar('Skirmish Arena')}"></header>
+<div class="content duel-content">
+<section class="duel-heading"><div><h1>Skirmish Arena</h1><p>Command your deck. Control three lanes. Break the rival's core.</p></div><div class="duel-heading-actions"><a class="button secondary" th:href="@{/decks}">My decks</a><a class="button secondary" th:href="@{/skirmish}">Quick clash</a></div></section>
+<div th:replace="~{fragments :: messages}"></div>
+<section class="duel-lobby" th:if="${match == null}">
+  <div class="duel-lobby-copy"><h2>Enter the warfront</h2><p>Draw cards, deploy creatures with energy, choose their stance and break through opposing lanes. Every turn matters.</p><div class="lobby-emblems" aria-hidden="true"><span class="lobby-emblem ember">◆</span><span class="lobby-emblem tide">◈</span><span class="lobby-emblem hollow">◉</span><span class="lobby-emblem ironwood">✦</span></div></div>
+  <form th:action="@{/skirmish/arena/start}" method="post" class="duel-lobby-form"><h3>Battle setup</h3>
+    <div class="field"><label for="arena-deck">Your deck</label><select id="arena-deck" name="deckId" required><option value="">Choose a battle-ready deck</option><option th:each="deck : ${decks}" th:if="${deck.ready}" th:value="${deck.id}" th:selected="${selectedDeck != null and selectedDeck == deck.id}" th:text="|${deck.name} · ${deck.total} cards|"></option></select></div>
+    <p th:if="${decks.isEmpty()}" class="duel-no-deck">You need a battle-ready deck with 6–16 cards. <a th:href="@{/decks/new}">Build a deck</a></p>
+    <fieldset class="duel-rivals"><legend>Rival</legend><label th:each="rival, stat : ${rivals}" class="rival-choice" th:classappend="${#strings.toLowerCase(rival.name())}"><input type="radio" name="rival" th:value="${rival.name()}" th:checked="${stat.first}" required><span th:text="${rival.label}"></span></label></fieldset>
+    <button class="button primary" type="submit" th:disabled="${decks.isEmpty()}">Begin duel</button>
+  </form>
+</section>
+<section class="duel-rules" th:if="${match == null}"><h2>How to play</h2><div class="duel-rule-grid">
+<div><h3>Draw &amp; deploy</h3><p>Draw each round and deploy one creature into an open lane using energy equal to its level. Energy rises from 3 to 7.</p></div>
+<div><h3>Choose a stance</h3><p>Strike creatures attack once each turn. Guard trades attack for defense. New creatures wait until their next turn.</p></div>
+<div><h3>Break the core</h3><p>Attack an opposing creature or breach an open lane. Creature effects, counterattacks and deck exhaustion influence the outcome.</p></div>
+</div></section>
+<div class="duel-layout" th:if="${match != null}">
+<div class="duel-play">
+<section class="duel-result" th:if="${!match.active}" th:classappend="${#strings.toLowerCase(match.outcome.name())}"><h2 th:text="${match.outcome.name() == 'VICTORY' ? 'Victory — rival defeated' : (match.outcome.name() == 'DEFEAT' ? 'Defeat — your core fell' : 'Draw — the warfront stands')}"></h2><form th:action="@{/skirmish/arena/reset}" method="post"><button class="button primary">New duel</button></form></section>
+<section class="duel-combatant rival-combatant">
+<div class="combatant-profile"><span class="combatant-icon">◈</span><div><small>RIVAL</small><h2 th:text="${match.rivalName}"></h2></div></div>
+<div class="core-meter"><div><span>CORE</span><strong th:text="|${match.rivalCore} / ${coreMax}|"></strong></div><div class="core-track"><i th:style="|width:${match.rivalCore * 100 / coreMax}%|"></i></div></div>
+<div class="combatant-inventory"><span>Deck <b th:text="${match.rivalDeck}"></b></span><span>Hand <b th:text="${match.rivalHand}"></b></span><span>Fallen <b th:text="${match.rivalDiscard}"></b></span></div>
+</section>
+<div class="duel-board">
+<div class="duel-board-header"><span>RIVAL FIELD</span><strong th:text="|ROUND ${match.round}|"></strong><span th:text="${match.active ? (match.deployPhase ? 'DEPLOY PHASE' : 'CLASH PHASE') : 'DUEL COMPLETE'}"></span></div>
+<div class="duel-lanes">
+<article class="duel-lane" th:each="lane : ${match.lanes}">
+<div class="duel-slot enemy-slot"><div th:if="${lane.rival == null}" class="empty-lane"><span>◇</span><small>Open lane</small></div><th:block th:if="${lane.rival != null}"><div th:replace="~{arena-unit :: unit(${lane.rival})}"></div></th:block></div>
+<div class="lane-divider"><span></span><b th:text="|LANE ${lane.index + 1}|"></b><span></span></div>
+<div class="duel-slot player-slot"><button type="button" th:if="${lane.player == null}" class="empty-lane select-lane" th:data-pick-lane="${lane.index}" th:disabled="${!match.canDeploy}"><span>+</span><small>Deploy here</small></button><th:block th:if="${lane.player != null}"><div th:replace="~{arena-unit :: unit(${lane.player})}"></div></th:block></div>
+<form class="lane-actions" th:if="${lane.player != null and match.active}" th:action="@{/skirmish/arena/action}" method="post"><input type="hidden" name="matchId" th:value="${match.matchId}"><input type="hidden" name="revision" th:value="${match.revision}"><input type="hidden" name="lane" th:value="${lane.index}"><button type="submit" name="action" value="STRIKE" class="button primary" th:disabled="${!lane.player.ready or lane.player.stance.name() != 'STRIKE'}">Strike</button><button type="submit" name="action" value="SWITCH" class="button secondary" th:disabled="${!match.deployPhase or !lane.player.ready or lane.player.switched}" th:text="${lane.player.stance.name() == 'STRIKE' ? 'Guard' : 'Switch to Strike'}"></button></form>
+<div class="lane-actions lane-wait" th:if="${lane.player == null or !match.active}"><span th:text="${lane.rival == null ? 'Uncontested' : 'Contested'}"></span></div>
+</article>
+</div></div>
+<section class="duel-combatant player-combatant">
+<div class="combatant-profile"><span class="combatant-icon">✦</span><div><small>YOUR CORE</small><h2 th:text="${match.deckName}"></h2></div></div>
+<div class="core-meter"><div><span>CORE</span><strong th:text="|${match.playerCore} / ${coreMax}|"></strong></div><div class="core-track"><i th:style="|width:${match.playerCore * 100 / coreMax}%|"></i></div></div>
+<div class="combatant-inventory"><span>Deck <b th:text="${match.playerDeck}"></b></span><span>Fallen <b th:text="${match.playerDiscard}"></b></span><span class="energy-status">Energy <b th:text="|${match.energy}/${maxEnergy}|"></b></span></div>
+</section>
+<section class="duel-hand"><div class="duel-hand-title"><div><h2>Your hand</h2><p th:text="|${match.hand.size()} cards · Select an affordable monster to deploy.|"></p></div><div class="energy-crystals" th:aria-label="|Energy ${match.energy} of ${maxEnergy}|"><i th:each="pip : ${#numbers.sequence(1,maxEnergy)}" th:classappend="${pip <= match.energy ? 'filled' : ''}"></i></div></div>
+<form th:action="@{/skirmish/arena/action}" method="post" data-deploy-form><input type="hidden" name="matchId" th:value="${match.matchId}"><input type="hidden" name="revision" th:value="${match.revision}"><input type="hidden" name="action" value="DEPLOY">
+<div class="duel-hand-cards">
+<div th:each="card,idx : ${match.hand}" class="hand-card" th:classappend="${card.rank > match.energy ? 'unaffordable' : ''}"><article th:replace="~{cards :: face(${card},null,'mini',true)}"></article><div class="hand-stats"><span th:text="|ATK ${card.attack}|"></span><span th:text="|DEF ${card.defense}|"></span></div><span class="card-energy" th:text="|${card.rank} energy|"></span><label class="hand-select"><input type="radio" name="handIndex" th:value="${idx.index}" th:disabled="${!match.canDeploy or card.rank > match.energy}" required><span>Select</span></label></div>
+<p th:if="${match.hand.isEmpty()}" class="duel-no-deck">No cards in hand. Exhaustion damage begins when your deck is empty.</p>
+</div>
+<div th:if="${match.active}" class="deploy-controls"><div class="field"><label for="deploy-lane">Lane</label><select id="deploy-lane" name="lane" required th:disabled="${!match.canDeploy}"><option value="">Choose empty lane</option><option th:each="lane : ${match.lanes}" th:if="${lane.player == null}" th:value="${lane.index}" th:text="|Lane ${lane.index + 1}|"></option></select></div><div class="field"><label for="deploy-stance">Stance</label><select id="deploy-stance" name="stance" th:disabled="${!match.canDeploy}"><option value="STRIKE">Strike</option><option value="GUARD">Guard</option></select></div><button type="submit" class="button primary" th:disabled="${!match.canDeploy}">Deploy creature</button></div>
+</form></section></div>
+<aside class="duel-side"><div class="duel-turn-panel" th:if="${match.active}"><h2 th:text="${match.deployPhase ? 'Deploy &amp; position' : 'Execute attacks'}"></h2><p th:text="${match.canDeploy ? 'Place one creature before beginning combat.' : 'Use ready Strike creatures, then end your turn.'}"></p><form th:action="@{/skirmish/arena/action}" method="post"><input type="hidden" name="matchId" th:value="${match.matchId}"><input type="hidden" name="revision" th:value="${match.revision}"><button class="button primary" type="submit" name="action" value="END_TURN">End turn →</button><button class="duel-concede" type="submit" name="action" value="CONCEDE" data-concede>Concede duel</button></form></div>
+<section class="duel-log"><h2>Battle log</h2><ol aria-live="polite"><li th:each="event,stat : ${match.log}" th:classappend="${stat.first ? 'latest' : ''}" th:text="${event}"></li></ol></section>
+<details class="duel-rules-compact"><summary>Combat mechanics</summary><p>Strike: +100 ATK, −100 DEF. Guard: −150 ATK, +250 DEF. Creature damage is ATK minus one-third of DEF, minimum 100. Survivors can counter. Open lanes deal 55% ATK to the core. Pursuit and Vengeance react to the last clash; Root and Kinship use the previous deployment. Rally passes to the next matching ally after a creature falls. Other effects modify ATK or DEF in combat. Vitality is DEF + 650 (minimum 900). Empty decks deal rising exhaustion damage. After 24 rounds, the healthier core wins.</p></details></aside>
+</div></div></main></div>
+</body></html>

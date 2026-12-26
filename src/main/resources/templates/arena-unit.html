@@ -1,0 +1,4 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"><body>
+<div th:fragment="unit(unit)" class="duel-unit" th:classappend="${unit.stance.name() == 'GUARD' ? 'guard-unit' : 'strike-unit'}"><div class="unit-state"><span th:text="${unit.stance.name()}"></span><span th:text="${unit.ready ? 'READY' : 'SPENT'}"></span></div><article th:replace="~{cards :: face(${unit.card},null,'mini',true)}"></article><div class="unit-stats"><span>ATK <b th:text="${unit.attack}"></b></span><span>DEF <b th:text="${unit.defense}"></b></span></div><div class="unit-vitality"><div class="vitality-track"><i th:style="|width:${unit.hp * 100 / unit.maxHp}%|"></i></div><small th:text="|${unit.hp} / ${unit.maxHp} VIT|"></small></div></div>
+</body></html>

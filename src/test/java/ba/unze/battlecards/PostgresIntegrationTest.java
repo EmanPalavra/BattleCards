@@ -135,6 +135,70 @@ class PostgresIntegrationTest {
     @Autowired UserCardRepository collection;
     @Autowired PackOpeningRepository openings;
 
+    @Test void savedDeckCrudAndArenaWorkflow() throws Exception {
+        String username = "deck_" + UUID.randomUUID().toString().substring(0, 8);
+        var account = users.save(new ba.unze.battlecards.model.UserAccount(username, "hash", "USER"));
+        var available = cards.findActive().stream().filter(card -> card.getRank() <= 3).limit(6).toList();
+        assertEquals(6, available.size());
+        for (var card : available) collection.save(new ba.unze.battlecards.model.UserCard(account, card));
+
+        mvc.perform(get("/decks/new").with(user(username))).andExpect(status().isOk())
+            .andExpect(content().string(containsString("Create deck")));
+        mvc.perform(post("/decks").with(user(username)).with(csrf()).param("name", "Invalid")
+                .param("counts[" + available.getFirst().getId() + "]", "2"))
+            .andExpect(status().isOk()).andExpect(model().attributeHasErrors("form"));
+
+        var create = post("/decks").with(user(username)).with(csrf()).param("name", "Storm formation");
+        for (var card : available) create.param("counts[" + card.getId() + "]", "1");
+        mvc.perform(create).andExpect(redirectedUrl("/decks"));
+        Long id = jdbc.queryForObject("SELECT id FROM decks WHERE account_id = ?", Long.class, account.getId());
+        assertNotNull(id);
+        assertEquals(6, jdbc.queryForObject("SELECT count(*) FROM deck_cards WHERE deck_id = ?", Integer.class, id));
+        mvc.perform(get("/decks").with(user(username))).andExpect(status().isOk())
+            .andExpect(content().string(containsString("Storm formation"))).andExpect(content().string(containsString("Battle ready")));
+        mvc.perform(get("/decks/{id}/edit", id).with(user(username))).andExpect(status().isOk())
+            .andExpect(content().string(containsString("Storm formation")));
+        mvc.perform(get("/decks/{id}/edit", id).with(user("admin").roles("ADMIN"))).andExpect(status().isNotFound());
+        mvc.perform(delete("/decks/{id}", id).with(user("admin").roles("ADMIN")).with(csrf())).andExpect(status().isNotFound());
+
+        var update = put("/decks/{id}", id).with(user(username)).with(csrf()).param("name", "Storm guard");
+        for (var card : available) update.param("counts[" + card.getId() + "]", "1");
+        mvc.perform(update).andExpect(redirectedUrl("/decks"));
+        assertEquals("Storm guard", jdbc.queryForObject("SELECT name FROM decks WHERE id = ?", String.class, id));
+        mvc.perform(get("/skirmish/arena").with(user(username)).param("deck", id.toString())).andExpect(status().isOk())
+            .andExpect(content().string(containsString("Storm guard")));
+
+        var session = new MockHttpSession();
+        mvc.perform(post("/skirmish/arena/start").with(user(username)).session(session).with(csrf())
+                .param("deckId", id.toString()).param("rival", "EMBER"))
+            .andExpect(redirectedUrl("/skirmish/arena"));
+        var response = mvc.perform(get("/skirmish/arena").with(user(username)).session(session)).andExpect(status().isOk())
+            .andExpect(content().string(containsString("Your hand"))).andReturn();
+        var match = (ba.unze.battlecards.service.ArenaMatch.View) response.getModelAndView().getModel().get("match");
+        assertEquals(4, match.hand().size());
+        mvc.perform(post("/skirmish/arena/action").with(user(username)).session(session).with(csrf())
+                .param("matchId", match.matchId()).param("revision", "0").param("action", "DEPLOY")
+                .param("lane", "0").param("handIndex", "0").param("stance", "STRIKE"))
+            .andExpect(redirectedUrl("/skirmish/arena"));
+        response = mvc.perform(get("/skirmish/arena").with(user(username)).session(session)).andExpect(status().isOk()).andReturn();
+        match = (ba.unze.battlecards.service.ArenaMatch.View) response.getModelAndView().getModel().get("match");
+        assertNotNull(match.lanes().getFirst().player());
+        assertEquals(3, match.hand().size());
+        mvc.perform(post("/skirmish/arena/action").with(user(username)).session(session).with(csrf())
+                .param("matchId", match.matchId()).param("revision", "0").param("action", "END_TURN"))
+            .andExpect(flash().attributeExists("error"));
+        mvc.perform(post("/skirmish/arena/action").with(user(username)).session(session).with(csrf())
+                .param("matchId", match.matchId()).param("revision", "1").param("action", "END_TURN"))
+            .andExpect(redirectedUrl("/skirmish/arena"));
+        response = mvc.perform(get("/skirmish/arena").with(user(username)).session(session)).andExpect(status().isOk()).andReturn();
+        match = (ba.unze.battlecards.service.ArenaMatch.View) response.getModelAndView().getModel().get("match");
+        assertEquals(2, match.round());
+        assertTrue(match.lanes().getFirst().player().ready());
+        mvc.perform(delete("/decks/{id}", id).with(user(username)).with(csrf())).andExpect(redirectedUrl("/decks"));
+        assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM deck_cards WHERE deck_id = ?", Integer.class, id));
+        assertEquals(6, collection.countByAccountUsername(username));
+    }
+
     @Test void invalidAdminInputsAndRequestsAreRejected() throws Exception {
         long before = cards.count();
         mvc.perform(post("/admin/cards").with(user("admin").roles("ADMIN")).with(csrf())

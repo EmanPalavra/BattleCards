@@ -8,7 +8,8 @@
     <header th:replace="~{fragments :: topbar('Skirmish')}"></header>
     <div class="content skirmish-content">
       <section class="page-heading">
-        <h1>Skirmish</h1>
+        <h1>Quick clash</h1>
+        <p><a class="button primary" th:href="@{/skirmish/arena}">Enter Skirmish Arena</a> <a class="button secondary" th:href="@{/decks}">Build a deck</a></p>
         <p th:text="|Choose ${teamSize} different cards from your collection with a combined level of ${budget} or less.|"></p>
       </section>
       <div th:replace="~{fragments :: messages}"></div>

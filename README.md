@@ -28,7 +28,7 @@ BattleCards je kolekcionarska web aplikacija: korisnik se registruje, prijavljuj
 - Ne objavljuj aplikaciju na internet sa demo kredencijalima. Nije namijenjena produkciji.
 
 ## Funkcionalnosti i MVC
-- **Models:** UserAccount, Card, Pack, UserCard, PackOpening, PackOpeningItem (6 JPA modela); Rarity enum.
+- **Models:** UserAccount, Card, Pack, UserCard, PackOpening, PackOpeningItem, Deck, DeckCard (8 JPA modela); Rarity enum.
 - **Views:** src/main/resources/templates (Thymeleaf HTML); static/css i static/js.
 - **Controllers:** AuthController, PlayerController, AdminController; GlobalModel pruža stanje prijavljenog korisnika.
 - **Repositories:** Spring Data JPA pristup PostgreSQL-u.
@@ -94,3 +94,12 @@ SQL migracije se nalaze u src/main/resources/db/migration i Flyway ih provodi pr
 V1 kreira početnu šemu kompatibilnu s postojećim projektom, V2 dodjeljuje stabilni identitet originalnim karticama, V3 uvodi pojedinačne zapise izvučenih kartica, indekse i ograničenja, a V4 usklađuje enumeracije.
 Stara historija ostaje sačuvana u izvornom tekstualnom formatu; novo otvaranje zapisuje svaku kartu i njenu rijetkost u pack_opening_items, uz očuvanje redoslijeda i naziva u trenutku otvaranja.
 Originalni identitet kartice nije vezan za izmjenu imena ili trenutne ilustracije; nove administratorske kartice su zasebni dizajni.
+## Deck Builder i Skirmish Arena
+
+- **Deck Builder** (/decks): svaki korisnik moze kreirati, imenovati, urediti i obrisati do 20 vlastitih spilova. Spilovi se cuvaju u PostgreSQL tabelama decks i deck_cards, a brisanje spila ne brise kartice iz kolekcije.
+- Spil je spreman za borbu sa 6–16 aktivnih kartica. Najvise tri primjerka iste kartice, i nikad vise nego sto korisnik posjeduje. Moguce je sacuvati nedovrseni spil.
+- **Skirmish Arena** (/skirmish/arena): odaberi spremljeni spil i jednog od cetiri elementarna rivala. Duel protiv racunara ima tri borbene linije, promjesan spil, ruku, energiju i jezgru sa 4800 bodova. Na svakom potezu igrac moze postaviti jednu karticu, promijeniti stav aktivnog cudovista prije napada, napasti u istoj liniji i zavrsiti potez.
+- Energija raste od 3 do 7, trosak postavljanja odgovara nivou kartice; novopostavljeno cudoviste postaje spremno na sljedecem vlastitom potezu. Strike omogucava napad, Guard povecava odbranu. Vitalnost koristi DEF + 650 (najmanje 900). Nezasticena linija prenosi 55% ATK na protivnicku jezgru, najmanje 150. Protivnicko cudoviste moze uzvratiti udarac ako prezivi.
+- Efekti originalnih BattleCards kartica ucestvuju u borbi. Iscrpljen spil izaziva rastucu stetu jezgri; na kraju 24. runde pobjeđuje strana s vise preostalih bodova jezgre. Borba se izvrsava na serveru; aktivna borba traje u trenutnoj korisnickoj sesiji, dok se spil trajno cuva u bazi.
+- Postojeci brzi sistem od tri runde ostao je dostupan na /skirmish.
+- HTTP operacije: GET /decks, GET /decks/new, GET /decks/{id}/edit, POST /decks, PUT /decks/{id}, DELETE /decks/{id}; POST /skirmish/arena/start i POST /skirmish/arena/action.

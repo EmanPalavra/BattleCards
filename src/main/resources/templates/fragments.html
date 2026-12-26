@@ -11,6 +11,7 @@
   <link th:if="${title == 'Card catalogue'}" rel="stylesheet" th:href="@{/css/catalogue.css}">
   <link th:if="${page == 'collection'}" rel="stylesheet" th:href="@{/css/collection-album.css}">
   <link th:if="${page == 'skirmish'}" rel="stylesheet" th:href="@{/css/skirmish.css}">
+  <link th:if="${page == 'decks' or page == 'arena'}" rel="stylesheet" th:href="@{/css/deck-arena.css}">
   <link th:if="${page == 'profile' or title == 'Sign in'}" rel="stylesheet" th:href="@{/css/profile-login.css}">
   <script th:src="@{/js/app.js}" defer></script>
   <script th:src="@{/js/cards.js}" defer></script>
@@ -19,6 +20,7 @@
   <script th:if="${page == 'packs'}" th:src="@{/js/pack-opening.js}" defer></script>
   <script th:if="${page == 'profile'}" th:src="@{/js/profile.js}" defer></script>
   <script th:if="${page == 'skirmish'}" th:src="@{/js/skirmish.js}" defer></script>
+  <script th:if="${page == 'decks' or page == 'arena'}" th:src="@{/js/deck-arena.js}" defer></script>
 </head>
 <body>
 <aside class="sidebar" th:fragment="sidebar">
@@ -40,7 +42,10 @@
     <a th:href="@{/history}" th:attr="aria-current=${page == 'history' ? 'page' : null}">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v5l3 2"/></svg> Opening history
     </a>
-    <a th:href="@{/skirmish}" th:attr="aria-current=${page == 'skirmish' ? 'page' : null}">
+    <a th:href="@{/decks}" th:attr="aria-current=${page == 'decks' ? 'page' : null}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="13" height="17" rx="2"/><path d="M4 7v13a2 2 0 0 0 2 2h10M10 10h7m-3-3v6"/></svg> Deck builder
+    </a>
+    <a th:href="@{/skirmish/arena}" th:attr="aria-current=${page == 'skirmish' or page == 'arena' ? 'page' : null}">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 4 3 1 11 11-2 2L5 7zm16 0-3 1-5 5m-2 2-4 4 2 2 4-4M5 14l5 5m4 0 5-5M6 17l-3 4m14-4 4 4"/></svg> Skirmish
     </a>
     <div sec:authorize="hasRole('ADMIN')">
