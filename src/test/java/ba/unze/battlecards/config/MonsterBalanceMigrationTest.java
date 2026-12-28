@@ -41,7 +41,7 @@ class MonsterBalanceMigrationTest {
     @Test void activeEmberStatsAreSeededInFifties() {
         assertEquals(18, jdbc.queryForObject("""
             SELECT count(*) FROM cards
-            WHERE element = 'Ember' AND art_index >= 6 AND retired IS NOT TRUE
+            WHERE element = 'Ember' AND art_index >= 6 AND retired IS NOT TRUE AND tactic_key IS NULL
               AND mod(attack, 50) = 0 AND mod(defense, 50) = 0
             """, Integer.class));
     }
@@ -73,7 +73,7 @@ class MonsterBalanceMigrationTest {
     @Test void activeTideStatsAreSeededInFifties() {
         assertEquals(18, jdbc.queryForObject("""
             SELECT count(*) FROM cards
-            WHERE element = 'Tide' AND art_index >= 6 AND retired IS NOT TRUE
+            WHERE element = 'Tide' AND art_index >= 6 AND retired IS NOT TRUE AND tactic_key IS NULL
               AND mod(attack, 50) = 0 AND mod(defense, 50) = 0
             """, Integer.class));
     }

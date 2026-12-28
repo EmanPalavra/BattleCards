@@ -27,7 +27,7 @@ public class CardForm {
     @NotBlank @Size(max = 600)
     private String description = "";
 
-    @NotNull @Min(0) @Max(Card.LAST_ART_INDEX)
+    @NotNull @Min(0) @Max(Card.LAST_SUPPORT_ART_INDEX)
     private Integer artIndex;
 
     public CardForm() {}

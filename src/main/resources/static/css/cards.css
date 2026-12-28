@@ -427,3 +427,15 @@
     .trading-card[data-variant="detail"] { transform: none; transition: none; }
     .trading-card[data-reflecting], .pull-tilt[data-reflecting] .trading-card { --foil-intensity: var(--foil-idle, 0); }
 }
+/* Arcane Arsenal support cards use their own original illustration sheet and frames. */
+.trading-card[data-card-type="MAGIC"]{--stock:#448a89;--edge:#1e555c;--ridge:#b7dfce;--paper-ink:#102c2e}
+.trading-card[data-card-type="TRAP"]{--stock:#89528e;--edge:#4c2e60;--ridge:#e0b5de;--paper-ink:#2e1c3c}
+.trading-card[data-card-type="MAGIC"] .card-info,.trading-card[data-card-type="TRAP"] .card-info{background:#e1e8d9}
+.trading-card[data-card-type="TRAP"] .card-info{background:#e6d9e9}
+.card-support-type{font-size:clamp(.45rem,5cqw,.8rem);font-weight:800;letter-spacing:.07em}
+.card-support-cost{font-size:clamp(.48rem,5cqw,.9rem);font-weight:800;text-align:right;margin-top:auto}
+.trading-card[data-variant="mini"] .card-support-cost{display:none}
+.artwork:is(.art-76,.art-77,.art-78,.art-79,.art-80,.art-81,.art-82,.art-83){background-image:url('../images/arcane-arsenal.png')!important;background-size:400% 200%!important;background-repeat:no-repeat!important}
+.art-76{background-position:0% 0%!important}.art-77{background-position:33.333% 0%!important}.art-78{background-position:66.667% 0%!important}.art-79{background-position:100% 0%!important}
+.art-80{background-position:0% 100%!important}.art-81{background-position:33.333% 100%!important}.art-82{background-position:66.667% 100%!important}.art-83{background-position:100% 100%!important}
+.deck-type-filter{display:grid;gap:4px;min-width:105px}

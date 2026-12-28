@@ -1,6 +1,8 @@
 package ba.unze.battlecards.service;
 
 import ba.unze.battlecards.model.Card;
+import ba.unze.battlecards.model.ArenaDifficulty;
+import ba.unze.battlecards.config.ArenaRules;
 import ba.unze.battlecards.repository.CardRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,19 +24,21 @@ public class ArenaService {
 
     private final DeckService decks;
     private final CardRepository cards;
+    private final ArenaRules rules;
     private final SecureRandom random = new SecureRandom();
 
-    public ArenaService(DeckService decks, CardRepository cards) {
+    public ArenaService(DeckService decks, CardRepository cards, ArenaRules rules) {
         this.decks = decks;
         this.cards = cards;
+        this.rules = rules;
     }
 
     @Transactional(readOnly = true)
-    public ArenaMatch start(String username, long deckId, Rival rival) {
+    public ArenaMatch start(String username, long deckId, Rival rival, ArenaDifficulty difficulty) {
         var deck = decks.battleDeck(username, deckId);
         String element = rival.name().toLowerCase(Locale.ROOT);
         List<Card> pool = cards.findActive().stream()
-            .filter(card -> card.getElementFamilyKey().equals(element)).toList();
+            .filter(card -> !card.isSupport() && card.getElementFamilyKey().equals(element)).toList();
         if (pool.size() < 3 || pool.size() * DeckService.MAX_COPIES < deck.cards().size()) {
             throw new IllegalArgumentException("This rival is temporarily unavailable.");
         }
@@ -50,7 +54,13 @@ public class ArenaService {
             if (!advanced.isEmpty()) ordered.add(advanced.removeFirst());
         }
         // Allow repeated copies only when the rival pool is smaller than the deck.
-        for (int i = 0; i < deck.cards().size(); i++) opponents.add(ordered.get(i % ordered.size()));
-        return new ArenaMatch(deck.name(), deck.cards(), rival.getLabel(), opponents, random);
+        int supportCount = Math.min(4, Math.max(1, deck.cards().size() / 4));
+        var support = new ArrayList<>(cards.findActive().stream().filter(Card::isSupport).toList());
+        Collections.shuffle(support, random);
+        support.sort(java.util.Comparator.comparing(c -> !c.getElementFamilyKey().equals(element)));
+        supportCount = Math.min(supportCount, Math.min(support.size(), deck.cards().size() - 4));
+        for (int i = 0; i < deck.cards().size() - supportCount; i++) opponents.add(ordered.get(i % ordered.size()));
+        opponents.addAll(support.subList(0, supportCount));
+        return new ArenaMatch(deckId, deck.name(), deck.cards(), rival.getLabel(), opponents, difficulty, rules, random);
     }
 }

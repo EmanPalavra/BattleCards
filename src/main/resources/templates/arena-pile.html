@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"><body>
+<div th:fragment="pile(side,kind,count)" class="arena-pile" th:classappend="${count == 0 ? 'pile-empty' : ''}" th:data-pile-side="${side}" th:data-pile-kind="${kind}" th:data-count="${count}">
+  <div class="pile-stack" aria-hidden="true">
+    <span class="pile-layer layer-two"></span><span class="pile-layer layer-one"></span>
+    <span class="card-back pile-top"><i></i><b th:text="${count}" data-pile-count></b></span>
+  </div>
+  <span class="pile-caption" th:text="${kind == 'DECK' ? 'Draw pile' : 'Discard'}"></span>
+  <span class="pile-count-accessible" aria-live="polite" th:text="|${count} cards|" data-pile-readable></span>
+</div>
+</body></html>

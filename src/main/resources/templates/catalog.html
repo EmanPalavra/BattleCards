@@ -37,6 +37,7 @@
                     th:selected="${selectedRarity == rarity.name()}"></option>
           </select>
         </div>
+        <div class="catalogue-field"><label for="catalogue-type">Card type</label><select id="catalogue-type" name="type"><option value="">All types</option><option th:each="kind : ${ {'MONSTER','MAGIC','TRAP'} }" th:value="${kind}" th:text="${kind}" th:selected="${selectedType == kind}"></option></select></div>
         <div class="catalogue-actions">
           <button class="button primary" type="submit">Apply filters</button>
           <a class="button secondary catalogue-reset" th:href="@{/cards}">Reset</a>
@@ -50,9 +51,9 @@
         </th:block>
       </div>
       <nav class="pagination" aria-label="Catalogue pages" th:if="${cardPage.totalPages > 1}">
-        <a th:if="${cardPage.hasPrevious()}" class="button secondary" th:href="@{/cards(q=${q},element=${selectedElement},rarity=${selectedRarity},p=${cardPage.number - 1})}">Previous</a>
+        <a th:if="${cardPage.hasPrevious()}" class="button secondary" th:href="@{/cards(q=${q},element=${selectedElement},rarity=${selectedRarity},type=${selectedType},p=${cardPage.number - 1})}">Previous</a>
         <span th:text="|Page ${cardPage.number + 1} of ${cardPage.totalPages}|"></span>
-        <a th:if="${cardPage.hasNext()}" class="button secondary" th:href="@{/cards(q=${q},element=${selectedElement},rarity=${selectedRarity},p=${cardPage.number + 1})}">Next</a>
+        <a th:if="${cardPage.hasNext()}" class="button secondary" th:href="@{/cards(q=${q},element=${selectedElement},rarity=${selectedRarity},type=${selectedType},p=${cardPage.number + 1})}">Next</a>
       </nav>
       <div class="empty catalogue-empty" th:if="${cards.isEmpty()}">
         <h2>No matching cards</h2>

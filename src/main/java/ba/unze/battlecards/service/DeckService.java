@@ -123,16 +123,28 @@ public class DeckService {
             .sorted(Comparator.comparingInt((DeckCard entry) -> entry.getCard().getRank()).thenComparing(entry -> entry.getCard().getName()))
             .map(entry -> new DeckEntry(entry.getCard(), entry.getQuantity())).toList();
         int total = entries.stream().mapToInt(DeckEntry::quantity).sum();
-        boolean ready = total >= MIN_CARDS && total <= MAX_CARDS && entries.stream().allMatch(entry -> {
+        int monsters = entries.stream().filter(e -> !e.card().isSupport()).mapToInt(DeckEntry::quantity).sum();
+        boolean ready = monsters >= 4 && total >= MIN_CARDS && total <= MAX_CARDS && entries.stream().allMatch(entry -> {
             var item = owned.get(entry.card().getId());
             return item != null && !entry.card().isRetired() && entry.quantity() <= Math.min(MAX_COPIES, item.getQuantity());
         });
-        int power = entries.stream().mapToInt(entry -> entry.card().getRank() * entry.quantity()).sum();
-        return new DeckView(deck.getId(), deck.getName(), total, ready, total == 0 ? 0 : Math.round(10.0 * power / total) / 10.0, entries);
+        int power = entries.stream().filter(e -> !e.card().isSupport()).mapToInt(entry -> entry.card().getRank() * entry.quantity()).sum();
+        return new DeckView(deck.getId(), deck.getName(), total, ready, monsters == 0 ? 0 : Math.round(10.0 * power / monsters) / 10.0, entries);
     }
 
     public record OwnedCard(Card card, int owned, int limit, int selected) {}
     public record DeckEntry(Card card, int quantity) {}
-    public record DeckView(long id, String name, int total, boolean ready, double averageLevel, List<DeckEntry> entries) {}
+    public record DeckView(long id, String name, int total, boolean ready, double averageLevel, List<DeckEntry> entries) {
+        public List<DeckEntry> getCoverCards() {
+            return entries.stream().sorted(Comparator.comparingInt((DeckEntry entry) ->
+                entry.card().getAttack() + entry.card().getDefense()).reversed()
+                .thenComparing(entry -> entry.card().getName())).limit(3).toList();
+        }
+        public String getComposition() {
+            Map<String, Integer> elements = new TreeMap<>();
+            entries.forEach(entry -> elements.merge(entry.card().isSupport() ? entry.card().getTypeLabel() : entry.card().getElementFamilyLabel(), entry.quantity(), Integer::sum));
+            return elements.entrySet().stream().map(entry -> entry.getKey() + " " + entry.getValue()).collect(Collectors.joining(" · "));
+        }
+    }
     public record BattleDeck(String name, List<Card> cards) {}
 }

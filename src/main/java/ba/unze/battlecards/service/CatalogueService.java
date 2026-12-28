@@ -24,12 +24,13 @@ public class CatalogueService {
     }
 
     @Transactional(readOnly = true)
-    public Catalogue catalogue(String username, String query, String rarity, String element, int page) {
+    public Catalogue catalogue(String username, String query, String rarity, String element, String type, int page) {
         String q = query.strip();
         String selectedRarity = normalizeRarity(rarity);
         String selectedElement = Card.elementFamilyKey(element);
+        String selectedType = List.of("MONSTER","MAGIC","TRAP").contains(type) ? type : "";
         var result = PageSupport.fetch(page, 24,
-            pageable -> cards.search(q.toLowerCase(Locale.ROOT), selectedRarity, selectedElement, false, pageable));
+            pageable -> cards.searchTyped(q.toLowerCase(Locale.ROOT), selectedRarity, selectedElement, false, selectedType, pageable));
         var ids = result.getContent().stream().map(Card::getId).toList();
         var owned = ids.isEmpty() ? Map.<Long, Integer>of()
             : inventory.findQuantities(username, ids).stream().collect(Collectors.toMap(
@@ -38,18 +39,18 @@ public class CatalogueService {
         for (String value : cards.findActiveElements()) {
             elements.putIfAbsent(Card.elementFamilyKey(value), Card.elementFamilyLabel(value));
         }
-        return new Catalogue(result, owned, elements, q, selectedRarity, selectedElement);
+        return new Catalogue(result, owned, elements, q, selectedRarity, selectedElement, selectedType);
     }
 
     @Transactional(readOnly = true)
     public Comparison comparison(Long attacker, Long defender) {
-        var available = cards.findActive();
+        var available = cards.findActive().stream().filter(c -> !c.isSupport()).toList();
         if (attacker == null || defender == null) {
             return new Comparison(available, null, null, 0, null, null);
         }
         var attacking = cards.findActiveById(attacker).orElse(null);
         var defending = cards.findActiveById(defender).orElse(null);
-        if (attacking == null || defending == null) {
+        if (attacking == null || defending == null || attacking.isSupport() || defending.isSupport()) {
             return new Comparison(available, null, null, 0, null, "Choose two cards from the current catalogue.");
         }
         int difference = attacking.getAttack() - defending.getDefense();
@@ -67,7 +68,7 @@ public class CatalogueService {
     }
 
     public record Catalogue(Page<Card> page, Map<Long, Integer> owned, Map<String, String> elements,
-                            String query, String rarity, String element) {}
+                            String query, String rarity, String element, String type) {}
     public record Comparison(List<Card> cards, Card attacker, Card defender, int difference,
                              String result, String error) {}
 }

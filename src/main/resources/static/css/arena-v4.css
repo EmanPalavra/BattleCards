@@ -1,0 +1,446 @@
+/* BattleCards table layout: larger field, real piles, portraits and a compact fan. */
+.warfront-match .warfront-board{
+  --rail:clamp(92px,10.5vw,180px);
+  display:grid;
+  grid-template-columns:minmax(0,var(--rail)) minmax(0,1fr) minmax(0,var(--rail));
+  grid-template-rows:35px minmax(90px,.82fr) minmax(132px,1.15fr) 29px minmax(132px,1.15fr) minmax(90px,.82fr);
+  grid-template-areas:"ribbon ribbon ribbon" "rival rs rival-discard" "rival rm rival-discard" "mid mid mid" "player-discard pm player" "player-discard ps player";
+  padding:8px 12px 12px;gap:8px;
+  background:
+    radial-gradient(ellipse at 16% 22%,#b85a5138,transparent 33%),
+    radial-gradient(ellipse at 84% 82%,#3fbeae2f,transparent 35%),
+    linear-gradient(180deg,#191a2b49 0%,#09202a21 46%,#062f2e27 56%,#081b2252 100%),
+    url('../images/arena-table.png') center/cover no-repeat,#101d25;
+  border:1px solid #a99165aa;border-radius:13px;
+  box-shadow:inset 0 0 62px #02080d75,0 6px 20px #000a;isolation:isolate;
+}
+.warfront-match .warfront-board::before{
+  inset:6px;z-index:-1;border:1px solid #a991653d;border-radius:9px;
+  background:linear-gradient(90deg,transparent 49.9%,#cbb67b18 50%,transparent 50.1%);
+}
+.warfront-match .board-ribbon{
+  grid-area:ribbon;position:relative;display:flex;justify-content:space-between;
+  align-items:center;gap:10px;padding:0 14px;letter-spacing:.12em;
+  border:0;color:#e2c79a;font-weight:700;font-size:.69rem;
+}
+.warfront-match .board-ribbon > span:last-child{color:#a5e7d1}
+.warfront-match .board-ribbon .rival-hand{display:flex;align-items:center;justify-content:center;gap:0;position:absolute;left:50%;top:-4px;transform:translateX(-50%);height:38px;flex-wrap:nowrap}
+.warfront-match .board-ribbon .rival-hand .card-back{width:24px;height:35px;margin:0 -4px;transform:rotate(var(--rival-fan,0deg));border:1px solid #b99b6a;background:radial-gradient(ellipse at center,#cbb17d55 0 12%,#342638 13% 24%,#96764e66 25% 28%,#191c29 29% 46%,#8e795c 47% 48%,#20252c 49%);box-shadow:0 2px 6px #000b}
+.warfront-match .board-ribbon .rival-hand small{display:none}
+.warfront-match .support-row.rival-support{grid-area:rs}
+.warfront-match .warfront-row.enemy-row{grid-area:rm}
+.warfront-match .warfront-midline{grid-area:mid}
+.warfront-match .warfront-row.player-row{grid-area:pm}
+.warfront-match .support-row.player-support{grid-area:ps}
+.warfront-match .warfront-board .warfront-row,.warfront-match .warfront-board .support-row{
+  width:100%;max-width:1130px;min-height:0;height:100%;margin:0 auto;align-items:stretch;
+  grid-template-columns:repeat(var(--zones,3),minmax(0,1fr));gap:clamp(5px,1vw,15px);
+}
+.warfront-match .field-row-label{display:none}
+.warfront-match .warfront-midline{margin:0 auto;width:100%;max-width:none;gap:12px;display:flex;justify-content:center;align-items:center;min-height:0}
+.warfront-match .warfront-midline>span{height:1px;flex:1;background:linear-gradient(90deg,transparent,#9b957b70,transparent)}
+.warfront-match .warfront-seal{width:23px;height:23px;border:1px solid #dec798;color:#ecd09b;box-shadow:0 0 16px #d3b77c70,inset 0 0 10px #c5af6a44;background:#15232a}
+.warfront-match .warfront-midline .direct-target{position:static;transform:none;padding:3px 10px;min-height:20px;font-size:.66rem}
+
+/* Subtle, card-shaped zones: the surface stays visible through the open field. */
+.warfront-match .warfront-board .warfront-zone,.warfront-match .warfront-board .arena-support-zone{
+  border:1px solid #cdbb8530;background:linear-gradient(135deg,#18252c44,#0a101c5b);
+  box-shadow:inset 0 0 15px #02080b30;min-height:0;min-width:0;border-radius:8px;
+}
+.warfront-match .warfront-board .enemy-zone,.warfront-match .warfront-board .rival-support .arena-support-zone{border-color:#eeb2a23b;background:linear-gradient(145deg,#562c3f30,#0b152343)}
+.warfront-match .warfront-board .player-zone,.warfront-match .warfront-board .player-support .arena-support-zone{border-color:#9dd7c444;background:linear-gradient(145deg,#264d4240,#081e2838)}
+.warfront-match .warfront-board .warfront-empty::before,.warfront-match .warfront-board .support-vacant::before{
+  height:94%;width:auto;aspect-ratio:5/8;border:1px solid #dbc39379;box-shadow:inset 0 0 18px #ead49314;
+  background:linear-gradient(145deg,#d2ba7e0b,transparent 55%,#e9cb8824);
+}
+.warfront-match .warfront-board .support-vacant::before{border-color:#87cbcf78;height:91%}
+.warfront-match .warfront-empty span,.warfront-match .support-vacant span{font-size:1.15rem;line-height:1.1}
+.warfront-match .warfront-empty small,.warfront-match .support-vacant small{
+  font-size:clamp(.51rem,.67vw,.72rem);font-weight:600;letter-spacing:.04em;background:#08162099;color:#d9cbb0;padding:3px 6px;
+}
+.warfront-match .support-vacant small{color:#abd6d8}
+.warfront-match .warfront-board .warfront-zone.drop-ready,.warfront-match .warfront-board .arena-support-zone.drop-ready{border-color:#a3efd3;box-shadow:inset 0 0 23px #79d6b738,0 0 12px #7ee1b43b}
+.warfront-match .warfront-board .warfront-zone.drop-hover,.warfront-match .warfront-board .arena-support-zone.drop-hover{background:#79d6b745;border-color:#c5f4d7;box-shadow:inset 0 0 28px #a0e9ca48,0 0 16px #a0e9ca80}
+
+/* Flanking profiles and piles. The player's actual avatar is reused from the profile. */
+.warfront-match .warfront-board .warfront-combatant{
+  min-width:0;min-height:0;display:flex;flex-direction:column;align-items:stretch;justify-content:center;
+  gap:7px;border:0;padding:4px 0;background:none;box-shadow:none;overflow:visible;border-radius:8px;
+}
+.warfront-match .warfront-board .warfront-combatant.rival{grid-area:rival}
+.warfront-match .warfront-board .warfront-combatant.player{grid-area:player}
+.warfront-match .arena-combatant-info{
+  display:grid;grid-template-columns:clamp(24px,3vw,52px) minmax(0,1fr);align-items:center;gap:7px;
+  padding:7px 5px;background:linear-gradient(135deg,#29323dd6,#101a22bf);border:1px solid #d8b78b4f;border-radius:9px;
+  position:relative;min-width:0;box-shadow:0 4px 14px #0005;
+}
+.warfront-match .rival .arena-combatant-info{border-color:#e0a19c70;background:linear-gradient(135deg,#54343fd9,#1a202bd9)}
+.warfront-match .player .arena-combatant-info{border-color:#7bc8ad80;background:linear-gradient(135deg,#16443edb,#1a2933d9)}
+.warfront-match .arena-portrait{width:100%;aspect-ratio:1;display:grid;place-items:center;min-width:0;border-radius:50%;border:1px solid #d3b37b;box-shadow:0 2px 13px #0009,inset 0 0 0 2px #152029}
+.warfront-match .rival-portrait{background:radial-gradient(ellipse at center,#e29c7a40,#532c3d 50%,#1c1b2a);border-color:#da9c87}
+.warfront-match .arena-portrait .core-sigil{width:42%;height:42%;margin:0;display:block}
+.warfront-match .player-portrait{border-color:#c4d9bc;background:radial-gradient(ellipse at center,#26695b,#192830)}
+.warfront-match .player-portrait .avatar{width:100%;height:100%;min-width:0;max-width:none;aspect-ratio:1;display:grid;place-items:center;overflow:hidden;margin:0;border:0;border-radius:50%;font-size:clamp(.75rem,1.5vw,1.25rem)}
+.warfront-match .player-portrait .avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.warfront-match .arena-combatant-copy{min-width:0;display:grid;gap:6px}
+.warfront-match .arena-combatant-info .warfront-identity{display:block;min-width:0;text-align:left}
+.warfront-match .arena-combatant-info .warfront-identity>div{display:grid;gap:3px;min-width:0}
+.warfront-match .arena-combatant-info .warfront-identity h2{font-size:clamp(.68rem,1vw,1.06rem);line-height:1.12;margin:0;white-space:normal;overflow-wrap:anywhere;text-align:left;color:#f4deb5}
+.warfront-match .arena-combatant-info .warfront-identity small{display:block;font-size:clamp(.49rem,.64vw,.68rem);line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#c5c8c2}
+.warfront-match .arena-combatant-info .warfront-hp{display:grid;gap:4px;width:100%;min-width:0;max-width:none}
+.warfront-match .arena-combatant-info .warfront-hp>div:first-child{display:flex;flex-direction:column;gap:1px;align-items:flex-start;font-size:.54rem;letter-spacing:.07em;text-align:left;color:#c9c4b6}
+.warfront-match .arena-combatant-info .warfront-hp strong{font-size:clamp(.68rem,.98vw,1.14rem);white-space:nowrap;line-height:1.1;letter-spacing:0;font-variant-numeric:tabular-nums}
+.warfront-match .arena-combatant-info .hp-track{height:7px;background:#040b126b;border-color:#c6aa795d;min-width:0}
+.warfront-match .arena-field-energy{display:flex;justify-content:center;align-items:center;gap:5px;min-height:18px;color:#c3c4c3;font-size:clamp(.56rem,.70vw,.78rem);padding:1px 3px}
+.warfront-match .arena-field-energy b{font-size:1.05em;color:#edcf97;font-variant-numeric:tabular-nums}
+.warfront-match .arena-discard{min-width:0;display:grid;align-items:center;justify-items:center;padding:4px 0;align-content:center}
+.warfront-match .rival-discard{grid-area:rival-discard}
+.warfront-match .player-discard{grid-area:player-discard}
+.warfront-match .arena-pile{--pile-width:clamp(45px,7.5dvh,78px);display:grid;justify-items:center;gap:7px;min-height:0;min-width:0;position:relative;align-content:center;padding:6px 4px}
+.warfront-match .pile-stack{position:relative;width:var(--pile-width);aspect-ratio:5/8;margin:0 5px 0 0;isolation:isolate;filter:drop-shadow(0 5px 6px #0009)}
+.warfront-match .pile-stack .pile-layer,.warfront-match .pile-stack .pile-top{position:absolute;inset:0;width:100%;height:100%;border:1px solid #d4b582;border-radius:5px;margin:0;display:block;box-shadow:inset 0 0 0 2px #20222b}
+.warfront-match .pile-stack .layer-two{transform:translate(5px,-5px);z-index:-2;background:#6a5054}
+.warfront-match .pile-stack .layer-one{transform:translate(3px,-2.5px);z-index:-1;background:#343945}
+.warfront-match .pile-stack .pile-top{
+  background:
+    repeating-radial-gradient(ellipse at center,transparent 0 8%,#d1ae7766 9% 10%,transparent 11% 17%),
+    radial-gradient(ellipse at 50% 50%,#c6a46b80,#483044 28%,#22222d 48%,#0c1720 74%);
+  outline:1px solid #c5ab7c64;outline-offset:-5px;
+}
+.warfront-match .pile-top i{position:absolute;left:50%;top:41%;width:32%;aspect-ratio:1;transform:translate(-50%,-50%) rotate(45deg);background:radial-gradient(ellipse,#fce0a6,#ad8255 35%,#40334a 65%);border:1px solid #e5c18e;box-shadow:0 0 9px #d8ad75}
+.warfront-match .pile-top b{position:absolute;bottom:7%;left:50%;transform:translateX(-50%);background:#08131de8;padding:2px 6px;border:1px solid #c8b07b88;border-radius:4px;min-width:25px;color:#ffdfa7;font-size:clamp(.72rem,1vw,1rem);text-align:center;font-variant-numeric:tabular-nums;line-height:1.1}
+.warfront-match .pile-caption{font-size:clamp(.51rem,.7vw,.75rem);letter-spacing:.08em;text-transform:uppercase;color:#d5c19a;font-weight:700;white-space:nowrap}
+.warfront-match .pile-count-accessible{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+.warfront-match .arena-pile[data-pile-kind="DISCARD"]{--pile-width:clamp(38px,6dvh,62px);opacity:.84}
+.warfront-match .arena-pile[data-pile-kind="DISCARD"] .pile-top{background:linear-gradient(135deg,#646b725b,#1a1f2b);outline-color:#9cabc352;border-color:#9298a9}
+.warfront-match .arena-pile[data-pile-kind="DISCARD"] .pile-top i{background:#7b899d50;border-color:#91a4b7;box-shadow:none}
+.warfront-match .arena-pile[data-pile-kind="DISCARD"] .pile-caption{color:#b6c4cf}
+.warfront-match .arena-pile.pile-empty .pile-layer,.warfront-match .arena-pile[data-count="1"] .pile-layer,.warfront-match .arena-pile[data-count="2"] .layer-two{visibility:hidden}
+.warfront-match .arena-pile.pile-empty .pile-top{background:#0e171e60;border:1px dashed #b0a38a7a;outline:none;box-shadow:none}
+.warfront-match .arena-pile.pile-empty .pile-top i{opacity:.35;box-shadow:none}
+.warfront-match .arena-pile.pile-empty .pile-top b{color:#9ba5a6}
+.warfront-match .arena-pile.pile-drawing .pile-top{filter:brightness(1.6);box-shadow:0 0 15px #e5c48d80}
+.arena-draw-ghost{position:fixed!important;z-index:3000!important;pointer-events:none!important;display:block!important;border:1px solid #eac58a!important;border-radius:5px!important;background:radial-gradient(ellipse,#c6a46b88,#483044 28%,#22222d 48%,#0c1720 74%)!important;box-shadow:0 0 24px #eac58a7c!important}
+
+/* Revealed magic and trap cards use the same authentic card renderer. */
+.warfront-match .support-on-field:not(.hidden-trap){display:grid;align-items:center;justify-content:center;grid-template-columns:auto minmax(0,1fr);gap:8px;padding:4px 7px}
+.warfront-match .support-card-wrap{width:clamp(35px,calc((100cqh - 6px)*.625),91px);min-width:0;aspect-ratio:5/8;position:relative}
+.warfront-match .support-card-wrap .trading-card{width:100%;height:100%;max-width:none;max-height:none}
+.warfront-match .support-copy{font-size:clamp(.53rem,.8vw,.84rem);min-width:0}
+.warfront-match .support-copy b{overflow-wrap:anywhere}
+.warfront-match .support-on-field.hidden-trap{height:100%;max-height:100%;width:auto;justify-content:center;align-items:center}
+.warfront-match .support-on-field.hidden-trap .card-back{height:72%;width:auto;aspect-ratio:5/8}
+
+/* Desktop: the arena, not an oversized hand panel, owns the viewport. */
+@media(min-width:851px){
+  .warfront:has(.warfront-match.is-live){
+    --hand-dock:clamp(140px,20.5dvh,185px);
+    --hand-card-width:clamp(90px,13.6dvh,127px);
+    height:100dvh;padding:7px 8px 0;gap:0;overflow:clip;
+    background:radial-gradient(ellipse at 45% 38%,#1d2930,#101821 62%,#090e16);
+  }
+  .warfront-match.is-live .warfront-layout{grid-template-columns:minmax(0,1fr) clamp(206px,17.5vw,324px);gap:8px}
+  .warfront-match.is-live .warfront-play{grid-template-areas:"board" "hand";grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) var(--hand-dock);gap:1px;min-height:0;position:relative}
+  .warfront-match.is-live .warfront-board{
+    grid-area:board;--rail:clamp(99px,10vw,174px);grid-template-columns:var(--rail) minmax(0,1fr) var(--rail);
+    grid-template-rows:30px minmax(45px,.82fr) minmax(0,1.18fr) 23px minmax(0,1.18fr) minmax(45px,.82fr);
+    gap:clamp(5px,1dvh,10px);padding:6px clamp(6px,1vw,16px) 10px;overflow:hidden;min-height:0;
+  }
+  .warfront-match.is-live .warfront-board .warfront-row,.warfront-match.is-live .warfront-board .support-row{grid-template-columns:repeat(var(--zones,3),minmax(0,1fr));height:100%;gap:clamp(6px,1vw,15px)}
+  .warfront-match.is-live .warfront-board .warfront-combatant:is(.rival,.player){border:0;background:none;box-shadow:none}
+  .warfront-match.is-live .warfront-board .support-row{min-height:0}
+  .warfront-match.is-live .warfront-board .warfront-unit{
+    --field-card-width:clamp(35px,min(calc((100cqh - 13px)*.625),calc(100cqw - 62px)),124px);
+    grid-template-columns:auto minmax(0,1fr);max-width:310px;gap:2px 8px;padding:2px 4px;
+  }
+  .warfront-match.is-live .warfront-board .warfront-unit.is-guard{
+    --field-card-width:clamp(31px,min(calc(100cqh - 13px),calc((100cqw - 61px)*.625)),124px);
+  }
+  .warfront-match.is-live .warfront-board .unit-values>div{padding:4px 5px}
+  .warfront-match.is-live .warfront-board .unit-name{font-size:clamp(.61rem,.9vw,.91rem)}
+  .warfront-match.is-live .warfront-board .unit-stance{font-size:clamp(.52rem,.7vw,.7rem)}
+  .warfront-match.is-live .warfront-board .warfront-combatant{gap:5px}
+  .warfront-match.is-live .warfront-board .warfront-combatant .core-sigil{width:42%;height:42%;margin:0;display:block}
+  .warfront-match.is-live .warfront-board .arena-portrait .avatar{width:100%;height:100%}
+  .warfront-match.is-live .warfront-board .warfront-combatant .arena-pile{flex:0 1 auto}
+  .warfront-match.is-live .warfront-board .warfront-combatant .warfront-identity{justify-content:flex-start;text-align:left;min-width:0}
+  .warfront-match.is-live .warfront-board .warfront-combatant .warfront-hp{max-width:none;min-width:0}
+  .warfront-match.is-live .warfront-board .support-on-field:not(.hidden-trap){grid-template-columns:auto minmax(0,1fr);padding:4px 7px}
+  .warfront-match.is-live .warfront-board .support-on-field.hidden-trap{width:auto;height:94%;min-width:0;aspect-ratio:5/8}
+  .warfront-match.is-live .warfront-hand{
+    grid-area:hand;height:var(--hand-dock);position:relative;z-index:4;display:grid;
+    grid-template-columns:clamp(99px,10vw,174px) minmax(0,1fr) clamp(99px,10vw,174px);
+    align-items:start;padding:0 7px 0;border:0;border-top:1px solid #a9916459;border-radius:0;
+    background:linear-gradient(180deg,#111d26,#0c1420);box-shadow:0 -3px 18px #02080b4d;overflow:visible;
+  }
+  .warfront-match.is-live .warfront-hand .hand-header{grid-column:1;display:flex;justify-content:center;height:100%;gap:5px;padding:6px 0 8px 4px;margin:0}
+  .warfront-match.is-live .warfront-hand .hand-header h2{font-size:clamp(.76rem,1vw,1rem);white-space:nowrap}
+  .warfront-match.is-live .warfront-hand .hand-header small{font-size:.72em}
+  .warfront-match.is-live .warfront-hand .hand-header p{font-size:clamp(.55rem,.67vw,.73rem);margin:5px 0;line-height:1.25;color:#b9c3c7}
+  .warfront-match.is-live .warfront-hand .warfront-energy-pips{gap:3px}
+  .warfront-match.is-live .warfront-hand .warfront-energy-pips i{width:clamp(6px,.68vw,11px);height:11px}
+  .arena-enhanced .warfront-match.is-live .warfront-hand .hand-shelf{grid-column:2;display:flex;height:100%;min-height:0;min-width:0;align-items:flex-start;justify-content:center;gap:0;padding:0;overflow:visible;position:relative}
+  .arena-enhanced .warfront-hand .hand-shelf>[data-deploy-form],.arena-enhanced .warfront-hand .warfront-hand-cards,.arena-enhanced .warfront-hand .tactic-hand{display:contents}
+  .arena-enhanced .warfront-match.is-live .warfront-hand :is(.warfront-hand-card,.tactic-hand-item){
+    width:var(--hand-card-width);flex:0 0 var(--hand-card-width);max-width:var(--hand-card-width);min-width:0;padding:1px;
+    margin:0 calc(var(--hand-card-width)*-.085);position:relative;order:var(--fan-index,0);z-index:var(--fan-z,1);border:1px solid transparent;border-radius:6px;
+    transform:translateY(calc(var(--fan-drop,0px) - 28px)) rotate(var(--fan-angle,0deg));transform-origin:50% 82%;
+    transition:transform .16s ease-out,filter .16s ease-out,box-shadow .16s ease-out;box-shadow:0 5px 15px #0005;
+  }
+  .arena-enhanced .warfront-match.is-live .warfront-hand :is(.warfront-hand-card,.tactic-hand-item):is(:hover,:focus-within,.hand-selected){
+    z-index:30;transform:translateY(calc(-1 * clamp(30px,5.2dvh,46px))) rotate(0deg) scale(1.09);
+    filter:brightness(1.12);border-color:#eccb918f;box-shadow:0 6px 16px #000a,0 0 12px #e5c48d45;opacity:1;
+  }
+  .arena-enhanced .warfront-match.is-live .warfront-hand :is(.warfront-hand-card,.tactic-hand-item).hand-selected{border-color:#f2ce8c;box-shadow:0 0 0 2px #e9c48570,0 0 22px #d8b66d60}
+  .arena-enhanced .warfront-match.is-live .warfront-hand :is(.warfront-hand-card,.tactic-hand-item).dragging-card{transition:none}
+  .arena-enhanced .warfront-match.is-live .warfront-hand :is(.warfront-hand-card,.tactic-hand-item).unaffordable,.arena-enhanced .warfront-match.is-live .warfront-hand .tactic-hand-item[data-playable=false]{filter:saturate(.72)}
+  .arena-enhanced .warfront-match.is-live .warfront-hand .hand-values{display:none}
+  .arena-enhanced .warfront-match.is-live .warfront-hand .tactic-controls select,.arena-enhanced .warfront-match.is-live .warfront-hand .tactic-play{display:none}
+  .arena-enhanced .warfront-match.is-live .warfront-hand .hand-shelf>p{color:#a5b6c0;font-size:.81rem;margin-top:20px}
+  .warfront-match.is-live .warfront-hand .hand-shelf .card-inspect-button{left:5px;right:auto;top:23%}
+  .warfront-match.is-live .warfront-side{gap:7px;min-height:0;padding:0 0 5px;overflow:auto;scrollbar-width:thin}
+  .warfront-match.is-live .arena-quick-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin:0;flex:none;align-items:stretch}
+  .warfront-match.is-live .arena-quick-nav .button{min-width:0;min-height:31px;padding:5px 2px;font-size:clamp(.53rem,.66vw,.74rem);line-height:1.12;white-space:normal;text-align:center;display:grid;place-items:center;border-color:#8b82664a;background:#182630;border-radius:6px}
+  .warfront-match.is-live .warfront-panel{padding:9px;border-radius:8px;background:linear-gradient(145deg,#1c2934,#101a23)}
+  .warfront-match.is-live .turn-panel{border-top-color:#cfb27b}
+  .warfront-match.is-live .log-panel{flex:1;min-height:75px;display:flex;flex-direction:column}
+  .warfront-match.is-live .log-panel ol{max-height:none;min-height:0;flex:1;align-content:start;margin:7px 0 0;gap:4px}
+  .warfront-match.is-live .settings-panel,.warfront-match.is-live .rules-panel{padding:8px 9px}
+}
+@media(min-width:851px) and (max-width:1150px){
+  .warfront-match.is-live .warfront-board{--rail:clamp(94px,10.5vw,115px);padding-inline:6px;gap:5px}
+  .warfront-match.is-live .arena-combatant-info{grid-template-columns:22px minmax(0,1fr);gap:4px;padding:5px 3px}
+  .warfront-match.is-live .arena-combatant-info .warfront-hp strong{font-size:.63rem}
+  .warfront-match.is-live .arena-combatant-info .warfront-identity h2{font-size:.68rem}
+  .warfront-match.is-live .arena-combatant-info .warfront-identity small{font-size:.5rem}
+  .warfront-match.is-live .warfront-board .warfront-unit{gap:2px 3px;padding-inline:2px}
+  .warfront-match.is-live .warfront-board .unit-values>div{padding:2px}
+  .warfront-match.is-live .warfront-board .unit-values b{font-size:.65rem}
+  .warfront-match.is-live .warfront-board .unit-values small{font-size:.5rem}
+  .warfront-match.is-live .warfront-board .unit-name{font-size:.62rem}
+  .warfront-match.is-live .warfront-hand{grid-template-columns:100px minmax(0,1fr) 70px}
+  .arena-enhanced .warfront-match.is-live .warfront-hand :is(.warfront-hand-card,.tactic-hand-item){margin-inline:calc(var(--hand-card-width)*-.12)}
+}
+@media(min-width:851px) and (max-height:720px){
+  .warfront:has(.warfront-match.is-live){--hand-dock:clamp(126px,19.6dvh,142px);--hand-card-width:clamp(82px,13.6dvh,99px);padding-top:5px}
+  .warfront-match.is-live .warfront-board{grid-template-rows:26px minmax(36px,.78fr) minmax(0,1.22fr) 20px minmax(0,1.22fr) minmax(36px,.78fr);gap:5px}
+  .warfront-match.is-live .arena-combatant-info{padding:4px 3px;gap:4px}
+  .warfront-match.is-live .arena-combatant-copy{gap:4px}
+  .warfront-match.is-live .arena-pile{gap:5px;padding:3px 1px}
+  .warfront-match.is-live .warfront-board .warfront-combatant{gap:4px}
+  .warfront-match.is-live .arena-field-energy{min-height:13px}
+  .warfront-match.is-live .arena-quick-nav .button{min-height:28px}
+}
+@media(min-width:851px){
+  .warfront-match.is-finished .warfront-board{min-height:610px}
+}
+/* On narrower screens preserve all three zones without tiny side rails. */
+@media(max-width:850px){
+  body:has(.warfront-match.is-live) .sidebar,body:has(.warfront-match.is-live) .topbar{display:none}
+  .warfront:has(.warfront-match.is-live){padding:5px;max-width:none;width:100%;overflow-x:clip}
+  .warfront-match.is-live .warfront-play{gap:4px}
+  .warfront-match .warfront-board{
+    --rail:clamp(51px,11vw,84px);
+    grid-template-columns:var(--rail) minmax(0,1fr) var(--rail);
+    grid-template-rows:31px auto 95px minmax(150px,auto) 27px minmax(150px,auto) 95px auto;
+    grid-template-areas:"ribbon ribbon ribbon" "rival rival rival" "rd rs rg" "rd rm rg" "mid mid mid" "pg pm pd" "pg ps pd" "player player player";
+    gap:5px;padding:6px 4px;background-position:center;
+  }
+  .warfront-match .warfront-board .warfront-combatant{display:contents}
+  .warfront-match .warfront-board .warfront-combatant .arena-combatant-info{grid-template-columns:35px minmax(0,1fr);padding:5px 78px 5px 5px}
+  .warfront-match .warfront-board .rival .arena-combatant-info,.warfront-match .warfront-board .rival .arena-field-energy{grid-area:rival}
+  .warfront-match .warfront-board .player .arena-combatant-info,.warfront-match .warfront-board .player .arena-field-energy{grid-area:player}
+  .warfront-match .warfront-board .warfront-combatant .arena-field-energy{justify-self:end;align-self:center;z-index:2;padding:0 8px}
+  .warfront-match .warfront-board .warfront-combatant .arena-pile{display:grid;align-self:center}
+  .warfront-match .warfront-board .rival .arena-pile{grid-area:rd}
+  .warfront-match .warfront-board .player .arena-pile{grid-area:pd}
+  .warfront-match .warfront-board .warfront-row,.warfront-match .warfront-board .support-row{grid-template-columns:repeat(var(--zones,3),minmax(0,1fr));gap:4px;min-height:0}
+  .warfront-match .warfront-board .arena-discard.rival-discard{grid-area:rg}
+  .warfront-match .warfront-board .arena-discard.player-discard{grid-area:pg}
+  .warfront-match .warfront-board .warfront-zone{min-height:150px}
+  .warfront-match .warfront-board .warfront-unit{--field-card-width:clamp(33px,7.8vw,76px)}
+  .warfront-match .warfront-board .warfront-unit.is-guard{--field-card-width:clamp(28px,5.6vw,66px)}
+  .warfront-match .warfront-board .unit-values{display:grid;grid-template-columns:1fr 1fr;gap:3px}
+  .warfront-match .warfront-board .unit-values>div{padding:2px 0;gap:2px}
+  .warfront-match .warfront-board .unit-name{text-align:center}
+  .warfront-match .support-on-field:not(.hidden-trap){display:flex;flex-direction:column;gap:3px;padding:2px}
+  .warfront-match .support-card-wrap{width:clamp(27px,7vw,55px)}
+  .warfront-match .support-copy{font-size:.53rem;text-align:center}
+  .warfront-match .support-copy small{display:none}
+  .warfront-match .arena-pile{--pile-width:clamp(30px,7vw,65px)}
+  .warfront-match .arena-pile[data-pile-kind="DISCARD"]{--pile-width:clamp(25px,6.5vw,53px)}
+  .warfront-match .pile-caption{font-size:.47rem}
+  .warfront-match .board-ribbon{font-size:.62rem;padding:0 5px}
+  .warfront-match .warfront-board .arena-combatant-info .warfront-hp>div:first-child{flex-direction:row;align-items:center;gap:5px}
+  .warfront-match .arena-quick-nav{grid-column:1/-1;display:flex;justify-content:flex-end;gap:5px;margin:0}
+  .warfront-match .arena-quick-nav .button{font-size:.73rem;padding:6px 8px}
+  .arena-enhanced .warfront-hand .hand-shelf>[data-deploy-form],.arena-enhanced .warfront-hand .warfront-hand-cards,.arena-enhanced .warfront-hand .tactic-hand{display:contents}
+  .warfront-match.is-live .warfront-hand{padding:7px 5px;overflow:visible}
+  .warfront-match.is-live .hand-header{margin:0;gap:4px}
+  .warfront-match.is-live .hand-header h2{font-size:.83rem;margin:0}
+  .warfront-match.is-live .hand-header p{font-size:.65rem;margin:2px 0}
+  .arena-enhanced .warfront-match.is-live .hand-shelf{display:flex;justify-content:center;align-items:flex-start;gap:0;min-height:clamp(100px,24vw,160px);padding:10px 5px 3px;overflow:visible}
+  .arena-enhanced .warfront-match.is-live .warfront-hand :is(.warfront-hand-card,.tactic-hand-item){--mobile-card-width:clamp(52px,14vw,92px);width:var(--mobile-card-width);flex:0 0 var(--mobile-card-width);min-width:0;max-width:var(--mobile-card-width);margin:0 calc(var(--mobile-card-width)*-.11);order:var(--fan-index,0);z-index:var(--fan-z,1);position:relative;transform:translateY(var(--fan-drop,0px)) rotate(var(--fan-angle,0deg));transform-origin:50% 82%;transition:transform .16s ease-out}
+  .arena-enhanced .warfront-match.is-live .warfront-hand :is(.warfront-hand-card,.tactic-hand-item):is(:hover,:focus-within,.hand-selected){z-index:30;transform:translateY(-8px) rotate(0) scale(1.06);filter:brightness(1.12);opacity:1}
+  .arena-enhanced .warfront-match.is-live .warfront-hand .hand-values{display:none}
+  .arena-enhanced .warfront-match.is-live .warfront-hand .warfront-hand-card:is(:hover,:focus-within,.hand-selected) .hand-values{display:flex;position:absolute;bottom:1px;left:1px;right:1px;background:#08131deb;color:#fff;z-index:7;justify-content:center;gap:1px;font-size:.40rem;padding:2px 0;white-space:nowrap}
+  .arena-enhanced .warfront-match.is-live .warfront-hand .hand-values b{font-size:.48rem}
+  .arena-enhanced .warfront-match.is-live .warfront-hand .tactic-controls select,.arena-enhanced .warfront-match.is-live .warfront-hand .tactic-play{display:none}
+  .warfront-match.is-live .warfront-side{gap:6px}
+  .warfront-match.is-live .warfront-panel{padding:8px}
+  .warfront-match.is-live .warfront-panel h2{font-size:.92rem}
+  .warfront-match.is-live .turn-actions{grid-template-columns:1fr 1fr;gap:4px}
+  .warfront-match.is-live .turn-actions .button{padding:7px;font-size:.76rem;min-height:32px}
+  .warfront-match.is-live .turn-actions .duel-concede{grid-column:1/-1;padding:3px}
+}
+@media(max-width:520px){
+  .warfront-match .warfront-board{--rail:44px;grid-template-rows:28px auto 70px minmax(136px,auto) 20px minmax(136px,auto) 70px auto;gap:4px}
+  .warfront-match .warfront-board .warfront-zone{min-height:136px;padding:3px 1px}
+  .warfront-match .warfront-board .warfront-unit{--field-card-width:clamp(29px,8vw,50px)}
+  .warfront-match .warfront-board .warfront-unit.is-guard{--field-card-width:clamp(25px,5.5vw,41px)}
+  .warfront-match .warfront-board .unit-stance{font-size:.47rem}
+  .warfront-match .warfront-board .unit-name{font-size:.52rem}
+  .warfront-match .warfront-board .unit-values small{font-size:.48rem}
+  .warfront-match .warfront-board .unit-values b{font-size:.63rem}
+  .warfront-match .warfront-board .support-vacant small,.warfront-match .warfront-board .warfront-empty small{font-size:.48rem;white-space:normal}
+  .warfront-match .warfront-board .support-vacant span,.warfront-match .warfront-board .warfront-empty span{font-size:.85rem}
+  .warfront-match .pile-caption{font-size:.43rem;letter-spacing:0}
+}
+.warfront.rival-replay .warfront-board{border-color:#d89687}
+.warfront.rival-replay .board-ribbon>span:last-child{color:#ffc4b7}
+
+/* Hand cards get their own compact print layout; full effects live in the command panel. */
+.warfront-match.is-live .warfront-hand .trading-card[data-variant="mini"]{overflow:hidden;border-radius:6px;width:100%;max-width:100%;height:auto;aspect-ratio:5/8}
+.warfront-match.is-live .warfront-hand .trading-card .card-face{grid-template-rows:30cqw 79cqw minmax(0,1fr);gap:1.7cqw;padding:3.3cqw;overflow:hidden}
+.warfront-match.is-live .warfront-hand .trading-card .card-header{grid-template-rows:17cqw minmax(0,1fr);gap:1cqw;min-height:0}
+.warfront-match.is-live .warfront-hand .trading-card .card-name{font-size:clamp(7px,9cqw,13px);line-height:1;overflow:hidden;margin:0;padding-inline:2cqw;letter-spacing:-.025em}
+.warfront-match.is-live .warfront-hand .trading-card .card-name-long{font-size:clamp(6px,7.2cqw,11px)}
+.warfront-match.is-live .warfront-hand .trading-card .card-name span{line-height:1.02;max-height:100%;padding:0;overflow:hidden;overflow-wrap:anywhere}
+.warfront-match.is-live .warfront-hand .trading-card .card-element,.warfront-match.is-live .warfront-hand .trading-card .card-support-type{font-size:clamp(6px,6.4cqw,9px);line-height:1;letter-spacing:0;max-width:100%;overflow:hidden}
+.warfront-match.is-live .warfront-hand .trading-card .card-rank{gap:1.35cqw}
+.warfront-match.is-live .warfront-hand .trading-card .card-info{grid-template-rows:minmax(0,1fr) auto;align-items:stretch;gap:1cqw;padding:1.45cqw 2cqw;overflow:hidden}
+.warfront-match.is-live .warfront-hand .trading-card .card-classification{display:grid;grid-template-columns:minmax(0,1fr);align-content:center;gap:.5cqw;line-height:1;min-height:0;overflow:hidden}
+.warfront-match.is-live .warfront-hand .trading-card .card-classification strong{font-size:clamp(6px,9cqw,12px);line-height:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.warfront-match.is-live .warfront-hand .trading-card .card-classification .card-rarity{font-size:clamp(5.5px,7.6cqw,10px);line-height:1;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.warfront-match.is-live .warfront-hand .trading-card .card-set{display:none}
+.warfront-match.is-live .warfront-hand .trading-card .card-stats{display:flex;justify-content:space-between;gap:1cqw;min-width:0;padding-top:1cqw;overflow:hidden}
+.warfront-match.is-live .warfront-hand .trading-card .card-stats div{gap:.65cqw;min-width:0;white-space:nowrap;align-items:baseline}
+.warfront-match.is-live .warfront-hand .trading-card .card-stats dt{font-size:clamp(5px,6.2cqw,8px);line-height:1}
+.warfront-match.is-live .warfront-hand .trading-card .card-stats dd{font-size:clamp(6.5px,9.6cqw,13px);line-height:1;margin:0}
+.warfront-match.is-live .warfront-hand .trading-card .card-support-cost{font-size:clamp(6px,7cqw,10px);line-height:1.1;white-space:nowrap}
+.arena-enhanced .warfront-match.is-live .warfront-hand .hand-values{display:none!important}
+.arena-enhanced .warfront-match.is-live .warfront-hand .card-inspect-button{width:17px;height:17px;min-height:0;padding:0;left:5px;right:auto;top:23%;border-radius:4px}
+.arena-enhanced .warfront-match.is-live .warfront-hand .tactic-hand-item [data-select-tactic]{width:100%;min-width:0;display:block}
+
+.warfront-match.is-live .warfront-hand .trading-card .card-markers:has(.card-energy-cost){display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:1.5cqw;padding:0;min-height:0}
+.warfront-match.is-live .warfront-hand .card-energy-cost{
+  display:inline-grid;place-items:center;align-self:center;width:13cqw;height:11cqw;min-width:9px;min-height:7px;
+  border:1px solid #8c612f;border-radius:2px;background:linear-gradient(145deg,#fff0ad,#d79d4c);
+  color:#30210f;font:900 clamp(7px,9.4cqw,12px)/1 var(--font-body,system-ui,sans-serif);
+  box-shadow:inset 0 1px #fffbd980;box-sizing:border-box;cursor:help;
+}
+.warfront-match.is-live .warfront-hand .unaffordable .card-energy-cost{background:linear-gradient(145deg,#f4b9a6,#c47a69);border-color:#923e35;color:#4b1b16}
+.warfront-match.is-live .warfront-hand .trading-card .card-markers:has(.card-energy-cost) .card-rank{gap:.8cqw;padding:0}
+.warfront-match.is-live .warfront-hand .trading-card .card-markers:has(.card-energy-cost) .card-rank i{width:3.1cqw;height:3.1cqw}
+.warfront-match.is-live .warfront-hand .trading-card .card-markers:has(.card-energy-cost) .card-element{min-width:0;padding-inline:1cqw;gap:1cqw}
+.warfront-match.is-live .warfront-hand .trading-card .card-markers:has(.card-energy-cost) .card-element span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.warfront-match.is-live .warfront-hand .trading-card:has(.card-energy-cost) .card-support-cost{display:none}
+.arena-enhanced .warfront-match.is-live .warfront-hand :is(.hand-choice,.tactic-controls){display:none}
+
+/* Command rail: phase priority, contextual card/attack details and a compact timeline. */
+.warfront-match.is-live .warfront-side{min-width:0;gap:8px;padding:6px;border:1px solid #aa947541;border-radius:11px;background:linear-gradient(155deg,#202d36,#0c1720 50%,#111d27);box-shadow:inset 0 1px #d9c19815,0 4px 18px #0007}
+.warfront-match.is-live .arena-quick-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:0;flex:none;align-items:stretch;border:1px solid #8197a036;background:#0b1922;border-radius:8px;padding:3px}
+.warfront-match.is-live .arena-quick-nav .button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;min-height:38px;padding:4px 2px;background:transparent;border:0;border-radius:4px;color:#c9d4d8;font-weight:650;line-height:1.15;font-size:clamp(.57rem,.68vw,.74rem);text-align:center;white-space:normal;box-shadow:none}
+.warfront-match.is-live .arena-quick-nav .button + .button{border-left:1px solid #8caaa32b;border-radius:0 4px 4px 0}
+.warfront-match.is-live .arena-quick-nav .button::before{font-size:.96rem;line-height:1;color:#d0b78e}
+.warfront-match.is-live .nav-history::before{content:'\25F7'}
+.warfront-match.is-live .nav-decks::before{content:'\25A4'}
+.warfront-match.is-live .nav-clash::before{content:'\2694'}
+.warfront-match.is-live .arena-quick-nav .button:hover{color:#ffe2ad;background:#273944}
+.warfront-match.is-live .warfront-panel{min-width:0;border:1px solid #8197a033;border-radius:8px;padding:10px;background:linear-gradient(155deg,#1d2c36,#111d26);box-shadow:inset 0 1px #ffffff06}
+.warfront-match.is-live .warfront-panel h2{color:#edd7b2;font-size:clamp(.86rem,1.05vw,1.08rem);line-height:1.1;letter-spacing:.015em}
+.warfront-match.is-live .turn-panel{border:1px solid #b89c685e;border-left:3px solid #d6b77f;background:radial-gradient(ellipse at 10% 0,#7c663024,transparent 60%),linear-gradient(155deg,#26343b,#121e27)}
+.warfront-match.is-live .turn-round{display:flex;justify-content:space-between;align-items:center;gap:5px;margin-bottom:7px}
+.warfront-match.is-live .turn-round h2{font-size:clamp(1.12rem,1.5vw,1.5rem);margin:0}
+.warfront-match.is-live .turn-round>span{display:inline-flex;align-items:center;gap:5px;padding:4px 7px;border-radius:4px;border:1px solid #75c6aa40;background:#25534443;color:#a2f1d3;font-size:clamp(.54rem,.68vw,.73rem);font-weight:750;white-space:nowrap}
+.warfront-match.is-live .turn-round>span::before{content:'';flex:none;width:6px;aspect-ratio:1;border-radius:50%;background:#81e5be;box-shadow:0 0 8px #81e5be80}
+.rival-replay .warfront-match.is-live .turn-round>span{background:#743a3a49;color:#ffc3b3;border-color:#dc94784e}
+.rival-replay .warfront-match.is-live .turn-round>span::before{background:#ff9e87;box-shadow:0 0 8px #ff9e8780}
+.warfront-match.is-live .phase-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:10px 0 12px;padding:0;border:0}
+.warfront-match.is-live .phase-steps li{position:relative;display:grid;place-items:center;gap:5px;padding:3px 0;min-width:0;font-size:clamp(.56rem,.68vw,.73rem);line-height:1.2;letter-spacing:0;white-space:nowrap;border:0;border-radius:0;background:transparent;color:#a4b2b8}
+.warfront-match.is-live .phase-steps li::before{content:'';width:9px;height:9px;box-sizing:border-box;background:#344953;border:1px solid #79949d;border-radius:2px;transform:rotate(45deg);z-index:1}
+.warfront-match.is-live .phase-steps li:not(:last-child)::after{content:'';position:absolute;top:7px;left:calc(50% + 8px);width:calc(100% - 16px);height:1px;background:#627c885c}
+.warfront-match.is-live .phase-steps li.complete{color:#8ed2be}
+.warfront-match.is-live .phase-steps li.complete::before{background:#448c7d;border-color:#a0d9c5}
+.warfront-match.is-live .phase-steps li.complete::after{background:#81bea5}
+.warfront-match.is-live .phase-steps li.current{color:#ffe1a0;font-weight:800;background:none}
+.warfront-match.is-live .phase-steps li.current::before{background:#f0cd80;border-color:#fff1b5;box-shadow:0 0 10px #dfbb6b9f}
+.warfront-match.is-live .turn-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;align-items:center}
+.warfront-match.is-live .turn-actions .button,.warfront-match.is-live .attack-panel .button{border:1px solid #8ea4a44d;border-radius:6px;min-width:0;min-height:34px;font-size:clamp(.64rem,.83vw,.82rem);font-weight:750;display:flex;align-items:center;justify-content:center;gap:6px;padding:7px 8px;box-shadow:0 2px 6px #0005;line-height:1.15;white-space:normal;text-align:center}
+.warfront-match.is-live .turn-actions button[value=BATTLE]{grid-column:1/-1;justify-content:flex-start;background:linear-gradient(110deg,#285b55,#19363c);border-color:#78bea47a;color:#d0f8e5}
+.warfront-match.is-live .turn-actions button[value=BATTLE]::before{content:'\2694';font-size:1rem;color:#b1e6cd;line-height:1}
+.warfront-match.is-live .action-chevron{margin-left:auto;font-size:1.2rem;line-height:.75;color:#a6e5d0}
+.warfront-match.is-live .turn-actions button[value=END_TURN]{grid-column:1/-1;min-height:40px;background:linear-gradient(120deg,#a17a46 0,#e5c086 48%,#c79a55 100%);color:#121c22;border:1px solid #f2d090;border-bottom-color:#97703f;box-shadow:inset 0 1px #fff4c255,0 3px 10px #0008;font-size:clamp(.74rem,.95vw,.95rem);font-weight:850;letter-spacing:.02em}
+.warfront-match.is-live .turn-actions .undo-placement{grid-column:1;justify-content:flex-start;justify-self:start;min-height:26px;padding:3px 6px;background:#172832;color:#d4e2e9;border-color:#71879244;font-size:clamp(.61rem,.72vw,.74rem);white-space:nowrap;box-shadow:none}
+.warfront-match.is-live .turn-actions .undo-placement::before{content:'\21B6';font-size:.95rem;line-height:1;color:inherit}
+.warfront-match.is-live .turn-actions .button:not(:disabled):hover,.warfront-match.is-live .attack-panel .button:not(:disabled):hover{filter:brightness(1.18);border-color:#e1c58d;transform:translateY(-1px)}
+.warfront-match.is-live .turn-actions .button:disabled{opacity:.48;filter:saturate(.55);box-shadow:none;cursor:not-allowed}
+.warfront-match.is-live .duel-concede{grid-column:2;justify-self:end;min-height:26px;padding:4px 5px;text-decoration:none;color:#e0aaa3;font-size:clamp(.59rem,.7vw,.72rem)}
+.warfront-match.is-live .duel-concede:hover{text-decoration:underline;color:#ffc5b8}
+.warfront-match.is-live .opening-note{border-top:1px solid #768c8738;padding-top:7px;margin:2px 0 0;color:#b7c5cb;font-size:clamp(.62rem,.73vw,.75rem);line-height:1.3}
+.warfront-match.is-live .attack-panel [data-preview-empty]{padding-top:4px;color:#aebdc3;line-height:1.45}
+.warfront-match.is-live .arena-card-detail{margin-top:8px;display:grid;gap:7px;min-width:0}
+.warfront-match.is-live .arena-card-detail[hidden],.warfront-match.is-live .arena-detail-stats[hidden]{display:none!important}
+.warfront-match.is-live .arena-detail-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px;min-width:0}
+.warfront-match.is-live .arena-detail-header h3{color:#f3e7cf;font-size:clamp(.85rem,1.04vw,1.05rem);overflow-wrap:anywhere;line-height:1.2;margin:0}
+.warfront-match.is-live .arena-detail-rarity{color:#d7d9d0;background:#6e7a7430;border:1px solid #a8ada257;padding:3px 6px;border-radius:3px;font-size:.58rem;line-height:1;letter-spacing:.045em;text-transform:uppercase;font-weight:800}
+.warfront-match.is-live .arena-detail-rarity[data-rarity="rare"]{color:#dceaf7;background:#90b8dd25;border-color:#9cb7d25e}
+.warfront-match.is-live .arena-detail-rarity:is([data-rarity="super-rare"],[data-rarity="ultra-rare"]){color:#ffe0a2;background:#aa82313b;border-color:#dfb46b75}
+.warfront-match.is-live .arena-detail-rarity:is([data-rarity="secret-rare"],[data-rarity="ultimate-rare"],[data-rarity="astral-rare"]){color:#f1dcff;background:#9b6bd137;border-color:#c4a1e585}
+.warfront-match.is-live .arena-detail-meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px 6px;color:#b1c4c8;font-size:.69rem;line-height:1.25}
+.warfront-match.is-live .arena-detail-meta>span:last-child{color:#f3cd81;font-weight:800}
+.warfront-match.is-live .arena-detail-stats{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.warfront-match.is-live .arena-detail-stats>div{display:flex;justify-content:space-between;align-items:center;gap:4px;padding:6px;border:1px solid #c49b6058;background:#523a213b;border-radius:4px;color:#ffd2a1;font-size:.67rem}
+.warfront-match.is-live .arena-detail-stats>div:last-child{border-color:#74abc46b;background:#1c3f514d;color:#b2e7fc}
+.warfront-match.is-live .arena-detail-stats b{font-size:.88rem;font-variant-numeric:tabular-nums}
+.warfront-match.is-live .arena-detail-effect{font-size:clamp(.71rem,.85vw,.83rem);line-height:1.45;border-top:1px solid #8599993e;padding-top:7px;margin:0;color:#e3ded2;white-space:normal;overflow-wrap:anywhere}
+.warfront-match.is-live .log-panel{min-height:75px;overflow:hidden;display:flex;flex-direction:column}
+.warfront-match.is-live .log-panel h2{display:flex;align-items:center;gap:7px;margin-bottom:4px}
+.warfront-match.is-live .log-panel h2::before{content:'≡';color:#c4b28e;font-size:1.05rem}
+.warfront-match.is-live .log-panel ol{margin:4px 0 0;padding-left:0;gap:1px;scrollbar-width:thin;overscroll-behavior:contain}
+.warfront-match.is-live .log-panel li{position:relative;padding:6px 5px 6px 15px;margin:0;border:0;border-radius:3px;background:none;color:#bac8cc;line-height:1.36;font-size:clamp(.65rem,.76vw,.78rem);overflow-wrap:anywhere}
+.warfront-match.is-live .log-panel li::before{content:'';position:absolute;left:3px;top:11px;width:5px;height:5px;background:#70888a;border:1px solid #b6bcb475;border-radius:50%;z-index:1}
+.warfront-match.is-live .log-panel li:not(:last-child)::after{content:'';position:absolute;left:5px;top:15px;bottom:-10px;width:1px;background:#829b9e37}
+.warfront-match.is-live .log-panel li.latest{color:#fee8bc;background:linear-gradient(90deg,#97794430,transparent);font-weight:650}
+.warfront-match.is-live .log-panel li.latest::before{background:#e9bf71;border-color:#f7dfaa;box-shadow:0 0 7px #cda65a}
+.warfront-match.is-live :is(.settings-panel,.rules-panel){border-color:#82999730;background:#14232d;padding:8px 9px}
+.warfront-match.is-live :is(.settings-panel,.rules-panel) summary{color:#cdd8d6;font-weight:650;font-size:clamp(.69rem,.86vw,.84rem);cursor:pointer;line-height:1.3}
+.warfront-match.is-live :is(.settings-panel,.rules-panel)[open] summary{color:#f1d7a0}
+@media(min-width:851px) and (max-height:720px){
+  .warfront-match.is-live .warfront-side{gap:5px;padding:5px}
+  .warfront-match.is-live .arena-quick-nav .button{min-height:31px;gap:2px;padding:3px 2px}
+  .warfront-match.is-live .arena-quick-nav .button::before{font-size:.8rem}
+  .warfront-match.is-live .warfront-panel{padding:8px}
+  .warfront-match.is-live .turn-round{margin-bottom:5px}
+  .warfront-match.is-live .phase-steps{margin:5px 0 7px}
+  .warfront-match.is-live .phase-steps li{gap:3px;padding:3px 0 4px}
+  .warfront-match.is-live .turn-actions{gap:4px}
+  .warfront-match.is-live .turn-actions .button{min-height:29px;padding:5px 2px}
+  .warfront-match.is-live .turn-actions button[value=END_TURN]{min-height:35px}
+  .warfront-match.is-live .turn-actions .undo-placement,.warfront-match.is-live .duel-concede{min-height:23px;padding-block:3px}
+  .warfront-match.is-live .log-panel li{padding-block:4px}
+}
+@media(min-width:851px) and (max-width:1150px){
+  .warfront-match.is-live .turn-actions .undo-placement{gap:3px;font-size:.59rem;padding-inline:3px}
+  .warfront-match.is-live .turn-actions .undo-placement::before{font-size:.8rem}
+}
+@media(max-width:850px){
+  .arena-enhanced .warfront-match.is-live .warfront-hand :is(.warfront-hand-card,.tactic-hand-item){--mobile-card-width:clamp(58px,15vw,108px);margin-inline:calc(var(--mobile-card-width)*-.10)}
+  .warfront-match.is-live .warfront-side{gap:7px;margin-top:3px;padding:6px}
+  .warfront-match.is-live .arena-quick-nav .button{min-height:39px}
+}
+.arena-impact.impact-standard{width:clamp(70px,8vw,120px);height:clamp(70px,8vw,120px);box-shadow:0 0 18px var(--fx),inset 0 0 12px var(--fx)}
+.arena-impact.impact-refined{width:clamp(105px,11vw,170px);height:clamp(105px,11vw,170px)}
+.arena-impact.impact-powerful{width:clamp(150px,16vw,260px);height:clamp(150px,16vw,260px);box-shadow:0 0 45px var(--fx),inset 0 0 35px var(--fx),0 0 0 12px #eac78b2b}
+.arena-impact.impact-legendary{width:clamp(180px,19vw,310px);height:clamp(180px,19vw,310px);border:3px solid #ffe7ae;box-shadow:0 0 55px var(--fx),inset 0 0 45px var(--fx),0 0 0 9px #ffe7b458,0 0 0 25px #dbe7ff33}
+@media(prefers-reduced-motion:reduce){.arena-enhanced .warfront-match.is-live .warfront-hand :is(.warfront-hand-card,.tactic-hand-item){transition:none}}

@@ -1,0 +1,8 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Battle details')}"></head>
+<body><div class="shell"><aside th:replace="~{fragments :: sidebar}"></aside><main class="main"><header th:replace="~{fragments :: topbar('Battle details')}"></header>
+<div class="content warfront warfront-history"><header class="warfront-heading"><div><h1>Battle details</h1><p th:text="${battle.completedLabel + ' UTC'}"></p></div><a class="button secondary" th:href="@{/skirmish/arena/history}">Back to history</a></header>
+<section class="warfront-result" th:classappend="${#strings.toLowerCase(battle.outcome.name())}"><div class="result-orb" aria-hidden="true"></div><div><h2 th:text="${battle.outcome}"></h2><p th:text="${battle.reason}"></p><p th:text="|${battle.deckName} vs ${battle.rivalName} · ${battle.difficulty.label}|"></p></div><div class="result-summary"><div><small>Your HP</small><b th:text="${battle.playerHp}"></b></div><div><small>Rival HP</small><b th:text="${battle.rivalHp}"></b></div><div><small>Rounds</small><b th:text="${battle.rounds}"></b></div><div><small>Duration</small><b th:text="${battle.durationLabel}"></b></div><div><small>Deployments</small><b th:text="${battle.deployments}"></b></div><div><small>Attacks</small><b th:text="${battle.attacks}"></b></div><div><small>Coins earned</small><b th:text="${battle.reward}"></b></div></div><a class="button primary" th:href="@{/skirmish/arena}">Play again</a></section>
+</div></main></div></body></html>
+

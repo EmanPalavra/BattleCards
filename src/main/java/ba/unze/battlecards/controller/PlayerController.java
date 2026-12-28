@@ -54,14 +54,16 @@ public class PlayerController {
     public String catalog(@RequestParam(defaultValue = "") @Size(max = 80) String q,
                           @RequestParam(defaultValue = "") @Size(max = 20) String rarity,
                           @RequestParam(defaultValue = "") @Size(max = 30) String element,
+                          @RequestParam(defaultValue = "") @Size(max = 10) String type,
                           @RequestParam(defaultValue = "0") int p, Principal principal, Model model) {
-        var data = catalogue.catalogue(principal.getName(), q, rarity, element, p);
+        var data = catalogue.catalogue(principal.getName(), q, rarity, element, type, p);
         model.addAttribute("cards", data.page().getContent());
         model.addAttribute("cardPage", data.page());
         model.addAttribute("owned", data.owned());
         model.addAttribute("q", data.query());
         model.addAttribute("selectedRarity", data.rarity());
         model.addAttribute("selectedElement", data.element());
+        model.addAttribute("selectedType", data.type());
         model.addAttribute("elements", data.elements());
         model.addAttribute("page", "cards");
         return "catalog";

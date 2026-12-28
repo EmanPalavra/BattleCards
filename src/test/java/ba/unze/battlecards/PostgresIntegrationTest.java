@@ -138,7 +138,7 @@ class PostgresIntegrationTest {
     @Test void savedDeckCrudAndArenaWorkflow() throws Exception {
         String username = "deck_" + UUID.randomUUID().toString().substring(0, 8);
         var account = users.save(new ba.unze.battlecards.model.UserAccount(username, "hash", "USER"));
-        var available = cards.findActive().stream().filter(card -> card.getRank() <= 3).limit(6).toList();
+        var available = cards.findActive().stream().filter(card -> !card.isSupport() && card.getRank() <= 3).limit(6).toList();
         assertEquals(6, available.size());
         for (var card : available) collection.save(new ba.unze.battlecards.model.UserCard(account, card));
 
@@ -176,13 +176,34 @@ class PostgresIntegrationTest {
             .andExpect(content().string(containsString("Your hand"))).andReturn();
         var match = (ba.unze.battlecards.service.ArenaMatch.View) response.getModelAndView().getModel().get("match");
         assertEquals(4, match.hand().size());
+        assertTrue(match.tactics().isEmpty());
+        assertTrue(response.getResponse().getContentAsString().contains("Magic / Trap"));
+        assertTrue(response.getResponse().getContentAsString().contains("data-placement-dialog"));
+        assertTrue(response.getResponse().getContentAsString().contains("Attack position"));
+        assertTrue(response.getResponse().getContentAsString().contains("Defense position"));
+        assertTrue(response.getResponse().getContentAsString().contains("data-support-index"));
+        String arena = response.getResponse().getContentAsString();
+        assertTrue(arena.contains("data-pile-side=\"PLAYER\""));
+        assertTrue(arena.contains("data-pile-side=\"RIVAL\""));
+        assertTrue(arena.contains("data-pile-kind=\"DECK\""));
+        assertTrue(arena.contains("data-pile-kind=\"DISCARD\""));
+        assertTrue(arena.contains("player-portrait"));
+        assertTrue(arena.contains("arena-quick-nav"));
+        assertTrue(arena.contains("data-hand-detail"));
+        assertTrue(arena.contains("card-energy-cost"));
+        assertTrue(arena.contains("data-phase=\"DEPLOYMENT\""));
+        assertFalse(arena.contains("<h1>Skirmish Arena</h1>"));
+        mvc.perform(post("/skirmish/arena/action").with(user(username)).session(session).with(csrf())
+                .param("matchId", match.matchId()).param("revision", "bad").param("action", "DEPLOY"))
+            .andExpect(redirectedUrl("/skirmish/arena")).andExpect(flash().attributeExists("error"));
         mvc.perform(post("/skirmish/arena/action").with(user(username)).session(session).with(csrf())
                 .param("matchId", match.matchId()).param("revision", "0").param("action", "DEPLOY")
-                .param("lane", "0").param("handIndex", "0").param("stance", "STRIKE"))
+                .param("lane", "0").param("handIndex", "0").param("stance", "STRIKE").param("target", ""))
             .andExpect(redirectedUrl("/skirmish/arena"));
         response = mvc.perform(get("/skirmish/arena").with(user(username)).session(session)).andExpect(status().isOk()).andReturn();
         match = (ba.unze.battlecards.service.ArenaMatch.View) response.getModelAndView().getModel().get("match");
         assertNotNull(match.lanes().getFirst().player());
+        assertTrue(response.getResponse().getContentAsString().contains("warfront-unit is-strike"));
         assertEquals(3, match.hand().size());
         mvc.perform(post("/skirmish/arena/action").with(user(username)).session(session).with(csrf())
                 .param("matchId", match.matchId()).param("revision", "0").param("action", "END_TURN"))
@@ -199,6 +220,119 @@ class PostgresIntegrationTest {
         assertEquals(6, collection.countByAccountUsername(username));
     }
 
+    @Test void supportCardsAreCollectibleAndPersistInMixedDecks() throws Exception {
+        var catalogue = cards.findActive();
+        var supports = catalogue.stream().filter(ba.unze.battlecards.model.Card::isSupport).toList();
+        assertEquals(8,supports.size());
+        var pool = new ba.unze.battlecards.service.BoosterDraw("7000,1700,800,300,165,35").pool(PackCover.EMBER,catalogue);
+        var rng = new java.util.Random(11);
+        var pulled = new java.util.HashSet<ba.unze.battlecards.model.ArenaTactic>();
+        for(int i=0;i<2000;i++) pool.draw(rng,5).stream().filter(ba.unze.battlecards.model.Card::isSupport)
+            .forEach(c->pulled.add(c.getTactic()));
+        assertEquals(8,pulled.size());
+        mvc.perform(get("/cards").with(user("admin").roles("ADMIN")).param("type","MAGIC"))
+            .andExpect(status().isOk()).andExpect(model().attribute("cards",org.hamcrest.Matchers.hasSize(4)))
+            .andExpect(content().string(containsString("War Chant")));
+        String name = "arcane_" + UUID.randomUUID().toString().substring(0,8);
+        var account = users.save(new ba.unze.battlecards.model.UserAccount(name,"hash","USER"));
+        var selected = new java.util.ArrayList<>(catalogue.stream().filter(c->!c.isSupport() && c.getRank()<=2).limit(4).toList());
+        selected.addAll(supports.stream().filter(c->java.util.List.of("WAR_CHANT","AEGIS_SEAL","SNARE_RUNE","MIRROR_WARD").contains(c.getTactic().name())).toList());
+        for(var card:selected) collection.save(new ba.unze.battlecards.model.UserCard(account,card));
+        mvc.perform(get("/decks/new").with(user(name))).andExpect(status().isOk()).andExpect(content().string(containsString("War Chant")));
+        var create=post("/decks").with(user(name)).with(csrf()).param("name","Arcane test");
+        for(var card:selected)create.param("counts["+card.getId()+"]","1");
+        mvc.perform(create).andExpect(redirectedUrl("/decks"));
+        Long id=jdbc.queryForObject("SELECT id FROM decks WHERE account_id=?",Long.class,account.getId());
+        assertEquals(4,jdbc.queryForObject("SELECT count(*) FROM deck_cards d JOIN cards c ON c.id=d.card_id WHERE d.deck_id=? AND c.tactic_key IS NOT NULL",Integer.class,id));
+        var session=new MockHttpSession();
+        mvc.perform(post("/skirmish/arena/start").with(user(name)).session(session).with(csrf()).param("deckId",id.toString()).param("rival","EMBER")).andExpect(redirectedUrl("/skirmish/arena"));
+        var response=mvc.perform(get("/skirmish/arena").with(user(name)).session(session)).andExpect(status().isOk()).andReturn();
+        var v=(ba.unze.battlecards.service.ArenaMatch.View) response.getModelAndView().getModel().get("match");
+        if(v.tactics().isEmpty()){
+            mvc.perform(post("/skirmish/arena/action").with(user(name)).session(session).with(csrf()).param("matchId",v.matchId()).param("revision",Long.toString(v.revision())).param("action","END_TURN")).andExpect(redirectedUrl("/skirmish/arena"));
+            v=(ba.unze.battlecards.service.ArenaMatch.View)mvc.perform(get("/skirmish/arena").with(user(name)).session(session)).andExpect(status().isOk()).andReturn().getModelAndView().getModel().get("match");
+        }
+        var chosen=v.tactics().getFirst();
+        mvc.perform(post("/skirmish/arena/action").with(user(name)).session(session).with(csrf()).param("matchId",v.matchId()).param("revision",Long.toString(v.revision())).param("action","TACTIC").param("lane","2").param("handIndex",Integer.toString(chosen.index())))
+            .andExpect(redirectedUrl("/skirmish/arena"));
+        v=(ba.unze.battlecards.service.ArenaMatch.View)mvc.perform(get("/skirmish/arena").with(user(name)).session(session)).andExpect(status().isOk()).andReturn().getModelAndView().getModel().get("match");
+        assertEquals(chosen.card().getId(),v.playerSupport().get(2).card().getId());
+        mvc.perform(post("/skirmish/arena/action").with(user(name)).session(session).with(csrf()).param("matchId",v.matchId()).param("revision",Long.toString(v.revision())).param("action","UNDO")).andExpect(redirectedUrl("/skirmish/arena"));
+        v=(ba.unze.battlecards.service.ArenaMatch.View)mvc.perform(get("/skirmish/arena").with(user(name)).session(session)).andExpect(status().isOk()).andReturn().getModelAndView().getModel().get("match");
+        assertTrue(v.playerSupport().get(2).isEmpty());
+        assertTrue(v.hand().stream().anyMatch(c->c.getId().equals(chosen.card().getId())));
+    }
+
+    @Test void seededCatalogueBattleSimulationAcrossElementsAndDifficulties() {
+        var catalogue = cards.findActive();
+        var elements = java.util.List.of("ember", "tide", "hollow", "ironwood");
+        for (var difficulty : ba.unze.battlecards.model.ArenaDifficulty.values()) {
+            var totals = new java.util.EnumMap<ba.unze.battlecards.model.ArenaOutcome, Integer>(ba.unze.battlecards.model.ArenaOutcome.class);
+            int rounds = 0;
+            for (int faction = 0; faction < elements.size(); faction++) {
+                for (int seed = 0; seed < 5; seed++) {
+                    var rng = new java.util.Random(100 * faction + seed);
+                    var own = new java.util.ArrayList<>(catalogue.stream().filter(c -> elements.contains(c.getElementFamilyKey())).toList());
+                    // Use a mixed player deck and a thematic rival deck, both with real catalogue cards.
+                    java.util.Collections.shuffle(own, rng);
+                    String element = elements.get(faction);
+                    var enemy = new java.util.ArrayList<>(catalogue.stream().filter(c -> c.getElementFamilyKey().equals(element)).toList());
+                    java.util.Collections.shuffle(enemy, rng);
+                    var m = new ba.unze.battlecards.service.ArenaMatch(1, "Mixed deck", own.subList(0, 10), element,
+                        enemy.subList(0, 10), difficulty, ba.unze.battlecards.config.ArenaRules.defaults(), rng);
+                    for (int action = 0; action < 300 && m.view().isActive(); action++) {
+                        var v = m.view();
+                        var stance = ba.unze.battlecards.service.ArenaMatch.Stance.STRIKE;
+                        if (v.canDeploy()) {
+                            int selected = -1;
+                            for (int i = 0; i < v.hand().size(); i++) {
+                                if (!v.hand().get(i).isSupport() && v.costs().get(i) <= v.energy() && (selected < 0 || v.hand().get(i).getAttack() > v.hand().get(selected).getAttack())) selected = i;
+                            }
+                            int lane = v.lanes().stream().filter(l -> l.player() == null).findFirst().orElseThrow().index();
+                            m.act(v.matchId(), v.revision(), ba.unze.battlecards.service.ArenaMatch.Action.DEPLOY, lane, -1, selected, stance);
+                        } else {
+                            var best = v.previews().stream().filter(a -> !a.sourceFalls() && (a.targetFalls() || a.damageToDefender() > 0))
+                                .max(java.util.Comparator.comparingInt(a -> a.damageToDefender() + (a.targetFalls() ? 500 : 0))).orElse(null);
+                            if (best == null) m.act(v.matchId(), v.revision(), ba.unze.battlecards.service.ArenaMatch.Action.END_TURN, -1, -1, -1, stance);
+                            else m.act(v.matchId(), v.revision(), ba.unze.battlecards.service.ArenaMatch.Action.STRIKE, best.lane(), best.target(), -1, stance);
+                        }
+                    }
+                    assertNotNull(m.completion(), "Simulation must terminate: " + difficulty + " " + element);
+                    totals.merge(m.completion().outcome(), 1, Integer::sum);
+                    rounds += m.completion().rounds();
+                }
+            }
+            System.out.println("Arena catalogue simulation " + difficulty + ": " + totals + ", mean rounds " + rounds / 20.0);
+        }
+    }
+    @Autowired ba.unze.battlecards.service.ArenaHistoryService arenaHistory;
+
+    @Test void arenaRewardsAreCappedIdempotentAndHistoryIsPrivate() throws Exception {
+        String username = "history_" + UUID.randomUUID().toString().substring(0, 8);
+        var account = users.save(new ba.unze.battlecards.model.UserAccount(username, "hash", "USER"));
+        int before = account.getCoins();
+        var difficulty = ba.unze.battlecards.model.ArenaDifficulty.NORMAL;
+        var outcome = ba.unze.battlecards.model.ArenaOutcome.VICTORY;
+        UUID first = null;
+        for (int i = 0; i < 6; i++) {
+            UUID id = UUID.randomUUID();
+            var completion = new ba.unze.battlecards.service.ArenaMatch.Completion(id, 987L, "History deck", "Tide",
+                difficulty, outcome, 6000, 3500, 0, 7, 50, 4, 6, java.time.Instant.now(), "Core depleted");
+            var recorded = arenaHistory.complete(username, completion);
+            assertEquals(i < 5 ? 55 : 0, recorded.getReward());
+            assertEquals(recorded.getReward(), arenaHistory.complete(username, completion).getReward());
+            if (i == 0) first = id;
+        }
+        assertEquals(before + 275, users.findByUsername(username).orElseThrow().getCoins());
+        assertEquals(0, arenaHistory.remainingToday(username));
+        assertEquals(6, arenaHistory.statistics(username).wins());
+        assertEquals(275, arenaHistory.statistics(username).coins());
+        mvc.perform(get("/skirmish/arena/history").with(user(username)).param("outcome", "VICTORY").param("difficulty", "NORMAL"))
+            .andExpect(status().isOk()).andExpect(content().string(containsString("History deck")));
+        mvc.perform(get("/skirmish/arena/history/{id}", first).with(user(username)))
+            .andExpect(status().isOk()).andExpect(content().string(containsString("History deck")));
+        mvc.perform(get("/skirmish/arena/history/{id}", first).with(user("admin").roles("ADMIN"))).andExpect(status().isNotFound());
+    }
     @Test void invalidAdminInputsAndRequestsAreRejected() throws Exception {
         long before = cards.count();
         mvc.perform(post("/admin/cards").with(user("admin").roles("ADMIN")).with(csrf())

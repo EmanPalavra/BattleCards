@@ -48,6 +48,12 @@ public class UserAccount {
     public void claimDailyCoins() {
         coins = Math.addExact(coins, 250);
     }
+    public int awardArenaCoins(int amount) {
+        if (amount < 0) throw new IllegalArgumentException("Reward cannot be negative.");
+        int credited = Math.min(amount, Integer.MAX_VALUE - coins);
+        coins += credited;
+        return credited;
+    }
     public void spend(int amount){
         if(amount<0 || amount>coins) throw new IllegalArgumentException("Nemaš dovoljno novčića.");
         coins-=amount;

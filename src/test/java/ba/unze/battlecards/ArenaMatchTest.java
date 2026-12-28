@@ -1,77 +1,249 @@
 package ba.unze.battlecards;
 
-import ba.unze.battlecards.model.Card;
-import ba.unze.battlecards.model.Rarity;
+import ba.unze.battlecards.config.ArenaRules;
+import ba.unze.battlecards.model.*;
 import ba.unze.battlecards.service.ArenaMatch;
+import ba.unze.battlecards.service.ArenaCueTier;
 import org.junit.jupiter.api.Test;
-import java.util.List;
-import java.util.Random;
+
+import java.util.*;
+import static ba.unze.battlecards.service.ArenaMatch.Action.DEPLOY;
+import static ba.unze.battlecards.service.ArenaMatch.Action.SWITCH;
+import static ba.unze.battlecards.service.ArenaMatch.Action.BATTLE;
+import static ba.unze.battlecards.service.ArenaMatch.Action.END_TURN;
+import static ba.unze.battlecards.service.ArenaMatch.Action.CONCEDE;
+import static ba.unze.battlecards.service.ArenaMatch.Stance.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ArenaMatchTest {
-    private ArenaMatch match() {
-        Card card = Card.custom("Test sentinel", "Ember", Rarity.COMMON, 1000, 900, "A test creature.", 6);
-        Card foe = Card.custom("Test rival", "Tide", Rarity.COMMON, 800, 900, "Rival creature.", 21);
-        return new ArenaMatch("Test deck", List.of(card, card, card, card, card, card, card, card),
-            "Rival", List.of(foe, foe, foe, foe, foe, foe, foe, foe), new Random(10));
+    private Card card(String name, int atk, int def) {
+        return Card.custom(name, "Ember", Rarity.COMMON, atk, def, "Test creature.", 6);
     }
 
-    private void act(ArenaMatch match, ArenaMatch.Action action, int lane, int card, ArenaMatch.Stance stance) {
+    private ArenaMatch match(Card player, Card rival, ArenaDifficulty difficulty, long seed) {
+        return new ArenaMatch(1, "Test deck", Collections.nCopies(10, player), "Rival",
+            Collections.nCopies(10, rival), difficulty, ArenaRules.defaults(), new Random(seed));
+    }
+
+    private void act(ArenaMatch match, ArenaMatch.Action action, int lane, int target, int card, ArenaMatch.Stance stance) {
         var view = match.view();
-        match.act(view.matchId(), view.revision(), action, lane, card, stance);
+        match.act(view.matchId(), view.revision(), action, lane, target, card, stance);
     }
 
-    @Test void deploymentUsesEnergyAndWaitsUntilNextTurn() {
-        var match = match();
-        var before = match.view();
-        act(match, ArenaMatch.Action.DEPLOY, 0, 0, ArenaMatch.Stance.STRIKE);
-        var after = match.view();
-        assertEquals(3 - before.hand().getFirst().getRank(), after.energy());
-        assertFalse(after.lanes().getFirst().player().ready());
-        assertFalse(after.canDeploy());
-        assertThrows(IllegalArgumentException.class, () -> act(match, ArenaMatch.Action.STRIKE, 0, -1, ArenaMatch.Stance.STRIKE));
-        assertThrows(IllegalArgumentException.class, () -> act(match, ArenaMatch.Action.DEPLOY, 1, 0, ArenaMatch.Stance.STRIKE));
-        act(match, ArenaMatch.Action.END_TURN, -1, -1, ArenaMatch.Stance.STRIKE);
-        assertEquals(2, match.view().round());
-        assertTrue(match.view().lanes().getFirst().player().ready());
-        act(match, ArenaMatch.Action.STRIKE, 0, -1, ArenaMatch.Stance.STRIKE);
-        assertFalse(match.view().lanes().getFirst().player().ready());
-        assertFalse(match.view().deployPhase());
-        assertThrows(IllegalArgumentException.class, () -> act(match, ArenaMatch.Action.STRIKE, 0, -1, ArenaMatch.Stance.STRIKE));
+    private void deploy(ArenaMatch match, int lane, ArenaMatch.Stance stance) { act(match, DEPLOY, lane, -1, 0, stance); }
+    private void end(ArenaMatch match) { act(match, END_TURN, -1, -1, -1, STRIKE); }
+
+    @Test void soundTierReflectsRarityAndStrengthWithoutDisclosingHiddenCards() {
+        var weakest = card("Weak creature", 400, 500);
+        var rare = Card.custom("Rare creature", "Ember", Rarity.RARE, 800, 300, "Test.", 6);
+        var strong = card("Strong creature", 2350, 1800);
+        var legendary = Card.custom("Legendary creature", "Ember", Rarity.ASTRAL_RARE, 800, 300, "Test.", 6);
+        assertEquals(ArenaCueTier.STANDARD, ArenaCueTier.forCard(weakest, 0));
+        assertEquals(ArenaCueTier.REFINED, ArenaCueTier.forCard(rare, 0));
+        assertEquals(ArenaCueTier.POWERFUL, ArenaCueTier.forCard(strong, 0));
+        assertEquals(ArenaCueTier.LEGENDARY, ArenaCueTier.forCard(legendary, 0));
+        assertEquals(ArenaCueTier.LEGENDARY, ArenaCueTier.forCard(weakest, 2800));
+        assertEquals(ArenaCueTier.STANDARD, ArenaCueTier.forCard(null, 9999));
+        var game = match(rare, weakest, ArenaDifficulty.NORMAL, 13);
+        deploy(game, 0, STRIKE);
+        var event = game.view().events().stream().filter(e -> e.type().equals("DEPLOY")).findFirst().orElseThrow();
+        assertEquals(ArenaCueTier.REFINED, event.audioTier());
     }
 
-    @Test void staleRevisionInvalidLanesAndConcessionAreSafe() {
-        var match = match();
-        var before = match.view();
-        assertThrows(IllegalArgumentException.class, () -> act(match, ArenaMatch.Action.DEPLOY, 8, 0, ArenaMatch.Stance.GUARD));
-        assertEquals(0, match.view().revision());
-        act(match, ArenaMatch.Action.DEPLOY, 0, 0, ArenaMatch.Stance.GUARD);
-        assertThrows(IllegalArgumentException.class, () -> match.act(before.matchId(), before.revision(), ArenaMatch.Action.END_TURN, -1, -1, ArenaMatch.Stance.STRIKE));
-        act(match, ArenaMatch.Action.CONCEDE, -1, -1, ArenaMatch.Stance.STRIKE);
-        assertEquals(ArenaMatch.Outcome.DEFEAT, match.view().outcome());
-        assertThrows(IllegalArgumentException.class, () -> act(match, ArenaMatch.Action.END_TURN, -1, -1, ArenaMatch.Stance.STRIKE));
+    @Test void placementPositionControlsEffectiveStatsAndUndo() {
+        var m = match(card("Sentinel", 1300, 400), card("Rival", 800, 300), ArenaDifficulty.NORMAL, 10);
+        deploy(m, 0, GUARD);
+        var guard = m.view().lanes().getFirst().player();
+        assertEquals(GUARD, guard.stance());
+        assertEquals(1150, guard.attack());
+        assertEquals(650, guard.defense());
+        assertTrue(m.view().canUndo());
+        act(m, ArenaMatch.Action.UNDO, -1, -1, -1, STRIKE);
+        assertNull(m.view().lanes().getFirst().player());
+        assertEquals(3, m.view().energy());
+        deploy(m, 0, STRIKE);
+        var strike = m.view().lanes().getFirst().player();
+        assertEquals(STRIKE, strike.stance());
+        assertEquals(1400, strike.attack());
+        assertEquals(300, strike.defense());
     }
 
-    @Test void laneControlCanDestroyTheRivalCore() {
-        Card strong = Card.custom("Vanguard", "Ember", Rarity.COMMON, 1600, 700, "Test unit", 6);
-        Card weak = Card.custom("Scout", "Tide", Rarity.COMMON, 50, 50, "Test unit", 21);
-        var match = new ArenaMatch("Deck", java.util.Collections.nCopies(12, strong), "Rival",
-            java.util.Collections.nCopies(12, weak), new Random(4));
-        for (int turn = 0; turn < ArenaMatch.MAX_ROUNDS && match.view().isActive(); turn++) {
-            var state = match.view();
-            if (state.canDeploy()) {
-                int lane = state.lanes().stream().filter(item -> item.player() == null).findFirst().orElseThrow().index();
-                act(match, ArenaMatch.Action.DEPLOY, lane, 0, ArenaMatch.Stance.STRIKE);
-            }
-            for (var lane : match.view().lanes()) {
-                if (match.view().isActive() && lane.player() != null && lane.player().ready()) {
-                    act(match, ArenaMatch.Action.STRIKE, lane.index(), -1, ArenaMatch.Stance.STRIKE);
+    @Test void openingEnergyMultipleDeploymentsAndPhaseLimits() {
+        var m = match(card("Sentinel", 1300, 400), card("Rival", 800, 300), ArenaDifficulty.HARD, 10);
+        assertEquals(6000, m.view().playerCore());
+        assertEquals(4, m.view().hand().size());
+        assertEquals(3, m.view().energy());
+        deploy(m, 0, STRIKE);
+        deploy(m, 1, GUARD);
+        deploy(m, 2, STRIKE);
+        assertEquals(0, m.view().energy());
+        assertEquals(1, m.view().hand().size());
+        assertFalse(m.view().lanes().getFirst().player().ready());
+        assertTrue(m.view().previews().isEmpty());
+        assertThrows(IllegalArgumentException.class, () -> act(m, ArenaMatch.Action.STRIKE, 0, -1, -1, STRIKE));
+        end(m);
+        assertEquals(4, m.view().energy());
+        assertTrue(m.view().lanes().getFirst().player().ready());
+        act(m, SWITCH, 1, -1, -1, STRIKE);
+        assertThrows(IllegalArgumentException.class, () -> act(m, SWITCH, 1, -1, -1, STRIKE));
+        act(m, BATTLE, -1, -1, -1, STRIKE);
+        assertThrows(IllegalArgumentException.class, () -> deploy(m, 0, STRIKE));
+    }
+
+    @Test void previewAndResolverAgreeAndDirectAttackRequiresEmptyField() {
+        var m = match(card("Sentinel", 1300, 400), card("Rival", 800, 300), ArenaDifficulty.HARD, 12);
+        deploy(m, 2, STRIKE); end(m);
+        assertFalse(m.view().isRivalFieldEmpty());
+        assertThrows(IllegalArgumentException.class, () -> act(m, ArenaMatch.Action.STRIKE, 2, -1, -1, STRIKE));
+        var p = m.view().previews().stream().filter(a -> a.lane() == 2 && a.target() != 2).findFirst().orElseThrow();
+        assertTrue(p.targetFalls()); assertFalse(p.sourceFalls());
+        var before = m.view();
+        act(m, ArenaMatch.Action.STRIKE, p.lane(), p.target(), -1, STRIKE);
+        assertEquals(before.rivalCore() - p.damageToDefender(), m.view().rivalCore());
+        assertEquals(before.playerCore() - p.damageToAttacker(), m.view().playerCore());
+        assertNull(m.view().lanes().get(p.target()).rival());
+        assertFalse(m.view().lanes().get(2).player().ready());
+        assertThrows(IllegalArgumentException.class, () -> m.act(before.matchId(), before.revision(), END_TURN, -1, -1, STRIKE));
+    }
+
+    @Test void equalStrikeDestroysBothWithoutDamage() {
+        var m = match(card("Sentinel", 1300, 400), card("Equal", 1300, 400), ArenaDifficulty.HARD, 8);
+        deploy(m, 0, STRIKE); end(m);
+        var p = m.view().previews().stream().filter(a -> a.opposingStat().equals("ATK")).findFirst().orElseThrow();
+        assertTrue(p.sourceFalls()); assertTrue(p.targetFalls());
+        act(m, ArenaMatch.Action.STRIKE, p.lane(), p.target(), -1, STRIKE);
+        assertNull(m.view().lanes().get(p.lane()).player());
+        assertNull(m.view().lanes().get(p.target()).rival());
+        assertEquals(6000, m.view().playerCore()); assertEquals(6000, m.view().rivalCore());
+    }
+
+    @Test void guardBlocksOverflowAndNeverRetaliatesAgainstCore() {
+        var m = match(card("Sentinel", 1300, 400), card("Wall", 100, 1800), ArenaDifficulty.HARD, 5);
+        deploy(m, 0, STRIKE); end(m);
+        var p = m.view().previews().stream().filter(a -> a.opposingStat().equals("DEF")).findFirst().orElseThrow();
+        assertFalse(p.sourceFalls()); assertFalse(p.targetFalls());
+        assertEquals(0, p.damageToDefender()); assertEquals(0, p.damageToAttacker());
+        act(m, ArenaMatch.Action.STRIKE, p.lane(), p.target(), -1, STRIKE);
+        assertEquals(6000, m.view().rivalCore()); assertEquals(6000, m.view().playerCore());
+        assertTrue(m.view().events().stream().anyMatch(e -> e.type().equals("BLOCK")));
+        var strong = match(card("Brawler", 2200, 100), card("Wall", 100, 1400), ArenaDifficulty.HARD, 7);
+        deploy(strong, 0, STRIKE); end(strong);
+        var q = strong.view().previews().stream().filter(a -> a.opposingStat().equals("DEF")).findFirst().orElseThrow();
+        assertTrue(q.targetFalls()); assertEquals(0, q.damageToDefender());
+        act(strong, ArenaMatch.Action.STRIKE, q.lane(), q.target(), -1, STRIKE);
+        assertEquals(6000, strong.view().rivalCore());
+    }
+
+    @Test void concedeCompletionAndDifficultySimulation() {
+        var m = match(card("Sentinel", 1300, 400), card("Rival", 850, 700), ArenaDifficulty.NORMAL, 0);
+        act(m, CONCEDE, -1, -1, -1, STRIKE);
+        assertEquals(ArenaOutcome.DEFEAT, m.completion().outcome());
+        assertFalse(m.view().isActive());
+        assertThrows(IllegalArgumentException.class, () -> end(m));
+        for (ArenaDifficulty difficulty : ArenaDifficulty.values()) {
+            for (long seed = 0; seed < 12; seed++) {
+                var game = match(card("Sentinel", 1650, 300), card("Rival", 1300, 700), difficulty, seed);
+                int n = 0;
+                while (game.view().isActive() && n++ < 300) {
+                    var v = game.view();
+                    if (v.canDeploy()) {
+                        var lane = v.lanes().stream().filter(l -> l.player() == null).findFirst().orElseThrow();
+                        int affordable = 0;
+                        while (v.costs().get(affordable) > v.energy()) affordable++;
+                        act(game, DEPLOY, lane.index(), -1, affordable, STRIKE);
+                    } else {
+                        var best = v.previews().stream().filter(p -> !p.sourceFalls() && (p.targetFalls() || p.damageToDefender() > 0))
+                            .max(Comparator.comparingInt(ArenaMatch.AttackPreview::damageToDefender)).orElse(null);
+                        if (best == null) end(game); else act(game, ArenaMatch.Action.STRIKE, best.lane(), best.target(), -1, STRIKE);
+                    }
+                    assertTrue(game.view().hand().size() <= 6);
+                    assertTrue(game.view().energy() >= 0 && game.view().energy() <= 6);
                 }
+                assertFalse(game.view().isActive(), difficulty + " seed " + seed);
+                assertNotNull(game.completion());
+                assertTrue(game.completion().rounds() <= 24);
             }
-            if (match.view().isActive()) act(match, ArenaMatch.Action.END_TURN, -1, -1, ArenaMatch.Stance.STRIKE);
         }
-        assertEquals(ArenaMatch.Outcome.VICTORY, match.view().outcome());
-        assertEquals(0, match.view().rivalCore());
-        assertTrue(match.view().playerCore() > 0);
+    }
+
+
+    private ArenaMatch supportMatch(List<ArenaTactic> tactics, long seed) {
+        List<Card> own = new ArrayList<>();
+        own.addAll(Collections.nCopies(4, card("Sentinel", 1300, 400)));
+        tactics.forEach(t -> own.add(Card.support(t)));
+        // Preserve catalogue quantities/identities; search for a deterministic hand that contains the test cards.
+        for (long i = seed; i < seed+1000; i++) {
+            var m = new ArenaMatch(1,"Arcane deck",own,"Rival",Collections.nCopies(6,card("Rival",800,300)),
+                ArenaDifficulty.HARD,ArenaRules.defaults(),new Random(i));
+            if (m.view().tactics().size() == tactics.size()) return m;
+        }
+        throw new AssertionError("No test hand");
+    }
+    private int index(ArenaMatch m, ArenaTactic tactic) {
+        return m.view().tactics().stream().filter(t -> t.card().getTactic() == tactic).findFirst().orElseThrow().index();
+    }
+    @Test void collectedSupportCardsUseRealHandIndicesAndSharedZones() {
+        var m = supportMatch(List.of(ArenaTactic.WAR_CHANT, ArenaTactic.AEGIS_SEAL), 12);
+        var v = m.view();
+        assertEquals(4, v.hand().size());
+        int creature = java.util.stream.IntStream.range(0,v.hand().size()).filter(i -> !v.hand().get(i).isSupport()).findFirst().orElseThrow();
+        int magic = index(m, ArenaTactic.WAR_CHANT);
+        assertThrows(IllegalArgumentException.class, () -> act(m, DEPLOY, 0,-1,magic,STRIKE));
+        act(m, DEPLOY,0,-1,creature,STRIKE);
+        act(m, ArenaMatch.Action.TACTIC,2,-1,index(m,ArenaTactic.WAR_CHANT),STRIKE);
+        assertEquals(ArenaTactic.WAR_CHANT,m.view().playerSupport().get(2).card().getTactic());
+        assertThrows(IllegalArgumentException.class, () -> act(m,ArenaMatch.Action.TACTIC,2,-1,index(m,ArenaTactic.AEGIS_SEAL),STRIKE));
+        act(m, ArenaMatch.Action.TACTIC,0,-1,index(m,ArenaTactic.AEGIS_SEAL),STRIKE);
+        assertEquals(ArenaTactic.AEGIS_SEAL,m.view().playerSupport().get(0).card().getTactic());
+        assertEquals(0,m.view().energy());
+        assertEquals(1,m.view().hand().size());
+        end(m);
+        var preview = m.view().previews().stream().filter(a -> a.lane()==0).findFirst().orElseThrow();
+        assertTrue(preview.modifiers().contains("War Chant: +350 ATK"));
+        assertNull(preview.triggeredTrap());
+        act(m,ArenaMatch.Action.STRIKE,preview.lane(),preview.target(),-1,STRIKE);
+        assertTrue(m.view().playerSupport().get(2).isEmpty());
+        assertTrue(m.view().playerDiscard()>0);
+        assertFalse(m.view().canUndo());
+    }
+    @Test void undoRestoresCardOrderEnergyAndPreviousDeployments() {
+        var m = supportMatch(List.of(ArenaTactic.WAR_CHANT,ArenaTactic.AEGIS_SEAL),22);
+        var first = m.view();
+        int monster = java.util.stream.IntStream.range(0,first.hand().size()).filter(i -> !first.hand().get(i).isSupport()).findFirst().orElseThrow();
+        act(m,DEPLOY,1,-1,monster,STRIKE);
+        act(m,ArenaMatch.Action.TACTIC,1,-1,index(m,ArenaTactic.AEGIS_SEAL),STRIKE);
+        assertTrue(m.view().canUndo());
+        act(m,ArenaMatch.Action.UNDO,-1,-1,-1,STRIKE);
+        assertTrue(m.view().playerSupport().get(1).isEmpty());
+        assertNotNull(m.view().lanes().get(1).player());
+        act(m,ArenaMatch.Action.UNDO,-1,-1,-1,STRIKE);
+        assertEquals(first.hand(),m.view().hand());
+        assertEquals(first.energy(),m.view().energy());
+        assertEquals(0,m.view().deployments());
+        assertNull(m.view().lanes().get(1).player());
+        assertFalse(m.view().canUndo());
+        assertThrows(IllegalArgumentException.class,()->act(m,ArenaMatch.Action.UNDO,-1,-1,-1,STRIKE));
+    }
+    @Test void instantMagicConsumesCardAndCannotBeUndone() {
+        var m = supportMatch(List.of(ArenaTactic.EMBER_PULSE,ArenaTactic.TIDAL_INSIGHT),33);
+        act(m,ArenaMatch.Action.TACTIC,0,-1,index(m,ArenaTactic.TIDAL_INSIGHT),STRIKE);
+        assertEquals(5,m.view().hand().size());
+        assertEquals(0,m.view().playerDeck());
+        assertEquals(1,m.view().playerDiscard());
+        act(m,ArenaMatch.Action.TACTIC,1,-1,index(m,ArenaTactic.EMBER_PULSE),STRIKE);
+        assertEquals(m.view().coreMax()-450,m.view().rivalCore());
+        assertEquals(2,m.view().playerDiscard());
+        assertFalse(m.view().canUndo());
+    }
+    @Test void setTrapReactsToEnemyAttackAndDiscards() {
+        var m=supportMatch(List.of(ArenaTactic.AEGIS_SEAL,ArenaTactic.MENDING_SIGIL),7);
+        act(m,ArenaMatch.Action.TACTIC,0,-1,index(m,ArenaTactic.AEGIS_SEAL),STRIKE);
+        end(m);end(m);
+        assertTrue(m.view().playerSupport().getFirst().isEmpty());
+        assertTrue(m.view().events().stream().anyMatch(e->e.type().equals("TRAP_TRIGGER") && e.side().equals("PLAYER")));
+        assertTrue(m.view().playerCore()<m.view().coreMax());
+        int before=m.view().playerCore();
+        act(m,ArenaMatch.Action.TACTIC,0,-1,index(m,ArenaTactic.MENDING_SIGIL),STRIKE);
+        assertEquals(Math.min(m.view().coreMax(),before+700),m.view().playerCore());
     }
 }

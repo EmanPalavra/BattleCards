@@ -31,7 +31,7 @@
   const total = () => cards.reduce((sum, card) => sum + number(card), 0);
   function render() {
     const count = total();
-    let weighted = 0, invalid = count > max;
+    let weighted = 0, monsters = 0, magic = 0, traps = 0, invalid = count > max;
     selection.replaceChildren();
     cards.forEach(card => {
       const input = card.querySelector('[data-quantity]');
@@ -42,6 +42,7 @@
       card.querySelector('[data-step="1"]').disabled = copies >= Number(input.max) || count >= max;
       if (copies > 0) {
         weighted += copies * Number(card.dataset.rank);
+        if (card.dataset.type === "MONSTER") monsters += copies; else if (card.dataset.type === "MAGIC") magic += copies; else traps += copies;
         const item = document.createElement('li');
         const name = document.createElement('span');
         const qty = document.createElement('b');
@@ -57,10 +58,11 @@
     output.textContent = count;
     meter.setAttribute('aria-valuenow', count);
     meter.querySelector('i').style.width = Math.max(0, Math.min(100, count / max * 100)) + '%';
-    editor.querySelector('[data-deck-level]').textContent = count > 0 ? (weighted / count).toFixed(1) : '0';
-    status.textContent = invalid ? 'Check card quantities or deck capacity.' : count < min ? 'Draft · ' + (min - count) + ' more cards needed' : 'Battle ready';
+    editor.querySelector('[data-deck-level]').textContent = monsters > 0 ? (weighted / monsters).toFixed(1) : '0';
+    editor.querySelector('[data-deck-types]').textContent = monsters + ' / ' + magic + ' / ' + traps;
+    status.textContent = invalid ? 'Check card quantities or deck capacity.' : count < min ? 'Draft · ' + (min - count) + ' more cards needed' : monsters < 4 ? 'Draft - at least four monsters required' : 'Battle ready';
     status.classList.toggle('invalid', invalid);
-    status.classList.toggle('ready', !invalid && count >= min);
+    status.classList.toggle('ready', !invalid && count >= min && monsters >= 4);
     save.disabled = invalid;
   }
   cards.forEach(card => {
@@ -73,14 +75,16 @@
       render();
     }));
   });
-  editor.querySelector('[data-deck-search]').addEventListener('input', event => {
-    const query = event.target.value.trim().toLowerCase();
+  function filter() {
+    const query = editor.querySelector('[data-deck-search]').value.trim().toLowerCase(), type = editor.querySelector('[data-deck-type]').value;
     let shown = 0;
     cards.forEach(card => {
-      card.hidden = !(card.dataset.name + ' ' + card.dataset.element).toLowerCase().includes(query);
+      card.hidden = (type && card.dataset.type !== type) || !(card.dataset.name + ' ' + card.dataset.element + ' ' + card.dataset.type).toLowerCase().includes(query);
       if (!card.hidden) shown++;
     });
     editor.querySelector('[data-no-results]').hidden = shown > 0 || cards.length === 0;
-  });
+  }
+  editor.querySelector('[data-deck-search]').addEventListener('input', filter);
+  editor.querySelector('[data-deck-type]').addEventListener('change', filter);
   render();
 })();

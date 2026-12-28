@@ -166,7 +166,7 @@ public class AdminController {
 
     private String cardForm(Model model, Long id) {
         model.addAttribute("recordId", id);
-        model.addAttribute("lastArtIndex", Card.LAST_ART_INDEX);
+        model.addAttribute("lastArtIndex", Card.LAST_SUPPORT_ART_INDEX);
         return "card-form";
     }
 

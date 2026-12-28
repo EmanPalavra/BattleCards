@@ -9,6 +9,7 @@ import java.util.Locale;
 public class Card {
     public static final int FIRST_EXPANSION_ART_INDEX = 66;
     public static final int LAST_ART_INDEX = 75;
+    public static final int LAST_SUPPORT_ART_INDEX = 83;
 
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -32,6 +33,9 @@ public class Card {
     @Column(name = "design_index", updatable = false)
     private Integer designIndex;
     private Boolean retired;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "tactic_key", length = 30, updatable = false)
+    private ArenaTactic tactic;
 
     protected Card() {}
 
@@ -46,14 +50,23 @@ public class Card {
         card.update(name, element, rarity, attack, defense, description, artIndex);
         return card;
     }
+    public static Card support(ArenaTactic tactic) {
+        Card card = custom(tactic.getLabel(), tactic.getElement(), tactic.getRarity(), 0, 0, tactic.getDescription(), tactic.getArtIndex());
+        card.tactic = tactic;
+        return card;
+    }
+    public ArenaTactic getTactic() { return tactic; }
+    public boolean isSupport() { return tactic != null; }
+    public String getCardType() { return tactic == null ? "MONSTER" : tactic.getKind().name(); }
+    public String getTypeLabel() { return tactic == null ? "Monster" : tactic.getKind() == ArenaTactic.Kind.MAGIC ? "Magic" : "Trap"; }
     public void update(String name, String element, Rarity rarity, int attack, int defense, String description, int artIndex) {
         this.name = name;
         this.element = element;
         this.rarity = rarity;
-        this.attack = attack;
-        this.defense = defense;
+        this.attack = tactic == null ? attack : 0;
+        this.defense = tactic == null ? defense : 0;
         this.description = description;
-        this.artIndex = artIndex;
+        this.artIndex = tactic == null ? artIndex : tactic.getArtIndex();
     }
     public Long getId() { return id; }
     public String getName() { return name; }
@@ -99,12 +112,14 @@ public class Card {
     }
 
     public String getSetCode() {
+        if (isSupport()) return "ARC";
         int identity = designIndex == null ? artIndex : designIndex;
         if (identity < 6) return "OR";
         return identity < FIRST_EXPANSION_ART_INDEX ? "FE" : "FE-X";
     }
 
     public String getCreatureType() {
+        if (isSupport()) return getTypeLabel();
         MonsterDesign design = MonsterDesign.of(this);
         return design == null ? getFamily().getLabel() : design.type().getLabel();
     }
@@ -120,6 +135,7 @@ public class Card {
     }
 
     public String getEffectText() {
+        if (isSupport()) return tactic.getDescription();
         MonsterDesign.Effect effect = getEffect();
         String family = getElementFamilyKey();
         return !isRetired() && ("ember".equals(family) || "tide".equals(family))
@@ -128,11 +144,13 @@ public class Card {
     public boolean isEffectMonster() { return getEffect() != MonsterDesign.Effect.NONE; }
 
     public String getCombatRole() {
+        if (isSupport()) return "Support";
         MonsterDesign design = MonsterDesign.of(this);
         return design == null ? "Fighter" : design.role();
     }
 
     public int getRank() {
+        if (isSupport()) return 0;
         MonsterDesign design = MonsterDesign.of(this);
         if (design != null) return design.level();
         int total = attack + defense;

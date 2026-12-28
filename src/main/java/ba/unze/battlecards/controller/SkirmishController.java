@@ -81,7 +81,7 @@ public class SkirmishController {
 
     private List<Card> ownedCards(Principal principal) {
         return inventory.findCollection(principal.getName()).stream().map(UserCard::getCard)
-            .filter(card -> !card.isRetired()).toList();
+            .filter(card -> !card.isRetired() && !card.isSupport()).toList();
     }
 
     private List<Pick> rivalTeam(Rival rival) {
