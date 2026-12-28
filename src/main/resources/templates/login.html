@@ -18,6 +18,8 @@
       <p class="notice error" role="alert" th:if="${param.error}">Incorrect username or password.</p>
       <p class="notice success" role="status" th:if="${param.logout}">You have signed out.</p>
       <p class="notice success" role="status" th:if="${param.registered}">Account created. Sign in with your new credentials.</p>
+      <p class="notice success" role="status" th:if="${param.passwordChanged}">Password changed. Sign in with your new password.</p>
+      <p class="notice error" role="alert" th:if="${param.sessionExpired}">Your session has ended. Please sign in again.</p>
       <form th:action="@{/login}" method="post">
         <div class="field">
           <label for="username">Username</label>

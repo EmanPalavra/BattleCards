@@ -62,7 +62,7 @@ Pokretanje s uključenim `DEMO_ENABLED` instalira First Edition, proširenje od 
 
 ## Dalji razvoj
 - Dodati više originalnih ilustracija, kartica, elemenata i tematskih paketa.
-- Unaprijediti profile, sortiranje i statistiku kolekcije.
+- Prosiriti sezonske rang-liste i kolekcionarske ciljeve.
 - Razmotriti dodatne besplatne načine dobijanja virtualnih novčića i proširiti testove.
 - Dopuniti dokumentaciju stvarnim imenima članova, zadacima i GitHub linkom.
 - Završni ZIP nazvati brIndeksa1_brIndeksa2_brIndeksa3_WP.ZIP.
@@ -112,3 +112,13 @@ Originalni identitet kartice nije vezan za izmjenu imena ili trenutne ilustracij
 - Sedam dodatnih originalnih zvucnih efekata (summon-*.wav i attack-*.wav) daje cetiri nivoa intenziteta postavljanja i razlicite napade. ArenaCueTier odredjuje intenzitet prema rijetkosti, nivou, ATK/DEF i snazi napada. Ne utice na pravila borbe niti otkriva protivnicke skrivene zamke.
 - Postojeci brzi sistem od tri runde ostao je dostupan na /skirmish.
 - HTTP operacije: GET /decks, GET /decks/new, GET /decks/{id}/edit, POST /decks, PUT /decks/{id}, DELETE /decks/{id}; POST /skirmish/arena/start i POST /skirmish/arena/action.
+
+## Player Profile 2.0
+
+- GET /profile prikazuje nivo, ukupni XP, napredak do sljedeceg nivoa, statistiku kolekcije po rijetkosti, sve otvorene pakete, sacuvane spilove i rezultate posljednjih Arena duela.
+- GET /leaderboard?q=&p=0 prikazuje globalni plasman, pretragu po korisnickom imenu i 15 igraca po stranici. Rangovi se racunaju prema XP-u, pa broju pobjeda; isti rezultati dijele rang.
+- Flyway V8 dodaje dva PostgreSQL pogleda (player_progress_stats i player_rankings). XP se izracunava iz stvarnih zapisa pack_openings i arena_battles, ukljucujuci historiju prije nadogradnje. Nema dodatnog klijentskog upisa XP-a niti dupliranja nagrade.
+- XP: 25 po kupljenom i evidentiranom paketu, 60/100/150/220 po pobjedi prema tezini, 20 za nerijesen duel, 0 za poraz ili predaju. Brzi skirmish bez trajne historije ne ulazi u statistiku. Nivo 1 pocinje na 0 XP, nivo 2 na 150 XP; svaki naredni nivo trazi 50 XP vise. Maksimalni nivo je 100, a XP se i dalje racuna za rang-listu.
+- POST /profile/password zahtijeva prijavu, CSRF, trenutnu lozinku i potvrdu nove (najmanje 8 znakova i najvise 72 UTF-8 bajta). Nova lozinka se cuva kao BCrypt hash, tokeni zapamcenih prijava se opozivaju, registrovane sesije isticu, a korisnik se mora ponovo prijaviti. Koristi HTTPS ako aplikacija nije pokrenuta lokalno.
+- GET /profile/settings je zasebna stranica za postavke racuna, dostupna preko dugmeta Settings ili klikom na profilnu sliku. POST /profile/avatar prima odabrani kvadrat slike iz editora (pomjeranje misem ili dodirom, zumiranje, live pregled i reset), a server ponovo provjerava sliku i sprema JPEG od 192 x 192 piksela. Izvorna slika se ne pohranjuje, pa za novi izrez izaberi izvornu datoteku ponovo. POST /profile/avatar/remove uklanja trenutnu sliku.
+- Profil zadrzava izbor do pet omiljenih karata. Vizuelne animacije postuju prefers-reduced-motion.

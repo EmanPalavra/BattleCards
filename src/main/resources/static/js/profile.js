@@ -102,70 +102,28 @@ if (typeof cardPicker?.showPopover === 'function') {
   });
 }
 
-(() => {
-  const form = document.querySelector('[data-avatar-form]');
-  if (!form) return;
-
-  const picker = form.querySelector('input[type="file"]');
-  const submit = form.querySelector('button');
-  const preview = document.querySelector('[data-avatar-preview]');
-  const savedPicture = preview.querySelector('.avatar');
-  const newPicture = preview.querySelector('.pending-avatar');
-  const error = document.querySelector('[data-avatar-error]');
-  let previewUrl;
-
-  picker.addEventListener('change', () => {
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    const file = picker.files[0];
-    submit.disabled = !file;
-    previewUrl = file ? URL.createObjectURL(file) : undefined;
-    newPicture.hidden = !previewUrl;
-    savedPicture.hidden = Boolean(previewUrl);
-    if (previewUrl) newPicture.src = previewUrl;
-    else newPicture.removeAttribute('src');
-    error.textContent = '';
-  });
-
-  form.addEventListener('submit', async event => {
-    event.preventDefault();
-    const file = picker.files[0];
-    if (!file || submit.disabled) return;
-    if (file.size > 5 * 1024 * 1024) {
-      error.textContent = 'Choose an image of 5 MB or less.';
-      return;
+const passwordForm = document.querySelector('[data-profile-password-form]');
+if (passwordForm) {
+  const password = passwordForm.querySelector('[name="newPassword"]');
+  const confirmation = passwordForm.querySelector('[name="confirmPassword"]');
+  const feedback = passwordForm.querySelector('[data-password-feedback]');
+  function checkPassword() {
+    const tooLong = new TextEncoder().encode(password.value).length > 72;
+    password.setCustomValidity(tooLong ? 'Use no more than 72 UTF-8 bytes.' : '');
+    const mismatch = confirmation.value && password.value !== confirmation.value;
+    confirmation.setCustomValidity(mismatch ? 'Passwords do not match.' : '');
+    if (!password.value || !confirmation.value) {
+      feedback.textContent = '';
+    } else {
+      const valid = !tooLong && !mismatch && password.value.length >= 8;
+      feedback.dataset.valid = String(valid);
+      feedback.textContent = valid ? 'Passwords match.' : tooLong ? 'Password is too long.' : mismatch ? 'Passwords do not match.' : 'Use at least 8 characters.';
     }
-
-    submit.disabled = true;
-    picker.disabled = true;
-    error.textContent = '';
-    try {
-      const response = await fetch(form.action, {
-        method: 'POST',
-        headers: { [form.dataset.csrfHeader]: form.dataset.csrfToken },
-        body: file
-      });
-      if (response.status === 204) {
-        window.location.assign(form.dataset.successUrl);
-        return;
-      }
-      if (response.redirected) {
-        window.location.assign(response.url);
-        return;
-      }
-      if ([400, 413].includes(response.status)) {
-        error.textContent = await response.text();
-      } else if (response.status === 415) {
-        error.textContent = 'Choose a JPG or PNG image.';
-      } else {
-        error.textContent = 'Couldn’t save your picture. Reload your profile and try again.';
-      }
-    } catch {
-      error.textContent = 'Couldn’t save your picture. Check your connection and try again.';
-    } finally {
-      submit.disabled = false;
-      picker.disabled = false;
-    }
+  }
+  password.addEventListener('input', checkPassword);
+  confirmation.addEventListener('input', checkPassword);
+  passwordForm.addEventListener('submit', event => {
+    checkPassword();
+    if (!passwordForm.reportValidity()) event.preventDefault();
   });
-
-  form.hidden = false;
-})();
+}

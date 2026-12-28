@@ -1,13 +1,13 @@
-const passwordToggle = document.querySelector('[data-password-toggle]');
-if (passwordToggle) {
+document.querySelectorAll('[data-password-toggle]').forEach(passwordToggle => {
   const password = document.getElementById(passwordToggle.getAttribute('aria-controls'));
   passwordToggle.addEventListener('click', () => {
     const show = password.type === 'password';
     password.type = show ? 'text' : 'password';
     passwordToggle.textContent = show ? 'Hide' : 'Show';
+    passwordToggle.setAttribute('aria-pressed', String(show));
   });
   passwordToggle.hidden = false;
-}
+});
 
 document.querySelectorAll('form[data-confirm]').forEach(form => {
   form.addEventListener('submit', event => {

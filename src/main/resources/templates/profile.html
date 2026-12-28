@@ -6,50 +6,109 @@
   <aside th:replace="~{fragments :: sidebar}"></aside>
   <main class="main">
     <header th:replace="~{fragments :: topbar('Profile')}"></header>
-    <div class="content profile-content">
+    <div class="content profile-content profile-v2" th:with="stats=${profile.stats},level=${profile.level}">
       <div th:replace="~{fragments :: messages}"></div>
-      <p class="notice success" role="status" th:if="${param.avatar != null and currentUser.hasAvatar()}">Profile picture saved.</p>
-
-      <section class="profile-overview" aria-labelledby="profile-title">
-        <div class="profile-cover" aria-hidden="true"></div>
-        <div class="profile-overview-body">
-          <div class="profile-identity">
-            <div class="profile-picture" data-avatar-preview>
+      <div class="profile-page-heading">
+        <h1>Player profile</h1>
+        <div class="profile-heading-actions">
+          <a class="button secondary" th:href="@{/profile/settings}"><span aria-hidden="true">&#9881;</span> Settings</a>
+          <a class="button primary" th:href="@{/leaderboard}"><span aria-hidden="true">&#9873;</span> Leaderboard <span aria-hidden="true">&#8599;</span></a>
+        </div>
+      </div>
+      <section class="profile-hero" aria-labelledby="profile-title">
+        <div class="profile-hero-inner" th:data-tier="${#strings.toLowerCase(level.title)}">
+          <div class="profile-hero-identity">
+            <a class="profile-picture profile-portrait" th:href="@{/profile/settings#avatar}" aria-label="Edit profile picture">
               <span th:replace="~{fragments :: avatar}"></span>
-              <img class="avatar pending-avatar" width="192" height="192" alt="New profile picture preview" hidden>
-            </div>
-            <div>
-              <h1 id="profile-title" th:text="${currentUser.username}">Player</h1>
-              <a class="text-link" th:href="@{/collection}" th:text="|${showcase.owned.size()} unique cards in collection →|">My collection</a>
+              <span class="profile-level-medal" th:text="${level.number}" th:aria-label="|Level ${level.number}|">1</span>
+              <span class="portrait-edit" aria-hidden="true">&#9998;</span>
+            </a>
+            <div class="profile-hero-name">
+              <span class="profile-tier" th:text="${level.title}">Initiate</span>
+              <h2 id="profile-title" th:text="${currentUser.username}">Player</h2>
+              <div class="profile-hero-meta"><span th:text="|Level ${level.number}|">Level 1</span><span aria-hidden="true">&bull;</span><span th:text="|#${stats.rank} globally|">#1 globally</span></div>
+              <a class="profile-hero-link" href="#favorites">Favorite cards <span aria-hidden="true">&#8595;</span></a>
             </div>
           </div>
-          <details class="profile-picture-controls profile-editor">
-            <summary class="button secondary profile-action">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 16 5-5 4 4 2-2 5 5"/><circle cx="16" cy="9" r="1"/></svg>
-              Edit profile picture
-            </summary>
-            <div class="avatar-editor-panel">
-            <form data-avatar-form hidden th:action="@{/profile/avatar}"
-                  th:data-csrf-header="${_csrf.headerName}" th:data-csrf-token="${_csrf.token}"
-                  th:data-success-url="@{/profile(avatar='saved')}" method="post">
-              <div class="field">
-                <label for="profile-picture-file">Choose a picture</label>
-                <input type="file" id="profile-picture-file" accept="image/jpeg,image/png,.jpg,.jpeg,.png"
-                       aria-describedby="picture-help" required>
-                <small id="picture-help">JPG or PNG · Max 5 MB · Square crop</small>
-              </div>
-              <button class="button primary profile-action" type="submit" disabled>Save picture</button>
-            </form>
-            <p class="profile-picture-error" data-avatar-error role="alert"></p>
-            <form th:if="${currentUser.hasAvatar()}" th:action="@{/profile/avatar/remove}" method="post">
-              <button class="button secondary avatar-remove" type="submit">Remove picture</button>
-            </form>
-            <noscript><p>Enable JavaScript to upload a profile picture.</p></noscript>
+          <div class="profile-level-card">
+            <div class="profile-level-heading">
+              <div><span class="profile-label">Total experience</span><strong><span th:text="${#numbers.formatInteger(level.experience, 1, 'COMMA')}">0</span> <small>XP</small></strong></div>
+              <div class="profile-next-level"><span th:text="${level.maximum ? 'Maximum level' : 'Next level'}">Next level</span><b th:text="${level.maximum ? '100' : level.number + 1}">2</b></div>
             </div>
-          </details>
+            <div class="profile-xp-track" role="progressbar" aria-label="Experience toward next level" aria-valuemin="0" aria-valuemax="100" th:aria-valuenow="${level.percent}">
+              <i th:style="|--progress:${level.percent}%|"></i>
+            </div>
+            <div class="profile-progress-caption"><span th:text="${level.maximum ? 'Mastery achieved' : #numbers.formatInteger(level.withinLevel,1,'COMMA') + ' / ' + #numbers.formatInteger(level.needed,1,'COMMA') + ' XP'}">0 / 150 XP</span><span th:text="${level.maximum ? 'Keep climbing the rankings' : level.remaining + ' XP to next level'}">150 XP to next level</span></div>
+            <div class="profile-xp-sources">
+              <div><span class="stat-glyph" aria-hidden="true">&#9876;</span><span><small>Battle XP</small><b th:text="${#numbers.formatInteger(stats.battleXp,1,'COMMA')}">0</b></span></div>
+              <div><span class="stat-glyph" aria-hidden="true">&#10023;</span><span><small>Pack XP</small><b th:text="${#numbers.formatInteger(stats.packXp,1,'COMMA')}">0</b></span></div>
+            </div>
+          </div>
         </div>
       </section>
-      <section class="profile-showcase" aria-labelledby="favorites-title">
+      <div class="profile-stat-grid" aria-label="Player statistics">
+        <a class="profile-stat" th:href="@{/collection}"><span class="profile-stat-icon cards-stat" aria-hidden="true">&#9636;</span><div><small>Unique cards</small><strong th:text="${stats.uniqueCards}">0</strong><span th:text="|${stats.copies} total copies|">0 total copies</span></div><span class="stat-arrow" aria-hidden="true">&#8599;</span></a>
+        <a class="profile-stat" th:href="@{/history}"><span class="profile-stat-icon packs-stat" aria-hidden="true">&#10023;</span><div><small>Packs opened</small><strong th:text="${stats.packs}">0</strong><span th:text="|${stats.coinsSpent} coins spent|">0 coins spent</span></div><span class="stat-arrow" aria-hidden="true">&#8599;</span></a>
+        <a class="profile-stat" th:href="@{/skirmish/arena/history}"><span class="profile-stat-icon duels-stat" aria-hidden="true">&#9876;</span><div><small>Duels completed</small><strong th:text="${stats.battles}">0</strong><span th:text="|${stats.victories} victories|">0 victories</span></div><span class="stat-arrow" aria-hidden="true">&#8599;</span></a>
+        <a class="profile-stat" th:href="@{/decks}"><span class="profile-stat-icon decks-stat" aria-hidden="true">&#9641;</span><div><small>Saved decks</small><strong th:text="${profile.deckCount}">0</strong><span>Manage decks</span></div><span class="stat-arrow" aria-hidden="true">&#8599;</span></a>
+      </div>
+      <div class="player-dashboard-grid">
+        <section class="profile-panel collection-panel" aria-labelledby="collection-title">
+          <header class="profile-section-heading"><div><h2 id="collection-title">Collection mastery</h2><p>Progress across the active card catalogue</p></div><a class="profile-small-link" th:href="@{/collection}">Album &#8594;</a></header>
+          <div class="profile-collection-progress">
+            <div class="profile-ring collection-ring" th:style="|--ring-progress:${profile.collectionPercent}%|" role="img" th:aria-label="|Collection ${profile.collectionPercent}% complete|"><div><b th:text="|${profile.collectionPercent}%|">0%</b><small>Collected</small></div></div>
+            <div><strong th:text="|${stats.activeOwned} / ${profile.catalogueSize}|">0 / 78</strong><p>Active unique cards</p><span th:if="${stats.uniqueCards > stats.activeOwned}" th:text="|${stats.uniqueCards - stats.activeOwned} retired cards owned|">0 retired cards owned</span></div>
+          </div>
+          <div class="profile-rarity-list">
+            <div class="profile-rarity-row" th:each="rarity : ${profile.rarities}" th:classappend="${rarity.rarity.cssName}">
+              <span class="rarity-label"><i aria-hidden="true"></i><span th:text="${rarity.rarity.label}"></span></span>
+              <div class="profile-mini-track" role="progressbar" th:aria-label="${rarity.rarity.label}" aria-valuemin="0" aria-valuemax="100" th:aria-valuenow="${rarity.percent}"><i th:style="|--progress:${rarity.percent}%|"></i></div>
+              <b th:text="|${rarity.collected}/${rarity.available}|">0/0</b>
+            </div>
+          </div>
+          <a class="button secondary profile-panel-button" th:href="@{/packs}">Open a pack <span aria-hidden="true">&#8594;</span></a>
+        </section>
+        <section class="profile-panel battle-performance" aria-labelledby="battle-title">
+          <header class="profile-section-heading"><div><h2 id="battle-title">Arena record</h2><p>Completed Skirmish arena duels</p></div><a class="profile-small-link" th:href="@{/skirmish/arena/history}">History &#8594;</a></header>
+          <div class="profile-battle-summary">
+            <div class="profile-ring battle-ring" th:style="|--ring-progress:${profile.winRate}%|" role="img" th:aria-label="|Win rate ${profile.winRate}%|"><div><b th:text="|${profile.winRate}%|">0%</b><small>Win rate</small></div></div>
+            <div class="profile-battle-counts">
+              <div class="battle-win"><span><i></i> Victories</span><b th:text="${stats.victories}">0</b></div>
+              <div class="battle-loss"><span><i></i> Defeats</span><b th:text="${stats.defeats}">0</b></div>
+              <div class="battle-draw"><span><i></i> Draws</span><b th:text="${stats.draws}">0</b></div>
+            </div>
+          </div>
+          <div class="profile-result-track" th:if="${stats.battles > 0}" aria-hidden="true"><i th:style="|flex-grow:${stats.victories}|" class="win"></i><i th:style="|flex-grow:${stats.defeats}|" class="loss"></i><i th:style="|flex-grow:${stats.draws}|" class="draw"></i></div>
+          <h3>Recent duels</h3>
+          <div class="profile-blank" th:if="${profile.recentBattles.isEmpty()}"><span aria-hidden="true">&#9876;</span><p>No completed duels yet. Enter the arena to build your record.</p></div>
+          <div class="profile-activity-list" th:unless="${profile.recentBattles.isEmpty()}">
+            <a class="profile-activity-row" th:each="battle : ${profile.recentBattles}" th:href="@{/skirmish/arena/history/{id}(id=${battle.matchId})}">
+              <span class="profile-result" th:classappend="${#strings.toLowerCase(battle.outcome.name())}" th:text="${battle.outcome.name() == 'VICTORY' ? 'W' : (battle.outcome.name() == 'DEFEAT' ? 'L' : 'D')}">W</span>
+              <span><b th:text="${battle.rivalName}">Rival</b><small th:text="|${battle.difficulty.label} &middot; ${battle.rounds} rounds|">Normal</small></span>
+              <span aria-hidden="true">&#8250;</span>
+            </a>
+          </div>
+          <a class="button primary profile-panel-button" th:href="@{/skirmish/arena}">Enter arena <span aria-hidden="true">&#8594;</span></a>
+        </section>
+        <section class="profile-panel profile-ranking-preview" aria-labelledby="ranking-title">
+          <header class="profile-section-heading"><div><h2 id="ranking-title">Player standings</h2><p>All-time XP rankings</p></div><a class="profile-small-link" th:href="@{/leaderboard}">Full list &#8594;</a></header>
+          <div class="profile-rank-feature"><div class="rank-insignia" aria-hidden="true">&#9873;</div><div><span>Your global rank</span><strong th:text="|#${stats.rank}|">#1</strong><small th:text="|of ${profile.players} players|">of 1 players</small></div></div>
+          <div class="profile-ranking-list">
+            <div class="profile-ranking-row" th:each="entry : ${profile.leaders}" th:classappend="${entry.own ? 'is-you' : ''}">
+              <span class="rank-number" th:text="|#${entry.stats.rank}|"></span>
+              <span class="rank-avatar" aria-hidden="true" th:text="${#strings.substring(entry.stats.username,0,1).toUpperCase()}"></span>
+              <span class="rank-player"><b th:text="${entry.stats.username}"></b><small th:text="|Level ${entry.level.number}${entry.own ? ' · You' : ''}|"></small></span>
+              <strong><span th:text="${#numbers.formatInteger(entry.stats.experience,1,'COMMA')}"></span><small> XP</small></strong>
+            </div>
+          </div>
+          <details class="xp-rules">
+            <summary>How to earn XP</summary>
+            <dl><div><dt>Open a pack</dt><dd>+25 XP</dd></div><div><dt>Easy victory</dt><dd>+60 XP</dd></div><div><dt>Normal victory</dt><dd>+100 XP</dd></div><div><dt>Hard victory</dt><dd>+150 XP</dd></div><div><dt>Expert victory</dt><dd>+220 XP</dd></div><div><dt>Draw</dt><dd>+20 XP</dd></div><div><dt>Defeat / surrender</dt><dd>0 XP</dd></div></dl>
+            <p>XP counts recorded pack openings and completed Arena duels, including your previous activity.</p>
+          </details>
+        </section>
+      </div>
+      <section class="profile-showcase profile-panel" id="favorites" aria-labelledby="favorites-title">
         <header class="profile-showcase-heading">
           <h2 id="favorites-title">Favorite cards</h2>
           <p th:text="|${showcase.favorites.size()} of ${favoriteLimit} on display|">0 of 5 on display</p>

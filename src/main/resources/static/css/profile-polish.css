@@ -1,0 +1,120 @@
+/* Profile presentation and the dedicated account editor. */
+.profile-content.profile-v2 { gap: clamp(13px, 1.5vw, 22px); }
+.profile-v2 .button { min-height: 44px; padding-inline: 16px; border-radius: 8px; }
+.profile-v2 .button.primary:hover:not(:disabled) { background: linear-gradient(120deg,#e5b975,#ffe5b6 58%,#e7b978); }
+.profile-v2 .button.secondary:hover:not(:disabled) { background: linear-gradient(140deg,#354a54,#1d303a); }
+.profile-v2 .button:disabled { opacity: .52; cursor: not-allowed; }
+.profile-heading-actions .button { gap: 9px; }
+.profile-hero {
+    background: linear-gradient(100deg,#0a1723e8 0%,#121c2ce0 31%,#17233098 64%,#17253076),url('../images/ember-court-banner.webp') center 41%/cover;
+    border-color: #cbac776d; border-radius: 16px;
+    box-shadow: 0 15px 36px #080b1692, inset 0 1px #f3d49e38;
+    isolation: isolate;
+}
+.profile-hero::after { content: ''; position: absolute; z-index: -1; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 16% 40%,#96704f2d,transparent 61%); }
+.profile-hero-inner { --tier-accent: #d6b17a; --tier-glow: #b291594a; padding: clamp(23px,3.5vw,52px); }
+.profile-hero-inner[data-tier=adept] { --tier-accent: #9ad5bc; --tier-glow: #70d1aa48; }
+.profile-hero-inner[data-tier=vanguard] { --tier-accent: #9fc9f0; --tier-glow: #619ae354; }
+.profile-hero-inner[data-tier=champion] { --tier-accent: #d2adff; --tier-glow: #b28aff50; }
+.profile-hero-inner[data-tier=ascendant] { --tier-accent: #f0b5d0; --tier-glow: #e76bae54; }
+.profile-hero-inner[data-tier=sovereign] { --tier-accent: #fbd37f; --tier-glow: #f6bc4d66; }
+.profile-hero-inner[data-tier=legend] { --tier-accent: #a0f1e1; --tier-glow: #6aecd474; }
+.profile-hero .profile-portrait { display: block; text-decoration: none; }
+.profile-hero .profile-portrait .avatar { width: clamp(92px,11vw,150px); border-color: var(--tier-accent); border-radius: 22%; box-shadow: 0 0 0 5px #101f2b,0 0 0 6px var(--tier-accent),0 0 33px var(--tier-glow),0 14px 24px #000a; transition: box-shadow .25s, transform .25s; }
+.profile-hero .profile-portrait:hover .avatar { transform: translateY(-2px); box-shadow: 0 0 0 5px #101f2b,0 0 0 6px var(--tier-accent),0 0 45px var(--tier-glow),0 16px 28px #000a; }
+.portrait-edit { position: absolute; top: -10px; right: -10px; display: grid; place-items: center; width: 33px; aspect-ratio: 1; color: #f9e8c8; border: 1px solid var(--tier-accent); border-radius: 50%; background: #192833; box-shadow: 0 3px 10px #0007; }
+.profile-level-medal { color: var(--tier-accent); border-color: var(--tier-accent); min-width: 44px; background: linear-gradient(145deg,#343a41,#181d26); box-shadow: 0 4px 12px #0009,0 0 15px var(--tier-glow); }
+.profile-tier { color: var(--tier-accent); letter-spacing: .18em; text-shadow: 0 0 18px var(--tier-glow); }
+.profile-hero-name h2 { text-shadow: 0 3px 18px #080a10a8; }
+.profile-level-card { backdrop-filter: blur(9px); background: linear-gradient(146deg,#182f3de8,#0d1b2bee); border-color: #b6b6a967; box-shadow: 0 12px 30px #07101980,inset 0 1px #edf1db14; }
+.profile-xp-track { height: 14px; background: #09131c; }
+.profile-xp-track i { position: relative; overflow: hidden; background: linear-gradient(90deg,#b78949,#e4c17a 65%,#fff0b5); }
+.profile-xp-track i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg,transparent 20%,#fff7cc9c 50%,transparent 80%); transform: translateX(-105%); animation: xp-glint 1.15s .65s ease-out 1 both; }
+@keyframes xp-glint { to { transform: translateX(105%); } }
+.profile-v2 .profile-stat { padding: 16px 15px; border-radius: 12px; background: linear-gradient(145deg,#24323f,#14202c 75%); box-shadow: 0 6px 15px #0b101b50,inset 0 1px #eacb9010; }
+.profile-stat-icon { width: 46px; height: 46px; border-color: color-mix(in srgb,currentColor 60%,transparent); border-radius: 11px; box-shadow: 0 3px 9px #0005; }
+.profile-stat:hover .stat-arrow { color: #f6d5a1; transform: translate(1px,-2px); }
+.stat-arrow { transition: color .2s, transform .2s; }
+.profile-content .profile-stat { animation: profile-entrance .45s ease-out both; }
+.profile-content .profile-stat:nth-child(2) { animation-delay: .055s; }
+.profile-content .profile-stat:nth-child(3) { animation-delay: .11s; }
+.profile-content .profile-stat:nth-child(4) { animation-delay: .165s; }
+.profile-content .player-dashboard-grid { gap: clamp(12px,1.3vw,18px); }
+.profile-v2 .player-dashboard-grid .profile-panel { border-top-color: #a8bea26e; border-radius: 14px; background: linear-gradient(160deg,#20333f,#14212b 74%); }
+.profile-v2 .collection-panel { border-top-color: #d7b57a88 !important; }
+.profile-v2 .battle-performance { border-top-color: #7ed6b98c !important; }
+.profile-v2 .profile-ranking-preview { border-top-color: #aebbea8c !important; }
+.profile-section-heading { padding-bottom: 10px; border-bottom: 1px solid #9bb5b724; }
+@property --animated-ring { syntax: '<percentage>'; initial-value: 0%; inherits: false; }
+.profile-ring { --animated-ring: var(--ring-progress); background: conic-gradient(#78d3b5 var(--animated-ring),#30434e 0); animation: ring-reveal .9s .12s cubic-bezier(.2,.75,.25,1) both; }
+.profile-ring.collection-ring { background: conic-gradient(#e8b973 var(--animated-ring),#36444d 0); }
+@keyframes ring-reveal { from { --animated-ring: 0%; } to { --animated-ring: var(--ring-progress); } }
+.profile-v2 .profile-showcase { background: radial-gradient(ellipse at 50% 0,#35546530,transparent 75%),linear-gradient(142deg,#1c2b35,#111e29); border-top-color: #d7b57a88; border-radius: 14px; scroll-margin-top: 20px; animation: profile-entrance .45s .15s both; }
+.profile-v2 .profile-card-gallery { padding: clamp(9px,1.5vw,20px); background: #09141e72; border: 1px solid #849ca02e; border-radius: 11px; align-items: start; }
+.profile-v2 .profile-card-gallery .trading-card { transition: transform .24s, filter .24s; }
+@media (hover: hover) { .profile-v2 .profile-card-gallery .trading-card:hover { transform: translateY(-4px); filter: drop-shadow(0 8px 12px #0008); } }
+.profile-v2 .favorite-empty-slot { position: relative; overflow: hidden; border-style: dashed; background: repeating-linear-gradient(45deg,transparent 0 23px,#a2c4be09 23px 24px),radial-gradient(ellipse,#263e49,#111f29); }
+.profile-v2 .favorite-empty-slot > span { opacity: .55; }
+
+/* Account settings: responsive editor and independently scoped security panel. */
+.settings-page { max-width: 1230px; }
+.settings-layout { display: grid; grid-template-columns: minmax(0,1.18fr) minmax(0,1fr); gap: 16px; align-items: start; }
+.settings-page .profile-panel { scroll-margin-top: 20px; display: grid; gap: 18px; border-top-color: #d7b57a88; animation: profile-entrance .35s ease-out both; }
+.settings-security-panel { animation-delay: .07s !important; }
+.settings-current-avatar { display: flex; align-items: center; gap: 16px; padding: 14px; border: 1px solid #879b9838; border-radius: 11px; background: #112330; }
+.settings-current-avatar .avatar { width: 77px; height: 77px; border-radius: 18%; border: 2px solid #d4b37d; color: #ffe7b8; font-size: 2rem; overflow: hidden; flex: none; }
+.settings-current-avatar .avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+.settings-current-avatar strong, .settings-current-avatar small { display: block; overflow-wrap: anywhere; }
+.settings-current-avatar strong { color: #f0ddb8; font-size: 1.15rem; }
+.settings-current-avatar small { color: var(--pv-muted); font-size: .78rem; margin-top: 4px; }
+.settings-page form[data-avatar-form], .settings-page form[data-profile-password-form] { display: grid; gap: 15px; }
+.avatar-file-row { display: grid; gap: 7px; }
+.avatar-file-row label, .avatar-zoom-controls label, .settings-security-panel label { font-size: .83rem; font-weight: 750; color: #e3d4b8; }
+.avatar-file-row input { width: 100%; min-width: 0; padding: 5px; background: #0f1c28; border: 1px dashed #9da5a26b; border-radius: 8px; }
+.avatar-file-row input::file-selector-button { font: inherit; font-weight: 700; color: #f2dfbd; background: #32424c; border: 1px solid #9da89a66; border-radius: 6px; padding: 9px 12px; margin-right: 8px; cursor: pointer; }
+.avatar-file-row input::file-selector-button:hover { background: #3d555c; }
+.avatar-file-row small, .settings-security-panel small { color: var(--pv-muted); font-size: .75rem; }
+.avatar-workspace { display: grid; gap: 15px; padding: 14px; background: #101f2a; border: 1px solid #829d9755; border-radius: 11px; animation: profile-entrance .28s ease-out both; }
+.avatar-crop-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(68px,100px); gap: 15px; align-items: center; }
+.avatar-crop-frame { position: relative; aspect-ratio: 1; border-radius: 7px; outline: 2px solid #dcb679; background: #0b1620; }
+.avatar-crop-frame canvas { display: block; width: 100%; height: 100%; border-radius: inherit; cursor: grab; touch-action: none; user-select: none; }
+.avatar-crop-frame canvas.is-dragging { cursor: grabbing; }
+.avatar-crop-frame canvas:focus-visible { outline: 3px solid #fae0a9; outline-offset: 5px; }
+.avatar-crop-guides { position: absolute; pointer-events: none; inset: 0; border-radius: inherit; background: linear-gradient(to right,transparent 33%,#ffffff69 33% 33.4%,transparent 33.4% 66%,#ffffff69 66% 66.4%,transparent 66.4%),linear-gradient(to bottom,transparent 33%,#ffffff69 33% 33.4%,transparent 33.4% 66%,#ffffff69 66% 66.4%,transparent 66.4%); }
+.avatar-help { color: var(--pv-muted); font-size: .73rem; line-height: 1.4; margin: 10px 0 0; }
+.avatar-live-preview { display: grid; gap: 8px; text-align: center; min-width: 0; }
+.avatar-live-preview canvas { display: block; width: 100%; height: auto; border-radius: 22%; border: 2px solid #d9b879; box-shadow: 0 0 0 4px #253744,0 8px 15px #0007; }
+.avatar-live-preview span { font-size: .72rem; color: #d3c7b2; }
+.avatar-zoom-controls { display: grid; gap: 8px; }
+.avatar-zoom-controls label { display: flex; justify-content: space-between; }
+.avatar-zoom-controls output { color: #f3d4a0; font-variant-numeric: tabular-nums; }
+.avatar-zoom-row { display: flex; gap: 8px; align-items: center; }
+.avatar-zoom-row input[type=range] { padding: 0; min-width: 0; flex: 1; accent-color: #e5bd7b; cursor: pointer; height: 28px; }
+.profile-v2 .avatar-zoom-row .button { min-height: 38px; padding: 7px 10px; font-size: .8rem; }
+.profile-v2 .avatar-zoom-row .avatar-icon-button { min-width: 38px; font-size: 1.2rem; }
+.settings-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.settings-page .avatar-remove { color: #f7b9b2; border-color: #b86b6b73; background: #382631; }
+.settings-security-panel .field { display: grid; gap: 7px; }
+.settings-security-panel .profile-password-input button { min-width: 56px; }
+@media (max-width: 1370px) and (min-width: 651px) {
+    .profile-content .profile-ranking-preview { display: grid; grid-template-columns: minmax(185px,.65fr) minmax(0,1fr); align-items: start; }
+    .profile-content .profile-ranking-preview :is(header,.xp-rules) { grid-column: 1/-1; }
+    .profile-content .profile-ranking-preview .profile-rank-feature { width: auto; min-width: 0; align-self: stretch; }
+    .profile-content .profile-ranking-preview .profile-ranking-list { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 1080px) { .settings-layout { grid-template-columns: minmax(0,1fr); } .avatar-crop-grid { grid-template-columns: minmax(0,340px) minmax(68px,104px); justify-content: center; } }
+@media (max-width: 650px) {
+    .profile-v2 .button { min-height: 42px; padding-inline: 12px; }
+    .profile-v2 .profile-stat { padding: 11px 8px; }
+    .profile-stat-icon { width: 33px; height: 33px; }
+    .profile-hero .profile-portrait .avatar { width: 83px; }
+    .portrait-edit { width: 29px; }
+    .profile-hero-inner { padding: 24px 15px; }
+    .profile-v2 .profile-card-gallery { padding: 7px; gap: 9px; }
+    .settings-page .profile-panel { padding: 15px; gap: 15px; }
+    .avatar-workspace { padding: 10px; }
+    .avatar-crop-grid { grid-template-columns: minmax(0,1fr) minmax(56px,73px); gap: 11px; }
+    .avatar-zoom-row { gap: 5px; }
+    .settings-actions .button { flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .profile-v2 .profile-ring { --animated-ring: var(--ring-progress); } }

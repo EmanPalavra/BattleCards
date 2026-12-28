@@ -24,6 +24,7 @@ public class UserAccount {
     public Long getId(){return id;}
     public String getUsername(){return username;}
     public String getPasswordHash(){return passwordHash;}
+    public void changePasswordHash(String hash) { this.passwordHash = hash; }
     public String getRole(){return role;}
     public int getCoins(){return coins;}
     public List<Long> getFavoriteCardIds() { return List.copyOf(favoriteCardIds); }

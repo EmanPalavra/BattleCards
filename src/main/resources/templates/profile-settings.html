@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Account settings')}"></head>
+<body>
+<div class="shell">
+  <aside th:replace="~{fragments :: sidebar}"></aside>
+  <main class="main">
+    <header th:replace="~{fragments :: topbar('Account settings')}"></header>
+    <div class="content profile-v2 settings-page">
+      <div th:replace="~{fragments :: messages}"></div>
+      <p class="notice success" role="status" th:if="${param.avatar != null and currentUser.hasAvatar()}">Profile picture saved.</p>
+      <div class="profile-page-heading">
+        <h1>Account settings</h1>
+        <a class="button secondary" th:href="@{/profile}"><span aria-hidden="true">&#8592;</span> Back to profile</a>
+      </div>
+      <div class="settings-layout">
+        <section class="profile-panel settings-avatar-panel" id="avatar" aria-labelledby="avatar-title">
+          <header class="profile-section-heading"><div><h2 id="avatar-title">Profile picture</h2><p>Personalize the portrait shown in your profile and arena.</p></div></header>
+          <div class="settings-current-avatar">
+            <span th:replace="~{fragments :: avatar}"></span>
+            <div><strong th:text="${currentUser.username}">Player</strong><small>Current profile picture</small></div>
+          </div>
+          <form data-avatar-form hidden th:action="@{/profile/avatar}" method="post"
+                th:data-csrf-header="${_csrf.headerName}" th:data-csrf-token="${_csrf.token}"
+                th:data-success-url="@{/profile/settings(avatar='saved')}">
+            <div class="avatar-file-row">
+              <label for="profile-picture-file">Choose a picture</label>
+              <input type="file" id="profile-picture-file" accept="image/jpeg,image/png,.jpg,.jpeg,.png" aria-describedby="picture-help" required>
+              <small id="picture-help">JPG or PNG &middot; Up to 5 MB</small>
+            </div>
+            <div class="avatar-workspace" data-crop-workspace hidden>
+              <div class="avatar-crop-grid">
+                <div>
+                  <div class="avatar-crop-frame">
+                    <canvas data-crop-canvas width="512" height="512" tabindex="0" aria-label="Crop picture. Use arrow keys to move, plus and minus to zoom." aria-describedby="crop-help"></canvas>
+                    <span class="avatar-crop-guides" aria-hidden="true"></span>
+                  </div>
+                  <p id="crop-help" class="avatar-help">Drag to reposition. Scroll, pinch or use the controls to zoom.</p>
+                </div>
+                <div class="avatar-live-preview"><canvas data-crop-preview width="160" height="160" aria-label="Preview of cropped profile picture" role="img"></canvas><span>Profile preview</span></div>
+              </div>
+              <div class="avatar-zoom-controls">
+                <label for="avatar-zoom">Zoom <output data-zoom-value for="avatar-zoom">100%</output></label>
+                <div class="avatar-zoom-row">
+                  <button type="button" class="button secondary avatar-icon-button" data-zoom-out aria-label="Zoom out">&#8722;</button>
+                  <input id="avatar-zoom" type="range" min="1" max="4" step="0.01" value="1">
+                  <button type="button" class="button secondary avatar-icon-button" data-zoom-in aria-label="Zoom in">+</button>
+                  <button type="button" class="button secondary" data-crop-reset>Reset</button>
+                </div>
+              </div>
+              <div class="settings-actions">
+                <button class="button secondary" type="button" data-crop-cancel>Cancel</button>
+                <button class="button primary" type="submit" data-crop-save disabled>Save picture <span aria-hidden="true">&#10003;</span></button>
+              </div>
+            </div>
+            <p class="profile-picture-error" data-avatar-error role="alert"></p>
+          </form>
+          <noscript><p>Enable JavaScript to crop and upload a profile picture.</p></noscript>
+          <form class="avatar-remove-form" th:if="${currentUser.hasAvatar()}" th:action="@{/profile/avatar/remove}" method="post">
+            <button class="button secondary avatar-remove" type="submit">Remove current picture</button>
+          </form>
+        </section>
+        <section class="profile-panel settings-security-panel" id="security" aria-labelledby="security-title">
+          <header class="profile-section-heading"><div><h2 id="security-title">Password &amp; security</h2><p>Change your password. You will be signed out after saving.</p></div></header>
+          <form method="post" th:action="@{/profile/password}" data-profile-password-form>
+            <p class="notice error" role="alert" th:if="${passwordError}" th:text="${passwordError}"></p>
+            <div class="field"><label for="current-password">Current password</label><div class="profile-password-input"><input id="current-password" name="currentPassword" type="password" autocomplete="current-password" required maxlength="72"><button type="button" data-password-toggle aria-controls="current-password" hidden>Show</button></div></div>
+            <div class="field"><label for="new-password">New password</label><div class="profile-password-input"><input id="new-password" name="newPassword" type="password" autocomplete="new-password" required minlength="8" maxlength="72" aria-describedby="new-password-help"><button type="button" data-password-toggle aria-controls="new-password" hidden>Show</button></div><small id="new-password-help">At least 8 characters, maximum 72 UTF-8 bytes.</small></div>
+            <div class="field"><label for="confirm-password">Confirm new password</label><div class="profile-password-input"><input id="confirm-password" name="confirmPassword" type="password" autocomplete="new-password" required minlength="8" maxlength="72"><button type="button" data-password-toggle aria-controls="confirm-password" hidden>Show</button></div></div>
+            <p class="profile-password-feedback" data-password-feedback aria-live="polite"></p>
+            <div class="settings-actions"><button class="button primary" type="submit">Change password <span aria-hidden="true">&#8594;</span></button></div>
+          </form>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

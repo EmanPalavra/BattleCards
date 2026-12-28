@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Leaderboard')}"></head>
+<body>
+<div class="shell">
+  <aside th:replace="~{fragments :: sidebar}"></aside>
+  <main class="main">
+    <header th:replace="~{fragments :: topbar('Leaderboard')}"></header>
+    <div class="content profile-v2 leaderboard-content">
+      <div class="profile-page-heading"><h1>Leaderboard</h1><a class="button secondary" th:href="@{/profile}"><span aria-hidden="true">&#8592;</span> My profile</a></div>
+      <section class="leaderboard-hero">
+        <div><span class="profile-tier">All-time standings</span><h2>Climb the ranks.</h2><p>Ranked by total experience, then victories. Equal results share a rank.</p></div>
+        <div class="leaderboard-own" th:with="own=${board.own}">
+          <span class="leaderboard-own-rank" th:text="|#${own.stats.rank}|">#1</span>
+          <div><span class="profile-label">Your global rank</span><strong th:text="${own.stats.username}">Player</strong><small th:text="|Level ${own.level.number} · ${own.level.title} · ${board.players} players|"></small></div>
+          <div class="leaderboard-own-xp"><strong th:text="${#numbers.formatInteger(own.stats.experience,1,'COMMA')}">0</strong><small>Total XP</small></div>
+        </div>
+      </section>
+      <section class="profile-panel leaderboard-panel" aria-labelledby="leaderboard-title">
+        <header class="profile-section-heading"><div><h2 id="leaderboard-title">Global rankings</h2><p th:text="|${board.entries.totalElements} matching players|"></p></div>
+          <form class="leaderboard-search" th:action="@{/leaderboard}" method="get"><label class="profile-sr-only" for="player-search">Search players</label><input id="player-search" type="search" name="q" maxlength="40" th:value="${board.search}" placeholder="Search players"><button class="button secondary" type="submit">Search</button><a class="profile-small-link" th:if="${!board.search.isEmpty()}" th:href="@{/leaderboard}">Clear</a></form>
+        </header>
+        <div class="profile-blank" th:if="${board.entries.empty}"><p>No players match your search.</p><a class="button secondary" th:href="@{/leaderboard}">Show all players</a></div>
+        <div class="rank-table-wrap" th:unless="${board.entries.empty}">
+          <table class="rank-table"><thead><tr><th scope="col">Rank</th><th scope="col">Player</th><th scope="col">Total XP</th><th scope="col">Wins</th><th scope="col">Packs</th><th scope="col">Collection</th></tr></thead>
+            <tbody><tr th:each="entry : ${board.entries.content}" th:classappend="${entry.own ? 'is-you' : ''}">
+              <td><span class="rank-table-position" th:classappend="|place-${entry.stats.rank}|" th:text="|#${entry.stats.rank}|"></span></td>
+              <td><div class="rank-table-player"><span class="rank-avatar" aria-hidden="true" th:text="${#strings.substring(entry.stats.username,0,1).toUpperCase()}"></span><div><b th:text="${entry.stats.username}"></b><span class="profile-you" th:if="${entry.own}">You</span><small th:text="|Lv. ${entry.level.number} · ${entry.level.title}|"></small></div></div></td>
+              <td class="rank-table-xp" th:text="${#numbers.formatInteger(entry.stats.experience,1,'COMMA')}"></td><td th:text="${entry.stats.victories}"></td><td th:text="${entry.stats.packs}"></td><td th:text="${entry.stats.uniqueCards}"></td>
+            </tr></tbody></table>
+        </div>
+        <nav class="profile-pagination" aria-label="Ranking pages" th:if="${board.entries.totalPages > 1}">
+          <a class="button secondary" th:if="${board.entries.hasPrevious()}" th:href="@{/leaderboard(q=${board.search},p=${board.entries.number - 1})}">&#8592; Previous</a>
+          <span th:text="|Page ${board.entries.number + 1} of ${board.entries.totalPages}|"></span>
+          <a class="button secondary" th:if="${board.entries.hasNext()}" th:href="@{/leaderboard(q=${board.search},p=${board.entries.number + 1})}">Next &#8594;</a>
+        </nav>
+      </section>
+    </div>
+  </main>
+</div>
+</body>
+</html>

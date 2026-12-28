@@ -15,13 +15,16 @@
   <link th:if="${page == 'arena'}" rel="stylesheet" th:href="@{/css/arena-v2.css}">
   <link th:if="${page == 'arena'}" rel="stylesheet" th:href="@{/css/arena-v3.css}">
   <link th:if="${page == 'arena'}" rel="stylesheet" th:href="@{/css/arena-v4.css}">
-  <link th:if="${page == 'profile' or title == 'Sign in'}" rel="stylesheet" th:href="@{/css/profile-login.css}">
+  <link th:if="${page == 'profile' or page == 'settings' or title == 'Sign in'}" rel="stylesheet" th:href="@{/css/profile-login.css}">
+  <link th:if="${page == 'profile' or page == 'settings' or page == 'leaderboard'}" rel="stylesheet" th:href="@{/css/profile-v2.css}">
+  <link th:if="${page == 'profile' or page == 'settings'}" rel="stylesheet" th:href="@{/css/profile-polish.css}">
   <script th:src="@{/js/app.js}" defer></script>
   <script th:src="@{/js/cards.js}" defer></script>
   <link th:if="${page == 'packs'}" rel="stylesheet" th:href="@{/css/pack-opening.css}">
   <script th:if="${page == 'packs'}" th:src="@{/js/pack-sounds.js}" defer></script>
   <script th:if="${page == 'packs'}" th:src="@{/js/pack-opening.js}" defer></script>
-  <script th:if="${page == 'profile'}" th:src="@{/js/profile.js}" defer></script>
+  <script th:if="${page == 'profile' or page == 'settings'}" th:src="@{/js/profile.js}" defer></script>
+  <script th:if="${page == 'settings'}" th:src="@{/js/avatar-crop.js}" defer></script>
   <script th:if="${page == 'skirmish'}" th:src="@{/js/skirmish.js}" defer></script>
   <script th:if="${page == 'decks'}" th:src="@{/js/deck-arena.js}" defer></script>
   <script th:if="${page == 'arena'}" th:src="@{/js/arena-sounds.js}" defer></script>
@@ -53,6 +56,9 @@
     <a th:href="@{/skirmish/arena}" th:attr="aria-current=${page == 'skirmish' or page == 'arena' ? 'page' : null}">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 4 3 1 11 11-2 2L5 7zm16 0-3 1-5 5m-2 2-4 4 2 2 4-4M5 14l5 5m4 0 5-5M6 17l-3 4m14-4 4 4"/></svg> Skirmish
     </a>
+    <a th:href="@{/leaderboard}" th:attr="aria-current=${page == 'leaderboard' ? 'page' : null}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 20v-7h4v7m3 0V5h4v15m3 0v-9h3"/></svg> Leaderboard
+    </a>
     <div sec:authorize="hasRole('ADMIN')">
       <span class="nav-label">Manage</span>
       <a th:href="@{/admin}" th:attr="aria-current=${page == 'admin' ? 'page' : null}">
@@ -61,7 +67,7 @@
     </div>
   </nav>
   <div class="sidebar-foot">
-    <a class="profile" th:href="@{/profile}" th:attr="aria-current=${page == 'profile' ? 'page' : null}, aria-label=|View profile for ${currentUser.username}|">
+    <a class="profile" th:href="@{/profile}" th:attr="aria-current=${page == 'profile' or page == 'settings' ? 'page' : null}, aria-label=|View profile for ${currentUser.username}|">
       <span th:replace="~{fragments :: avatar}"></span>
       <span class="profile-name"><b th:text="${currentUser.username}">Player</b><small>View profile</small></span>
       <svg class="profile-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>

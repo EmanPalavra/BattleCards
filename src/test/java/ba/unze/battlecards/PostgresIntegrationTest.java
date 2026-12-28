@@ -28,6 +28,82 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("test")
 @EnabledIfEnvironmentVariable(named="BATTLECARDS_RUN_IT",matches="true")
 class PostgresIntegrationTest {
+    @Test void playerProfileProgressAndLeaderboardUsePersistedActivity() throws Exception {
+        String username = "progress_" + UUID.randomUUID().toString().substring(0, 8);
+        var account = users.save(new ba.unze.battlecards.model.UserAccount(username, "hash", "USER"));
+        var card = cards.findActive().getFirst();
+        var owned = new ba.unze.battlecards.model.UserCard(account, card);
+        owned.increment();
+        collection.save(owned);
+        openings.save(new ba.unze.battlecards.model.PackOpening(account, "Test pack", java.util.List.of(card), 90, UUID.randomUUID()));
+        openings.save(new ba.unze.battlecards.model.PackOpening(account, "Test pack", java.util.List.of(card), 90, UUID.randomUUID()));
+        for (String outcome : java.util.List.of("VICTORY", "DEFEAT", "DRAW")) {
+            jdbc.update("""
+                INSERT INTO arena_battles(match_id,account_id,deck_id,deck_name,rival_name,difficulty,outcome,
+                    starting_hp,player_hp,rival_hp,rounds,duration_seconds,deployments,attacks,reward,completed_at,reason)
+                VALUES (?, ?, 1, 'Test deck', 'Rival', 'HARD', ?, 6000, 1000, 1000, 4, 90, 3, 2, 0, now(), 'Test')
+                """, UUID.randomUUID(), account.getId(), outcome);
+        }
+        var result = mvc.perform(get("/profile").with(user(username))).andExpect(status().isOk())
+            .andExpect(content().string(containsString("Collection mastery")))
+            .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Change password")))).andReturn();
+        mvc.perform(get("/profile/settings").with(user(username))).andExpect(status().isOk())
+            .andExpect(content().string(containsString("Change password")))
+            .andExpect(content().string(containsString("data-avatar-form")));
+        mvc.perform(get("/profile/settings")).andExpect(status().is3xxRedirection());
+        var profile = (ba.unze.battlecards.service.PlayerProfileService.Profile) result.getModelAndView().getModel().get("profile");
+        assertEquals(220, profile.stats().experience());
+        assertEquals(2, profile.level().number());
+        assertEquals(70, profile.level().withinLevel());
+        assertEquals(2, profile.stats().packs());
+        assertEquals(3, profile.stats().battles());
+        assertEquals(1, profile.stats().victories());
+        assertEquals(1, profile.stats().defeats());
+        assertEquals(1, profile.stats().draws());
+        assertEquals(2, profile.stats().copies());
+        assertEquals(1, profile.stats().uniqueCards());
+        var boardResult = mvc.perform(get("/leaderboard").with(user(username)).param("q", username))
+            .andExpect(status().isOk()).andExpect(content().string(containsString(username))).andReturn();
+        var board = (ba.unze.battlecards.service.PlayerProfileService.Leaderboard) boardResult.getModelAndView().getModel().get("board");
+        assertEquals(1, board.entries().getTotalElements());
+        assertEquals(profile.stats().rank(), board.entries().getContent().getFirst().stats().rank());
+        assertTrue(board.entries().getContent().getFirst().own());
+        mvc.perform(get("/leaderboard")).andExpect(status().is3xxRedirection());
+    }
+
+    @Test void passwordChangeVerifiesCurrentPasswordAndRevokesLogins() throws Exception {
+        String username = "password_" + UUID.randomUUID().toString().substring(0, 8);
+        mvc.perform(post("/register").with(csrf()).param("username", username).param("password", "Testing123!"))
+            .andExpect(redirectedUrl("/login?registered"));
+        var first = mvc.perform(post("/login").with(csrf()).param("username", username).param("password", "Testing123!")
+                .param("remember-me", "true")).andExpect(redirectedUrl("/")).andReturn();
+        var session = (MockHttpSession) first.getRequest().getSession(false);
+        var remembered = first.getResponse().getCookie("remember-me");
+        assertNotNull(session);
+        assertNotNull(remembered);
+        var other = (MockHttpSession) mvc.perform(post("/login").with(csrf()).param("username", username)
+            .param("password", "Testing123!")).andExpect(redirectedUrl("/")).andReturn().getRequest().getSession(false);
+        mvc.perform(post("/profile/password").session(session).param("currentPassword", "Testing123!")
+            .param("newPassword", "NewTesting123!").param("confirmPassword", "NewTesting123!"))
+            .andExpect(status().isForbidden());
+        mvc.perform(post("/profile/password").session(session).with(csrf()).param("currentPassword", "wrong")
+            .param("newPassword", "NewTesting123!").param("confirmPassword", "NewTesting123!"))
+            .andExpect(redirectedUrl("/profile/settings#security")).andExpect(flash().attributeExists("passwordError"));
+        mvc.perform(post("/profile/password").session(session).with(csrf()).param("currentPassword", "Testing123!")
+            .param("newPassword", "NewTesting123!").param("confirmPassword", "Mismatch123!"))
+            .andExpect(flash().attributeExists("passwordError"));
+        mvc.perform(post("/profile/password").session(session).with(csrf()).param("currentPassword", "Testing123!")
+            .param("newPassword", "NewTesting123!").param("confirmPassword", "NewTesting123!"))
+            .andExpect(redirectedUrl("/login?passwordChanged")).andExpect(cookie().maxAge("remember-me", 0));
+        assertTrue(session.isInvalid());
+        assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM persistent_logins WHERE username = ?", Integer.class, username));
+        mvc.perform(get("/profile").session(other)).andExpect(redirectedUrl("/login?sessionExpired"));
+        mvc.perform(get("/profile").cookie(remembered)).andExpect(status().is3xxRedirection());
+        mvc.perform(post("/login").with(csrf()).param("username", username).param("password", "Testing123!"))
+            .andExpect(redirectedUrl("/login?error"));
+        mvc.perform(post("/login").with(csrf()).param("username", username).param("password", "NewTesting123!"))
+            .andExpect(redirectedUrl("/"));
+    }
     @Test void catalogueCombinesElementRarityAndNameAndGroupsLegacyElements() throws Exception {
         var legacy = cards.save(new ba.unze.battlecards.model.Card(
             "Catalogue Alias Sample", "Ice", ba.unze.battlecards.model.Rarity.RARE, 700, 650, "Test entry", 22));
@@ -414,9 +490,29 @@ class PostgresIntegrationTest {
         BufferedImage avatar = ImageIO.read(new ByteArrayInputStream(saved));
         assertEquals(192, avatar.getWidth());
         assertEquals(192, avatar.getHeight());
+
+        // The browser uploads precisely the selected square, which must retain its framing.
+        BufferedImage crop = new BufferedImage(512, 512, BufferedImage.TYPE_INT_RGB);
+        var graphics = crop.createGraphics();
+        graphics.setColor(java.awt.Color.RED);
+        graphics.fillRect(0, 0, 256, 512);
+        graphics.setColor(java.awt.Color.BLUE);
+        graphics.fillRect(256, 0, 256, 512);
+        graphics.dispose();
+        var croppedJpeg = new ByteArrayOutputStream();
+        ImageIO.write(crop, "JPEG", croppedJpeg);
+        mvc.perform(post("/profile/avatar").session(session).with(csrf().asHeader())
+                .contentType("image/jpeg").content(croppedJpeg.toByteArray()))
+            .andExpect(status().isNoContent());
+        byte[] storedCrop = mvc.perform(get("/profile/avatar").session(session)).andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsByteArray();
+        BufferedImage selected = ImageIO.read(new ByteArrayInputStream(storedCrop));
+        assertEquals(192, selected.getWidth());
+        assertTrue(new java.awt.Color(selected.getRGB(40, 96)).getRed() > 200);
+        assertTrue(new java.awt.Color(selected.getRGB(150, 96)).getBlue() > 200);
         mvc.perform(get("/profile/avatar").with(user("admin").roles("ADMIN"))).andExpect(status().isNotFound());
 
-        mvc.perform(post("/profile/avatar/remove").session(session).with(csrf())).andExpect(redirectedUrl("/profile"));
+        mvc.perform(post("/profile/avatar/remove").session(session).with(csrf())).andExpect(redirectedUrl("/profile/settings"));
         mvc.perform(get("/profile/avatar").session(session)).andExpect(status().isNotFound());
         mvc.perform(post("/logout").session(session).cookie(renewedCookie).with(csrf()))
             .andExpect(redirectedUrl("/login?logout"))

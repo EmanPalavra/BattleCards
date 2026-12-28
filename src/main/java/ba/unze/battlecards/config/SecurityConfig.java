@@ -5,11 +5,14 @@ import org.springframework.context.annotation.*;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.core.userdetails.*;
+import org.springframework.security.core.session.SessionRegistry;
+import org.springframework.security.core.session.SessionRegistryImpl;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.rememberme.JdbcTokenRepositoryImpl;
 import org.springframework.security.web.authentication.rememberme.PersistentTokenRepository;
+import org.springframework.security.web.session.HttpSessionEventPublisher;
 @Configuration
 public class SecurityConfig {
     @Bean PasswordEncoder passwordEncoder(){return new BCryptPasswordEncoder();}
@@ -24,7 +27,11 @@ public class SecurityConfig {
         return repository;
     }
 
-    @Bean SecurityFilterChain securityFilterChain(HttpSecurity http, PersistentTokenRepository rememberMeTokens)
+    @Bean SessionRegistry sessionRegistry() { return new SessionRegistryImpl(); }
+    @Bean HttpSessionEventPublisher sessionEventPublisher() { return new HttpSessionEventPublisher(); }
+
+    @Bean SecurityFilterChain securityFilterChain(HttpSecurity http, PersistentTokenRepository rememberMeTokens,
+                                             SessionRegistry sessions)
             throws Exception {
         http.authorizeHttpRequests(auth -> auth
             .requestMatchers("/login","/register","/css/**","/js/**","/images/**","/error").permitAll()
@@ -33,6 +40,8 @@ public class SecurityConfig {
             .formLogin(login -> login.loginPage("/login").defaultSuccessUrl("/",true).permitAll())
             .rememberMe(remember -> remember.tokenRepository(rememberMeTokens)
                 .tokenValiditySeconds(Math.toIntExact(Duration.ofDays(30).toSeconds())))
+            .sessionManagement(session -> session.maximumSessions(-1).sessionRegistry(sessions)
+                .expiredUrl("/login?sessionExpired"))
             .logout(logout -> logout.logoutSuccessUrl("/login?logout"));
         return http.build();
     }
