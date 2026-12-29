@@ -99,6 +99,8 @@ public class PlayerController {
     public String packs(Model model) {
         var data = shop.shop();
         model.addAttribute("packs", data.packs());
+        model.addAttribute("firstEditionPacks", data.packs().stream().filter(pack -> !pack.getCover().isExpansion()).toList());
+        model.addAttribute("expansionPacks", data.packs().stream().filter(pack -> pack.getCover().isExpansion()).toList());
         model.addAttribute("previewCards", data.cards());
         model.addAttribute("pools", data.pools());
         model.addAttribute("premiumOdds", data.premiumOdds());

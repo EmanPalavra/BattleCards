@@ -40,24 +40,3 @@ if (artSelect) {
     preview.className = 'artwork editor-art art-' + artSelect.value;
   });
 }
-
-const foilTarget = '.pack-tile';
-document.addEventListener('pointermove', event => {
-  if (event.pointerType === 'touch' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const item = event.target.closest(foilTarget);
-  if (!item) return;
-  const surface = item.querySelector('.pack-visual');
-  const bounds = surface.getBoundingClientRect();
-  const x = Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width));
-  const y = Math.max(0, Math.min(1, (event.clientY - bounds.top) / bounds.height));
-  item.style.setProperty('--glint-x', (x * 100).toFixed(1) + '%');
-  item.style.setProperty('--glint-y', (y * 100).toFixed(1) + '%');
-  item.style.setProperty('--tilt-x', ((.5 - y) * 12).toFixed(1) + 'deg');
-  item.style.setProperty('--tilt-y', ((x - .5) * 21).toFixed(1) + 'deg');
-});
-
-document.addEventListener('pointerout', event => {
-  const item = event.target.closest(foilTarget);
-  if (!item || (event.relatedTarget instanceof Node && item.contains(event.relatedTarget))) return;
-  ['--glint-x', '--glint-y', '--tilt-x', '--tilt-y'].forEach(property => item.style.removeProperty(property));
-});

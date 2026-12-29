@@ -1,12 +1,12 @@
 (() => {
   const rarities = {
-    common: { turn: 390, cue: 220, gain: .50 },
-    rare: { turn: 440, cue: 400, gain: .53 },
-    'super-rare': { turn: 520, cue: 620, gain: .57 },
-    'ultra-rare': { turn: 610, cue: 930, gain: .61, rings: 1 },
-    'secret-rare': { turn: 700, cue: 1230, gain: .64, rings: 1, sparks: 4 },
-    'ultimate-rare': { turn: 850, cue: 1490, gain: .67, rings: 1, sparks: 5 },
-    'astral-rare': { turn: 1290, cue: 2240, gain: .70, rings: 2, sparks: 9, lead: 190 }
+    common: { turn: 390, cue: 270, gain: .39, lead: 65 },
+    rare: { turn: 440, cue: 670, gain: .49, lead: 70 },
+    'super-rare': { turn: 520, cue: 970, gain: .55, lead: 75 },
+    'ultra-rare': { turn: 670, cue: 1440, gain: .65, rings: 1, lead: 75 },
+    'secret-rare': { turn: 850, cue: 1940, gain: .70, rings: 1, sparks: 4, lead: 330 },
+    'ultimate-rare': { turn: 960, cue: 1950, gain: .76, rings: 1, sparks: 5, lead: 180 },
+    'astral-rare': { turn: 1370, cue: 3120, gain: .77, rings: 2, sparks: 9, lead: 475 }
   };
   const tierOrder = Object.keys(rarities);
   const claimForm = document.querySelector('[data-claim-coins]');
@@ -25,7 +25,7 @@
     claimButton.setAttribute('aria-disabled', String(busy || shopBusy));
   }
 
-  function watchFoil(surface, foil, isActive) {
+  function watchFoil(surface, foil, isActive, tilt = { x: 0, y: 0, rangeX: 10, rangeY: 12 }) {
     const reset = () => {
       foil.removeAttribute('data-reflecting');
       for (const property of ['--inspect-x', '--inspect-y', '--light-x', '--light-y']) {
@@ -38,8 +38,8 @@
       const x = Math.min(1, Math.max(0, (event.clientX - left) / width));
       const y = Math.min(1, Math.max(0, (event.clientY - top) / height));
       foil.setAttribute('data-reflecting', '');
-      foil.style.setProperty('--inspect-x', ((.5 - y) * 10) + 'deg');
-      foil.style.setProperty('--inspect-y', ((x - .5) * 12) + 'deg');
+      foil.style.setProperty('--inspect-x', (tilt.x + (.5 - y) * tilt.rangeX) + 'deg');
+      foil.style.setProperty('--inspect-y', (tilt.y + (x - .5) * tilt.rangeY) + 'deg');
       foil.style.setProperty('--light-x', (x * 100) + '%');
       foil.style.setProperty('--light-y', (y * 100) + '%');
     });
@@ -54,7 +54,7 @@
 
     seal.addEventListener('pointerdown', event => {
       if (!event.isPrimary || event.button !== 0 || !starts()) return;
-      gesture = { pointer: event.pointerId, x: event.clientX, width: seal.offsetWidth, ready: false };
+      gesture = { pointer: event.pointerId, x: event.clientX, width: seal.offsetWidth, ready: false, direction: 1 };
       ignoreClick = false;
       seal.setPointerCapture(event.pointerId);
     });
@@ -62,25 +62,32 @@
     function clearGesture(event) {
       if (gesture?.pointer !== event.pointerId) return;
       const finish = event.type === 'pointerup' && gesture.ready;
+      const direction = gesture.direction;
       if (event.type === 'pointerup' && event.pointerType !== 'mouse') packSounds.unlock();
       gesture = undefined;
       wrapper.removeAttribute('data-gripped');
       seal.style.removeProperty('--tear-progress');
       seal.style.removeProperty('--tear-from');
-      if (finish) void rip(true);
+      wrapper.style.removeProperty('--grip-progress');
+      wrapper.style.removeProperty('--grip-bend');
+      if (finish) void rip(true, direction);
     }
 
     seal.addEventListener('pointermove', event => {
       if (gesture?.pointer !== event.pointerId) return;
       const distance = event.clientX - gesture.x;
-      const progress = Math.abs(distance) / (gesture.width * .57);
+      const progress = Math.min(1, Math.abs(distance) / (gesture.width * .57));
+      gesture.direction = distance < 0 ? -1 : 1;
       if (Math.abs(distance) > 8) ignoreClick = true;
       seal.style.setProperty('--tear-progress', Math.min(1, progress) * 100 + '%');
       seal.style.setProperty('--tear-from', distance < 0 ? 'right' : 'left');
+      wrapper.style.setProperty('--grip-progress', progress.toFixed(3));
+      wrapper.style.setProperty('--grip-bend', (gesture.direction * progress * 4).toFixed(2) + 'deg');
       gesture.ready ||= progress >= 1;
       if (gesture.ready && event.pointerType === 'mouse') {
+        const direction = gesture.direction;
         clearGesture(event);
-        rip(true);
+        rip(true, direction);
       }
     });
 
@@ -167,82 +174,94 @@
     packSounds.stop(...packAudio);
     if (packSounds.reduced() || document.hidden || !claimButton.animate) {
       walletNumber.textContent = balance;
-      void packSounds.play('coins/settle', 'coins', .44);
+      void packSounds.play('coins/settle', 'coins', .64);
       return;
     }
     const start = Number(walletNumber.textContent);
     const origin = claimButton.querySelector('.reward-coin').getBoundingClientRect();
-    const target = wallet.getBoundingClientRect();
+    const target = wallet.querySelector('.wallet-coin').getBoundingClientRect();
     const layer = document.createElement('div');
     layer.className = 'reward-flight';
     layer.setAttribute('aria-hidden', 'true');
     document.body.append(layer);
     const animations = [];
-    const count = 5;
-    const flightDuration = 470;
-    const launchDelay = 16;
-    const flightStep = 22;
-    const launchStep = 48;
-    const firstArrival = flightDuration + launchDelay;
-    const lastArrival = firstArrival + (count - 1) * (flightStep + launchStep);
+    const count = 7;
+    const flightDuration = 550;
+    const launchDelay = 12;
+    const flightStep = 11;
+    const launchStep = 64;
     const endX = Math.min(innerWidth - 18, Math.max(18, target.left + target.width / 2));
     const endY = Math.min(innerHeight - 22, Math.max(24, target.top + target.height / 2));
     const cancel = () => animations.forEach(animation => animation.cancel());
     const abort = new AbortController();
     const options = { signal: abort.signal };
     window.addEventListener('pagehide', cancel, options);
+    window.addEventListener('resize', cancel, options);
     document.addEventListener('packmotionchange', () => { if (packSounds.reduced()) cancel(); }, options);
     document.addEventListener('visibilitychange', () => { if (document.hidden) cancel(); }, options);
     claimButton.classList.add('claim-confirmed');
-    void packSounds.play('coins/movement', 'coins', .59);
-
-    let frame;
-    function countBalance() {
-      const elapsed = animations[0].currentTime ?? 0;
-      const progress = Math.max(0, Math.min(1, (elapsed - firstArrival) / (lastArrival - firstArrival)));
-      const amount = String(Math.round(start + (balance - start) * progress));
-      if (walletNumber.textContent !== amount) walletNumber.textContent = amount;
-      if (progress < 1) frame = requestAnimationFrame(countBalance);
-    }
+    void packSounds.play('coins/movement', 'coins', .64);
+    let landed = 0;
 
     try {
       const flights = Array.from({ length: count }, (_, index) => {
         const coin = claimButton.querySelector('.reward-coin').cloneNode(true);
         layer.append(coin);
+        const radius = coin.offsetWidth / 2;
         const x = origin.left + origin.width / 2;
         const y = origin.top + origin.height / 2;
-        const fan = (index - 2) * 15;
-        const arc = 29 + Math.abs(fan) * .62;
+        const fan = (index - (count - 1) / 2) * 17;
+        const arc = 42 + Math.abs(fan) * .68;
         const bend = Math.max(15, y - arc);
         const spin = index % 2 === 0 ? 1 : -1;
         const pose = (left, top, turn, scale) =>
-          'translate3d(' + (left - 15) + 'px,' + (top - 15) + 'px,0) rotateY(' + turn * spin + 'deg) rotateZ('
+          'perspective(650px) translate3d(' + (left - radius) + 'px,' + (top - radius) + 'px,0) rotateY(' + turn * spin + 'deg) rotateZ('
           + fan * .8 + 'deg) scale(' + scale + ')';
         const animation = coin.animate([
           { transform: pose(x, y, 0, .55), opacity: 0, easing: 'cubic-bezier(.15,.6,.3,1)' },
-          { transform: pose(x + fan, bend, 175, 1), opacity: 1, offset: .28, easing: 'cubic-bezier(.5,.03,.68,.42)' },
-          { transform: pose(endX + fan * .25, endY - 5, 355, .7), opacity: 1, offset: .92 },
-          { transform: pose(endX, endY, 385, .42), opacity: 0 }
+          { transform: pose(x + fan, bend, 190, 1), opacity: 1, offset: .28, easing: 'cubic-bezier(.5,.03,.68,.42)' },
+          { transform: pose(endX + fan * .2, endY - 5, 515, .7), opacity: 1, offset: .92 },
+          { transform: pose(endX, endY, 540, .42), opacity: 0 }
         ], { duration: flightDuration + index * flightStep, delay: launchDelay + index * launchStep, fill: 'both' });
         animations.push(animation);
         return animation.finished.then(() => {
-          packSounds.vary('coins/contact', 4, 'coins', .49);
+          landed++;
+          wallet.dataset.collecting = '';
+          walletNumber.textContent = String(start + Math.round((balance - start) * landed / count));
+          packSounds.vary('coins/contact', 4, 'coins', .44 + .035 * landed);
         });
       });
-      frame = requestAnimationFrame(countBalance);
       await Promise.allSettled(flights);
       if (animations.every(animation => animation.playState === 'finished')) {
-        void packSounds.play('coins/settle', 'coins', .58);
-        wallet.animate([
+        void packSounds.play('coins/settle', 'coins', .70);
+        const ring = document.createElement('span');
+        ring.className = 'reward-ring';
+        ring.style.left = endX - 18 + 'px';
+        ring.style.top = endY - 18 + 'px';
+        const credit = document.createElement('span');
+        credit.className = 'reward-credit';
+        credit.style.left = Math.max(8, Math.min(innerWidth - 85, endX - 12)) + 'px';
+        credit.style.top = Math.min(innerHeight - 35, endY + 21) + 'px';
+        credit.textContent = '+' + (balance - start);
+        layer.append(ring, credit);
+        animations.push(wallet.animate([
           { transform: 'scale(1)' }, { transform: 'scale(1.065)', offset: .31 }, { transform: 'scale(1)' }
-        ], { duration: 260, easing: 'ease-out' });
+        ], { duration: 260, easing: 'ease-out' }),
+        ring.animate([
+          { transform: 'scale(.65)', opacity: .9 }, { transform: 'scale(1.7)', opacity: 0 }
+        ], { duration: 430, easing: 'ease-out' }),
+        credit.animate([
+          { transform: 'translateY(0)', opacity: 0 }, { transform: 'translateY(7px)', opacity: 1, offset: .2 },
+          { transform: 'translateY(19px)', opacity: 1, offset: .65 }, { transform: 'translateY(26px)', opacity: 0 }
+        ], { duration: 510, easing: 'ease-out' }));
+        await Promise.allSettled(animations.map(animation => animation.finished));
       }
     } finally {
-      cancelAnimationFrame(frame);
       cancel();
       abort.abort();
       layer.remove();
       claimButton.classList.remove('claim-confirmed');
+      wallet.removeAttribute('data-collecting');
       walletNumber.textContent = String(balance);
     }
   }
@@ -306,6 +325,7 @@
 
   function setUpOpening(panel) {
     const stage = panel.querySelector('[data-stage]');
+    const scene = panel.querySelector('[data-scene]');
     const wrapper = panel.querySelector('[data-wrapper]');
     const seal = panel.querySelector('[data-seal]');
     const stack = panel.querySelector('[data-stack]');
@@ -328,7 +348,8 @@
 
     const phase = () => panel.dataset.phase;
     const resetTilt = watchFoil(wrapper, panel.querySelector('[data-wrapper-tilt]'),
-      () => phase() === 'sealed' && !wrapper.hasAttribute('data-gripped'));
+      () => phase() === 'sealed' && !wrapper.hasAttribute('data-gripped'),
+      { x: 5, y: -5, rangeX: 19, rangeY: 44 });
 
     function cue(delay, action) {
       const timer = window.setTimeout(() => {
@@ -346,6 +367,7 @@
       effects.replaceChildren();
       panel.removeAttribute('data-astral');
       panel.removeAttribute('data-unveiling');
+      panel.removeAttribute('data-deal-ready');
       for (const card of cards) card.removeAttribute('data-glint');
     }
 
@@ -357,13 +379,37 @@
       return true;
     }
 
-    async function rip(gripped = false) {
+    // Measure the real stack position before switching layout, so every dealt card
+    // starts in the same place, including on narrow screens where the hand wraps.
+    function prepareDeal() {
+      const from = stack.getBoundingClientRect();
+      const initial = scene.getBoundingClientRect();
+      const originX = from.left + from.width / 2 - initial.left;
+      const originY = from.top + from.height / 2 - initial.top;
+      const width = stack.offsetWidth;
+      scene.style.setProperty('--stack-anchor-x', originX + 'px');
+      scene.style.setProperty('--stack-anchor-y', originY + 'px');
+      panel.dataset.phase = 'dealing';
+      wrapper.hidden = true;
+      hand.hidden = false;
+      const target = scene.getBoundingClientRect();
+      cards.forEach(card => {
+        const bounds = card.getBoundingClientRect();
+        card.style.setProperty('--deal-origin-x', originX + target.left - bounds.left - bounds.width / 2 + 'px');
+        card.style.setProperty('--deal-origin-y', originY + target.top - bounds.top - bounds.height / 2 + 'px');
+        card.style.setProperty('--deal-scale', Math.max(.58, Math.min(1.25, width / bounds.width)).toFixed(3));
+      });
+      panel.dataset.dealReady = '';
+    }
+
+    async function rip(gripped = false, direction = 1) {
       if (phase() !== 'sealed' || shopBusy) return;
       packSounds.unlock();
       cancelStage(gripped);
       const ticket = revision;
       const focusWasOnSeal = [ripButton, seal].includes(document.activeElement);
       setOpeningBusy(true);
+      wrapper.style.setProperty('--rip-direction', String(direction));
       panel.dataset.phase = 'tearing';
       ripButton.hidden = true;
       seal.hidden = true;
@@ -371,31 +417,45 @@
       resetTilt();
       status.textContent = 'Opening your pack…';
       const animated = !packSounds.reduced();
+      // Keep the stage visible when the opening button is below the pack.
+      const stageBounds = stage.getBoundingClientRect();
+      if (stageBounds.top < 8 || stageBounds.bottom > innerHeight - 8) {
+        stage.scrollIntoView({ block: 'center', behavior: 'instant' });
+      }
 
       if (animated) {
-        stack.hidden = false;
         if (!gripped) packSounds.vary('packs/rustle', 3, 'foil', .43);
-        cue(103, () => packSounds.play('packs/tear', 'foil', .70));
-        cue(346, () => packSounds.play('packs/separate', 'foil', .53));
-        cue(435, () => packSounds.play('packs/shimmer', 'foil', .34));
+        cue(80, () => packSounds.play('packs/tear', 'foil', .78));
+        cue(460, () => packSounds.play('packs/separate', 'foil', .57));
         await waitForAnimations(panel.querySelector('[data-strip]'), panel.querySelector('[data-wrapper-body]'));
+        if (ticket !== revision) return;
+
+        panel.dataset.phase = 'extracting';
+        status.textContent = 'Drawing cards from the opened pack.';
+        stack.hidden = false;
+        packSounds.vary('cards/slide', 3, 'card', .55);
+        cue(340, () => packSounds.play('packs/shimmer', 'foil', .39));
+        cue(460, () => packSounds.vary('packs/rustle', 3, 'foil', .39));
+        await waitForAnimations(stack, panel.querySelector('[data-wrapper-body]'));
       } else {
         void packSounds.play('packs/tear', 'foil', .62);
       }
       if (ticket !== revision) return;
 
-      panel.dataset.phase = 'dealing';
-      wrapper.hidden = true;
-      stack.hidden = true;
-      hand.hidden = false;
       if (animated && !packSounds.reduced()) {
+        prepareDeal();
         packSounds.vary('cards/slide', 3, 'card', .62);
         cue(205, () => packSounds.vary('cards/slide', 3, 'card', .51));
-        cue(455, () => packSounds.play('cards/stack', 'card', .52));
-        await waitForAnimations(...cards);
+        cue(565, () => packSounds.play('cards/stack', 'card', .52));
+        await waitForAnimations(stack, ...cards);
+      } else {
+        wrapper.hidden = true;
+        hand.hidden = false;
       }
       if (ticket !== revision) return;
 
+      stack.hidden = true;
+      panel.removeAttribute('data-deal-ready');
       panel.dataset.phase = 'revealing';
       allButton.hidden = false;
       status.textContent = '0 of ' + cards.length + ' revealed. Choose a card or reveal all.';
@@ -460,14 +520,14 @@
       const soundAt = Math.max(0, faceAt - (motion.lead || 0));
 
       if (shouldAnimate) {
-        cue(Math.round(motion.turn * .27), () => packSounds.vary('cards/flip', 3, 'card', .52));
+        cue(Math.round(motion.turn * .27), () => packSounds.vary('cards/flip', 3, 'card', tier === 'common' ? .60 : .41));
         cue(faceAt, () => {
           if (tier !== 'common') {
             card.dataset.glint = '';
             burst(effects, card, tier, motion);
           }
         });
-        cue(motion.turn - 65, () => packSounds.play('cards/place', 'card', .43));
+        cue(motion.turn - 65, () => packSounds.play('cards/place', 'card', .38));
       }
       cue(soundAt, () => packSounds.play('rarity/' + tier, 'rarity', motion.gain));
 
@@ -493,6 +553,9 @@
       if (phase() === 'complete' || phase() === 'resetting' || (!skip && shopBusy)) return;
       const moveFocus = [skipButton, allButton, ripButton, seal].includes(document.activeElement);
       const busyWithShop = shopBusy;
+      const unseen = cards.filter(card => !card.hasAttribute('data-flipped'));
+      const bestUnseen = unseen.reduce((best, card) => !best || tierOrder.indexOf(card.dataset.tier)
+        > tierOrder.indexOf(best.dataset.tier) ? card : best, null);
       if (!busyWithShop) packSounds.unlock();
       cancelStage();
       setOpeningBusy(false);
@@ -508,7 +571,20 @@
           { duration: 190, easing: 'ease-out' });
         void packSounds.play('cards/stack', 'card', .46);
       }
-      complete('', moveFocus, skip ? 80 : 190);
+      let confirmationDelay = skip ? 80 : 190;
+      if (!skip && bestUnseen && !busyWithShop) {
+        const tier = bestUnseen.dataset.tier;
+        const motion = rarities[tier];
+        cue(100, () => {
+          packSounds.play('rarity/' + tier, 'rarity', motion.gain);
+          if (!packSounds.reduced() && tier !== 'common') {
+            bestUnseen.dataset.glint = '';
+            burst(effects, bestUnseen, tier, motion);
+          }
+        });
+        confirmationDelay = motion.cue + 140;
+      }
+      complete('', moveFocus, confirmationDelay);
       if (busyWithShop) {
         timers.forEach(timer => clearTimeout(timer));
         timers.clear();
@@ -517,8 +593,7 @@
 
     cards.forEach((card, index) => {
       const fanPosition = (2 * index - cards.length + 1) / Math.max(1, cards.length - 1);
-      card.style.setProperty('--deal-delay', index * 49 + 'ms');
-      card.style.setProperty('--deal-offset', -fanPosition * 44 + 'px');
+      card.style.setProperty('--deal-delay', index * 61 + 'ms');
       card.style.setProperty('--fan-angle', fanPosition * 2.3 + 'deg');
       card.style.setProperty('--fan-offset', Math.abs(fanPosition) * 6 + 'px');
       watchFoil(card, card.querySelector('[data-inspect]'),
@@ -585,7 +660,7 @@
     ripButton.addEventListener('click', () => void rip());
     skipButton.addEventListener('click', () => showAll(true));
     allButton.addEventListener('click', () => showAll(false));
-    packSounds.preload([...new Set(cards.map(card => 'rarity/' + card.dataset.tier))]);
+      packSounds.preload(tierOrder.map(tier => 'rarity/' + tier));
     stage.hidden = false;
     panel.querySelector('[data-controls]').hidden = false;
     status.textContent = 'Drag across the seal or press Rip Open.';

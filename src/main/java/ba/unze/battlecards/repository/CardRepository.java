@@ -58,6 +58,10 @@ public interface CardRepository extends JpaRepository<Card, Long> {
     @Query("select c from Card c where c.retired is not true order by c.name, c.id")
     List<Card> findActive();
 
+    @Query(value = "select * from cards where retired is not true and rarity in ('ASTRAL_RARE', 'ULTIMATE_RARE') " + ORDER,
+           nativeQuery = true)
+    List<Card> findFeaturedCards();
+
     @Query("select c from Card c where c.retired is not true or exists "
         + "(select uc.id from UserCard uc where uc.card = c and uc.account.username = :username)")
     List<Card> findActiveOrOwned(@Param("username") String username);

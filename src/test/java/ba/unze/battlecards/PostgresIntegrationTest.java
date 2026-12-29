@@ -28,6 +28,37 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("test")
 @EnabledIfEnvironmentVariable(named="BATTLECARDS_RUN_IT",matches="true")
 class PostgresIntegrationTest {
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void overviewFeaturesEveryActiveAstralAndUltimateCard() throws Exception {
+        var astral = ba.unze.battlecards.model.Rarity.ASTRAL_RARE;
+        var ultimate = ba.unze.battlecards.model.Rarity.ULTIMATE_RARE;
+        var newCard = cards.saveAndFlush(ba.unze.battlecards.model.Card.custom(
+            "Featured test card", "Ember", ultimate, 1000, 1000, "Test", 0));
+        var retired = ba.unze.battlecards.model.Card.custom(
+            "Retired featured test card", "Ember", astral, 1000, 1000, "Test", 1);
+        retired.retire();
+        cards.saveAndFlush(retired);
+        var expected = cards.findActive().stream()
+            .filter(card -> card.getRarity() == astral || card.getRarity() == ultimate)
+            .map(ba.unze.battlecards.model.Card::getId).collect(java.util.stream.Collectors.toSet());
+
+        var result = mvc.perform(get("/").with(user("admin").roles("ADMIN")))
+            .andExpect(status().isOk()).andExpect(content().string(containsString("data-featured-original")))
+            .andExpect(content().string(containsString("data-pack-showcase")))
+            .andExpect(content().string(containsString("pack-stage-tilt")))
+            .andExpect(content().string(org.hamcrest.Matchers.not(containsString("data-featured-toggle"))))
+            .andExpect(content().string(org.hamcrest.Matchers.not(containsString("View catalogue"))))
+            .andReturn();
+        var featured = (java.util.List<?>) result.getModelAndView().getModel().get("featuredCards");
+        var actual = featured.stream().map(card -> ((ba.unze.battlecards.model.Card) card).getId()).toList();
+        assertEquals(expected, new java.util.HashSet<>(actual));
+        assertEquals(expected.size(), actual.size());
+        assertTrue(actual.contains(newCard.getId()));
+        assertFalse(actual.contains(retired.getId()));
+        assertTrue(actual.size() > 4);
+    }
+
     @Test void playerProfileProgressAndLeaderboardUsePersistedActivity() throws Exception {
         String username = "progress_" + UUID.randomUUID().toString().substring(0, 8);
         var account = users.save(new ba.unze.battlecards.model.UserAccount(username, "hash", "USER"));
@@ -520,6 +551,29 @@ class PostgresIntegrationTest {
         mvc.perform(get("/profile").cookie(renewedCookie)).andExpect(status().is3xxRedirection());
     }
 
+    @Test void shopSoundAssetsArePlayable() throws Exception {
+        var names = new java.util.ArrayList<>(java.util.List.of(
+            "packs/tear", "packs/separate", "packs/shimmer", "cards/stack", "cards/place",
+            "coins/movement", "coins/settle", "interface/confirm", "rarity/common", "rarity/rare",
+            "rarity/super-rare", "rarity/ultra-rare", "rarity/secret-rare", "rarity/ultimate-rare",
+            "rarity/astral-rare"));
+        for (int i = 1; i <= 3; i++) {
+            names.add("packs/rustle-" + i);
+            names.add("cards/slide-" + i);
+            names.add("cards/flip-" + i);
+        }
+        for (int i = 1; i <= 4; i++) names.add("coins/contact-" + i);
+        for (String name : names) {
+            byte[] bytes = mvc.perform(get("/audio/shop-v2/" + name + ".wav").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+            try (var clip = javax.sound.sampled.AudioSystem.getAudioInputStream(new ByteArrayInputStream(bytes))) {
+                assertEquals(32000f, clip.getFormat().getSampleRate(), name);
+                assertEquals(2, clip.getFormat().getChannels(), name);
+                assertTrue(clip.getFrameLength() > 0, name);
+            }
+        }
+    }
+
     @Test void fullUserAndAdminWorkflow() throws Exception {
         String username="test_"+UUID.randomUUID().toString().substring(0,8);
         mvc.perform(get("/")).andExpect(status().is3xxRedirection());
@@ -530,7 +584,22 @@ class PostgresIntegrationTest {
         mvc.perform(get("/").with(user(username))).andExpect(status().isOk());
         mvc.perform(get("/cards").with(user(username))).andExpect(status().isOk())
             .andExpect(content().string(containsString("Starfall Nautilus")));
-        mvc.perform(get("/packs").with(user(username))).andExpect(status().isOk());
+        var shopPage = mvc.perform(get("/packs").with(user(username))).andExpect(status().isOk())
+            .andExpect(content().string(containsString("shop-grid-core")))
+            .andExpect(content().string(containsString("shop-grid-expansion")))
+            .andExpect(content().string(containsString("data-pool-search")))
+            .andExpect(content().string(containsString("Premium slot odds")))
+            .andExpect(content().string(containsString("data-pack-purchase")))
+            .andExpect(content().string(containsString("currency-coin")))
+            .andExpect(content().string(containsString("booster-back")))
+            .andExpect(content().string(containsString("booster-edge-right")))
+            .andExpect(content().string(containsString("--card-count:")))
+            .andReturn();
+        var corePacks = (java.util.List<?>) shopPage.getModelAndView().getModel().get("firstEditionPacks");
+        var expansionPacks = (java.util.List<?>) shopPage.getModelAndView().getModel().get("expansionPacks");
+        assertTrue(corePacks.stream().allMatch(pack -> !((ba.unze.battlecards.model.Pack) pack).getCover().isExpansion()));
+        assertTrue(expansionPacks.stream().allMatch(pack -> ((ba.unze.battlecards.model.Pack) pack).getCover().isExpansion()));
+        assertEquals(packs.findActive().size(), corePacks.size() + expansionPacks.size());
         assertEquals(500, users.findByUsername(username).orElseThrow().getCoins());
         mvc.perform(post("/packs/daily-coins").with(user(username)).with(csrf())).andExpect(redirectedUrl("/packs"));
         mvc.perform(post("/packs/daily-coins").with(user(username)).with(csrf())).andExpect(redirectedUrl("/packs"));
@@ -541,7 +610,10 @@ class PostgresIntegrationTest {
             .andExpect(redirectedUrl("/packs")).andReturn();
         var opening = (CollectionService.OpeningResult) purchase.getFlashMap().get("opening");
         mvc.perform(get("/packs").with(user(username)).flashAttrs(purchase.getFlashMap()))
-            .andExpect(status().isOk()).andExpect(content().string(containsString("New to collection")));
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("New to collection")))
+            .andExpect(content().string(containsString("opening-mouth")))
+            .andExpect(content().string(containsString("stack-paper")));
         mvc.perform(post("/packs/{id}/open",pack.getId()).with(user(username)).with(csrf()).param("purchaseKey", purchaseKey))
             .andExpect(redirectedUrl("/packs")).andExpect(flash().attributeExists("error"));
         int rewards = opening.rewards().stream().mapToInt(CollectionMilestone::getCoins).sum();

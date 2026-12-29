@@ -25,7 +25,7 @@ const packSounds = (() => {
   const decoded = new Map();
   const groups = new Map([
     ['foil', { limit: 2 }], ['card', { limit: 2 }], ['rarity', { limit: 1 }],
-    ['coins', { limit: 3 }], ['confirmation', { limit: 1 }]
+    ['coins', { limit: 4 }], ['confirmation', { limit: 1 }]
   ]);
   const lastVariation = new Map();
   let context;
@@ -77,7 +77,8 @@ const packSounds = (() => {
 
   function request(name) {
     if (!downloaded.has(name)) {
-      downloaded.set(name, fetch(root + name + '.ogg', { cache: 'force-cache' })
+      downloaded.set(name, fetch(root + 'shop-v2/' + name + '.wav', { cache: 'force-cache' })
+        .then(response => response.ok ? response : fetch(root + name + '.ogg', { cache: 'force-cache' }))
         .then(response => response.ok ? response.arrayBuffer() : null)
         .catch(() => null));
     }
@@ -108,8 +109,11 @@ const packSounds = (() => {
       effects = context.createGain();
       master = context.createGain();
       const limiter = context.createDynamicsCompressor();
-      limiter.threshold.value = -10;
-      limiter.ratio.value = 4;
+      limiter.threshold.value = -9;
+      limiter.knee.value = 8;
+      limiter.ratio.value = 5;
+      limiter.attack.value = .003;
+      limiter.release.value = .16;
       effects.connect(master).connect(limiter).connect(context.destination);
       master.gain.value = settings.master / 100;
       effects.gain.value = settings.effects / 100;
@@ -146,8 +150,11 @@ const packSounds = (() => {
     const generation = group.generation;
     const requestedAt = performance.now();
     const clip = await buffer(name);
+    if (context.state === 'suspended' && audible() && generation === group.generation) {
+      await context.resume().catch(() => {});
+    }
     if (!clip || generation !== group.generation || !audible()
-        || context.state !== 'running' || performance.now() - requestedAt > 160) return;
+        || context.state !== 'running' || performance.now() - requestedAt > 220) return;
 
     while (group.active.size >= group.limit) release(group, group.active.values().next().value);
     const source = context.createBufferSource();
@@ -178,7 +185,9 @@ const packSounds = (() => {
     'packs/tear', 'packs/separate', 'packs/shimmer', 'cards/stack', 'cards/place',
     'coins/movement', 'coins/settle', 'interface/confirm',
     ...['packs/rustle', 'cards/slide', 'cards/flip'].flatMap(name => [1, 2, 3].map(index => name + '-' + index)),
-    ...[1, 2, 3, 4].map(index => 'coins/contact-' + index)
+    ...[1, 2, 3, 4].map(index => 'coins/contact-' + index),
+    ...['common', 'rare', 'super-rare', 'ultra-rare', 'secret-rare', 'ultimate-rare', 'astral-rare']
+      .map(tier => 'rarity/' + tier)
   ];
   if (supported) {
     const load = () => preload(essentials);

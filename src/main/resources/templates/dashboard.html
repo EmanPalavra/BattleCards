@@ -15,32 +15,47 @@
     <a class="button primary" th:href="@{/packs}">Explore packs <span>→</span></a>
   </div>
 </section>
-<section class="overview-section" aria-labelledby="featured-packs-title">
+<section class="overview-section featured-packs-section" aria-labelledby="featured-packs-title">
   <div class="section-heading">
     <h2 id="featured-packs-title">Featured booster packs</h2>
     <a class="text-link" th:href="@{/packs}">Pack shop <span aria-hidden="true">↗</span></a>
   </div>
   <p class="empty" th:if="${featuredPacks.isEmpty()}">No packs are currently available.</p>
-  <div class="overview-grid" th:unless="${featuredPacks.isEmpty()}">
+  <div class="overview-grid featured-pack-grid" th:unless="${featuredPacks.isEmpty()}" data-pack-showcase>
     <a class="overview-pack" th:each="pack : ${featuredPacks}" th:data-cover="${pack.cover.fileName}"
        th:href="@{/packs} + '#pack-' + ${pack.id}">
-      <div class="overview-pack-art"><div th:replace="~{fragments :: booster(${pack})}"></div></div>
+      <div class="overview-pack-art" aria-hidden="true">
+        <div class="pack-stage-backdrop" th:classappend="'cover-' + ${pack.cover.fileName}"></div>
+        <div class="pack-stage-glow"></div>
+        <div class="pack-stage-platform"></div>
+        <div class="pack-stage-particles"><i></i><i></i><i></i><i></i></div>
+        <div class="pack-stage-float"><div class="pack-stage-tilt"><div th:replace="~{fragments :: booster(${pack})}"></div></div></div>
+      </div>
       <div class="overview-pack-details">
         <h3 th:text="${pack.name}">Booster pack</h3>
-        <span class="overview-pack-price" th:text="|${pack.price} coins|">90 coins</span>
-        <span class="overview-pack-arrow" aria-hidden="true">↗</span>
+        <p class="overview-pack-theme" th:text="${pack.cover.theme}">Fire, forges and volcanic beasts</p>
+        <div class="overview-pack-meta">
+          <span class="overview-pack-price"><span th:replace="~{fragments :: coin('overview-pack-coin')}"></span><span th:text="|${pack.price} coins|">90 coins</span></span>
+          <span class="overview-pack-size" th:text="|${pack.cardCount} cards|">5 cards</span>
+          <span class="overview-pack-arrow" aria-hidden="true">&#8599;</span>
+        </div>
       </div>
     </a>
   </div>
 </section>
-<section class="overview-section" aria-labelledby="featured-cards-title">
+<section class="overview-section featured-cards-section" aria-labelledby="featured-cards-title" data-featured-showcase>
   <div class="section-heading">
     <h2 id="featured-cards-title">Featured cards</h2>
-    <a class="text-link" th:href="@{/cards}">View catalogue <span aria-hidden="true">↗</span></a>
   </div>
-  <p class="empty" th:if="${featuredCards.isEmpty()}">No cards are currently available.</p>
-  <div class="overview-grid" th:unless="${featuredCards.isEmpty()}">
-    <th:block th:each="card : ${featuredCards}"><article th:replace="~{fragments :: card(${card},null)}"></article></th:block>
+  <p class="empty" th:if="${featuredCards.isEmpty()}">No Astral Rare or Ultimate Rare cards are currently available.</p>
+  <div class="featured-showcase" th:unless="${featuredCards.isEmpty()}">
+    <div class="featured-viewport" data-featured-viewport>
+      <div class="featured-track" data-featured-track>
+        <div class="featured-card-group" data-featured-original>
+          <th:block th:each="card : ${featuredCards}"><article th:replace="~{fragments :: card(${card},null)}"></article></th:block>
+        </div>
+      </div>
+    </div>
   </div>
 </section>
 <section class="overview-section" aria-labelledby="collection-progress-title">

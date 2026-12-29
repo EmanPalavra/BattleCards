@@ -20,15 +20,23 @@
   <link th:if="${page == 'profile' or page == 'settings'}" rel="stylesheet" th:href="@{/css/profile-polish.css}">
   <script th:src="@{/js/app.js}" defer></script>
   <script th:src="@{/js/cards.js}" defer></script>
+  <link th:if="${page == 'home'}" rel="stylesheet" th:href="@{/css/overview-featured.css}">
+  <script th:if="${page == 'home'}" th:src="@{/js/overview-featured.js}" defer></script>
+  <link th:if="${page == 'home'}" rel="stylesheet" th:href="@{/css/overview-packs.css}">
+  <script th:if="${page == 'home'}" th:src="@{/js/overview-packs.js}" defer></script>
   <link th:if="${page == 'packs'}" rel="stylesheet" th:href="@{/css/pack-opening.css}">
+  <link th:if="${page == 'packs'}" rel="stylesheet" th:href="@{/css/pack-shop.css}">
   <script th:if="${page == 'packs'}" th:src="@{/js/pack-sounds.js}" defer></script>
   <script th:if="${page == 'packs'}" th:src="@{/js/pack-opening.js}" defer></script>
+  <script th:if="${page == 'packs'}" th:src="@{/js/pack-shop.js}" defer></script>
   <script th:if="${page == 'profile' or page == 'settings'}" th:src="@{/js/profile.js}" defer></script>
   <script th:if="${page == 'settings'}" th:src="@{/js/avatar-crop.js}" defer></script>
   <script th:if="${page == 'skirmish'}" th:src="@{/js/skirmish.js}" defer></script>
   <script th:if="${page == 'decks'}" th:src="@{/js/deck-arena.js}" defer></script>
   <script th:if="${page == 'arena'}" th:src="@{/js/arena-sounds.js}" defer></script>
   <script th:if="${page == 'arena'}" th:src="@{/js/arena-v2.js}" defer></script>
+  <link rel="stylesheet" th:href="@{/css/coins.css}">
+  <link rel="stylesheet" th:href="@{/css/booster.css}">
 </head>
 <body>
 <aside class="sidebar" th:fragment="sidebar">
@@ -86,8 +94,12 @@
 </span>
 <header class="topbar" th:fragment="topbar(title)">
   <div><span class="breadcrumb">BattleCards / </span><span th:text="${title}">Overview</span></div>
-  <div class="wallet"><span>◉</span><strong th:text="${currentUser.coins}">500</strong><small>coins</small></div>
+  <div class="wallet"><span th:replace="~{fragments :: coin('wallet-coin')}"></span><strong th:text="${currentUser.coins}">500</strong><small>coins</small></div>
 </header>
+<span th:fragment="coin(variant)" class="currency-coin" th:classappend="${variant}" aria-hidden="true">
+  <span class="coin-face coin-front"><b class="coin-emblem">B</b></span>
+  <span class="coin-face coin-back"><b class="coin-emblem">✦</b></span>
+</span>
 <div th:fragment="messages" class="messages">
   <p role="status" class="notice success" th:if="${message}" th:text="${message}"
      th:data-favorites-saved="${favoritesSaved}"></p>
@@ -97,10 +109,22 @@
   <article th:replace="~{cards :: face(${c}, ${quantity}, 'full', true)}"></article>
 </th:block>
 
-<div th:fragment="booster(pack)" class="booster" th:classappend="' cover-' + ${pack.cover.fileName}" aria-hidden="true">
+<div th:fragment="booster(pack)" class="booster" th:classappend="' cover-' + ${pack.cover.fileName}"
+     th:style="|--card-count: ${pack.cardCount}|" aria-hidden="true">
+  <div class="booster-side booster-back">
+    <span class="booster-back-mark">B</span>
+    <span class="booster-back-brand">BATTLECARDS</span>
+  </div>
+  <span class="booster-edge booster-edge-left"></span>
+  <span class="booster-edge booster-edge-right"></span>
+  <span class="booster-end booster-end-top"></span>
+  <span class="booster-end booster-end-bottom"></span>
   <div class="booster-side booster-front">
     <div class="booster-art"></div>
+    <span class="booster-form"></span>
     <span class="booster-reflection"></span>
+    <span class="booster-crimp booster-crimp-top"></span>
+    <span class="booster-crimp booster-crimp-bottom"></span>
     <span class="booster-brand">BATTLECARDS</span>
     <strong class="booster-title" th:text="${pack.name}">Booster pack</strong>
     <span class="booster-count" th:text="${pack.cardCount} + ' CARDS'">5 CARDS</span>

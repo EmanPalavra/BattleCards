@@ -1,5 +1,6 @@
 <section xmlns:th="http://www.thymeleaf.org" th:fragment="opening"
          id="pack-opening" class="opening-panel" aria-labelledby="opening-title" data-phase="sealed"
+         th:classappend="' cover-' + ${openedPack.cover.fileName}"
          th:data-cover="${openedPack.cover.fileName}">
   <header class="opening-header">
     <div>
@@ -11,11 +12,21 @@
 
   <div class="opening-stage" data-stage hidden>
     <div class="opening-scene" data-scene>
-      <div class="opening-stack" data-stack aria-hidden="true" hidden><span>B</span></div>
+      <div class="opening-stack" data-stack aria-hidden="true" hidden
+           th:style="|--stack-count: ${opening.pulls.size()}|">
+        <div class="stack-paper"></div>
+        <div class="pull-back stack-back">
+          <div class="pull-back-border">
+            <span class="pull-crest">✦</span>
+            <strong>BattleCards</strong>
+          </div>
+        </div>
+      </div>
       <div class="opening-wrapper" data-wrapper>
         <div class="wrapper-tilt" data-wrapper-tilt>
           <div class="wrapper-body" data-wrapper-body>
             <div th:replace="~{fragments :: booster(${openedPack})}"></div>
+            <span class="opening-mouth" aria-hidden="true"></span>
           </div>
           <div class="wrapper-strip" aria-hidden="true" data-strip>
             <div th:replace="~{fragments :: booster(${openedPack})}"></div>
@@ -65,7 +76,7 @@
       <button class="button primary" type="submit" th:disabled="${currentUser.coins < openedPack.price}"
               th:data-price="${openedPack.price}">
         <span>Open next pack</span>
-        <small th:text="${openedPack.price} + ' coins'">150 coins</small>
+        <small class="opening-price"><span th:replace="~{fragments :: coin('shop-price-coin')}"></span><span th:text="${openedPack.price} + ' coins'">150 coins</span></small>
       </button>
     </form>
     <a class="button secondary" href="#packs-on-sale" data-browse hidden>Back to shop</a>

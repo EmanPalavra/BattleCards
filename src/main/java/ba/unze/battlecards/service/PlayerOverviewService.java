@@ -5,7 +5,6 @@ import ba.unze.battlecards.model.Pack;
 import ba.unze.battlecards.repository.CardRepository;
 import ba.unze.battlecards.repository.PackRepository;
 import ba.unze.battlecards.repository.UserCardRepository;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.Comparator;
@@ -31,7 +30,7 @@ public class PlayerOverviewService {
             total == 0 ? 0 : Math.round(100.0 * unique / total),
             packs.findActive().stream().sorted(Comparator.comparing(Pack::getCover).thenComparing(Pack::getId))
                 .limit(4).toList(),
-            cards.search("", "", "", false, PageRequest.of(0, 4)).getContent());
+            cards.findFeaturedCards());
     }
 
     public record Overview(long unique, long total, long copies, long percent,

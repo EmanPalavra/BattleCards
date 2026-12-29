@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<article th:fragment="tile(pack,pool)" class="pack-tile shop-tile"
+         th:id="|pack-${pack.id}|" th:data-cover="${pack.cover.fileName}"
+         th:classappend="' cover-' + ${pack.cover.fileName}"
+         th:aria-labelledby="|pack-title-${pack.id}|"
+         th:with="unavailable=${!pool.missingTiers(pack.cardCount).isEmpty()}">
+  <div class="pack-visual shop-stage" aria-hidden="true">
+    <div class="shop-stage-art"></div>
+    <div class="shop-stage-light"></div>
+    <div class="shop-stage-halo"></div>
+    <div class="shop-stage-floor"></div>
+    <div class="shop-sparks"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="shop-pack-float">
+      <div class="shop-pack-tilt">
+        <div th:replace="~{fragments :: booster(${pack})}"></div>
+      </div>
+    </div>
+  </div>
+  <div class="pack-details shop-tile-details">
+    <h3 th:id="|pack-title-${pack.id}|" th:text="${pack.name}">Pack name</h3>
+    <p class="shop-theme" th:text="${pack.cover.theme}"></p>
+    <div class="shop-composition">
+      <span th:text="|${pack.cardCount} cards|">5 cards</span>
+      <span class="shop-premium"><span aria-hidden="true">✦</span> 1 premium slot</span>
+    </div>
+    <details class="pack-pool shop-pool" data-pack-detail>
+      <summary><span>Cards &amp; odds</span><span class="shop-detail-arrow" aria-hidden="true">↗</span></summary>
+      <div class="shop-pool-content">
+        <p class="shop-pool-theme" th:text="${pack.description}"></p>
+        <p class="shop-slot-note" th:text="|${pack.cardCount - 1} Common + 1 premium slot|"></p>
+        <p th:if="${unavailable}" class="notice error">The pool is incomplete. Purchases are paused.</p>
+        <div class="shop-pool-layout">
+          <div class="shop-odds-column">
+            <h4>Premium slot odds</h4>
+            <dl class="pack-pool-odds shop-odds">
+              <div th:each="odd : ${premiumOdds}" th:data-rarity="${odd.rarity.cssName}" th:style="|--odds: ${odd.percent}%|">
+                <dt th:text="${odd.rarity.label}"></dt>
+                <dd th:text="${odd.percent} + '%'"></dd>
+              </div>
+            </dl>
+          </div>
+          <div class="shop-eligible-column">
+            <div class="shop-eligible-heading"><h4>Eligible cards</h4><span data-eligible-count></span></div>
+            <label class="shop-card-search" hidden>
+              <span>Search eligible cards</span>
+              <input type="search" placeholder="Name or rarity" data-pool-search>
+            </label>
+            <ul class="pack-pool-list shop-eligible">
+              <li th:each="entry : ${pool.entries}" th:if="${pack.cardCount > 1 or entry.card.rarity.name() != 'COMMON'}"
+                  th:data-rarity="${entry.card.rarity.cssName}" th:data-featured="${entry.featured}">
+                <span class="shop-card-thumb artwork" th:classappend="|art-${entry.card.artIndex}|" aria-hidden="true"></span>
+                <div class="shop-card-info">
+                  <strong data-card-fallback th:text="${entry.card.name}"></strong>
+                  <button hidden type="button" class="pack-card-inspect" th:data-inspect-card="|preview-card-${entry.card.id}|"
+                          th:text="${entry.card.name}" th:aria-label="|Inspect ${entry.card.name}|"></button>
+                  <span th:text="|${entry.card.rarity.label} · ${entry.affinity}|"></span>
+                  <small th:if="${entry.featured}">Cover &amp; chase card</small>
+                  <small th:if="${entry.exclusive}">Expansion exclusive</small>
+                </div>
+              </li>
+            </ul>
+            <p data-pool-empty hidden>No matching cards.</p>
+          </div>
+        </div>
+      </div>
+    </details>
+    <form th:action="@{/packs/{id}/open(id=${pack.id})}" method="post" data-pack-purchase>
+      <input type="hidden" name="purchaseKey" th:value="${purchaseKey}">
+      <button class="button primary full shop-buy" type="submit" th:disabled="${unavailable or currentUser.coins < pack.price}"
+              th:aria-describedby="|pack-title-${pack.id}|">
+        <span class="shop-buy-action" th:text="${unavailable ? 'Unavailable' : (currentUser.coins < pack.price ? 'Not enough coins' : 'Buy pack')}">Buy pack</span>
+        <span class="shop-price"><span th:replace="~{fragments :: coin('shop-price-coin')}"></span><span th:text="${pack.price}">90</span><span class="shop-price-unit">coins</span></span>
+      </button>
+    </form>
+  </div>
+</article>
+</body>
+</html>

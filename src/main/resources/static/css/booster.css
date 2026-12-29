@@ -1,0 +1,183 @@
+/* Shared physical foil wrapper. All faces use the same edition identity and artwork. */
+.booster {
+    --foil-depth: clamp(7px, calc(5px + var(--card-count, 5) * 1.8px), var(--depth-limit, 18px));
+    --foil-half: calc(var(--foil-depth) / 2);
+    --foil-outline: polygon(2% 0, 98% 0, 100% 2%, 99% 7%, 100% 15%, 100% 85%,
+        99% 93%, 100% 98%, 98% 100%, 2% 100%, 0 98%, 1% 93%, 0 85%, 0 15%, 1% 7%, 0 2%);
+    transform-style: preserve-3d;
+    overflow: visible;
+}
+
+.booster .booster-side {
+    border: 0;
+    border-radius: 0;
+    backface-visibility: hidden;
+    overflow: hidden;
+    clip-path: var(--foil-outline);
+}
+.booster .booster-front {
+    transform: translateZ(var(--foil-half));
+    background: var(--foil-dark);
+    box-shadow: none;
+}
+.booster .booster-front::after {
+    z-index: 1;
+    background:
+        linear-gradient(0deg,#0b0818f4 5%,#120b1dbb 24%,transparent 47% 72%,#1009159e 94%),
+        linear-gradient(90deg,#080814b0,transparent 8% 91%,#080814a8);
+    box-shadow: inset 0 0 0 1px #f7dfaf80;
+}
+.booster .booster-art {
+    inset: 0;
+    background: var(--wrapper-art) center / cover;
+    border: 0;
+    border-radius: 0;
+}
+.booster-form {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background:
+        /* The tight foil conforms to the rectangular stack and pinches at its ends. */
+        linear-gradient(90deg,#160c21b5 0%,#f6dfb87a 2%,#100b2266 5%,#fff2ca36 9%,
+            transparent 15% 83%,#fff3d641 88%,#07081085 94%,#e9d6ba8c 97%,#0a0712b5 100%),
+        linear-gradient(180deg,transparent 6%,#10091f55 7%,#ffe8d745 8.5%,transparent 13% 87%,
+            #ffedd530 91%,#0d081b65 93%,transparent 94%),
+        radial-gradient(ellipse at 33% 38%,#fff8dd24,transparent 55%),
+        radial-gradient(ellipse at 51% 51%,transparent 46%,#10061964 86%),
+        linear-gradient(153deg,transparent 9%,#24172868 10%,#f9e9c960 10.4%,transparent 12%),
+        linear-gradient(25deg,transparent 8%,#0806106b 9%,#ffebc260 9.5%,transparent 11%),
+        linear-gradient(205deg,transparent 10%,#08061076 11%,#e1dcce70 11.4%,transparent 13%),
+        linear-gradient(333deg,transparent 10%,#220e2670 11%,#f6e8c541 11.5%,transparent 13%);
+    box-shadow: inset 0 0 0 .7px #f5ddb76a;
+}
+.booster .booster-reflection {
+    z-index: 2;
+    opacity: .24;
+}
+.booster .booster-brand,.booster .booster-title,.booster .booster-count { z-index: 3; }
+
+.booster-crimp {
+    position: absolute;
+    z-index: 4;
+    left: 0;
+    right: 0;
+    height: 6.8%;
+    pointer-events: none;
+    background:
+        linear-gradient(180deg,#fff8d968 0%,#1b142d8a 15%,#e5d9d43d 29%,transparent 38%,
+            #fff3d76b 76%,#110d1bae 94%),
+        repeating-linear-gradient(90deg,#15122376 0px,#fdf1dbab 1px,#f0d5a342 2px,#100d2085 3px,transparent 4px),
+        linear-gradient(100deg,#1c1427,var(--foil-dark) 17%,var(--foil) 49%,var(--foil-dark) 79%,#151222);
+    box-shadow: inset 0 1px #f7e3c5a0,inset 0 -1px #090813a0;
+}
+.booster-crimp-top { top: 0; border-bottom: 1px solid #ffe5bf8f; }
+.booster-crimp-bottom { bottom: 0; border-top: 1px solid #ede4c77a; transform: rotate(180deg); }
+
+.booster .booster-back {
+    transform: rotateY(180deg) translateZ(var(--foil-half));
+    justify-content: center;
+    gap: 6%;
+    background:
+        repeating-linear-gradient(90deg,#fff6d682 0 1px,#120e1e88 1px 3px,transparent 3px 4px) top / 100% 6.8% no-repeat,
+        repeating-linear-gradient(90deg,#fff6d682 0 1px,#120e1e88 1px 3px,transparent 3px 4px) bottom / 100% 6.8% no-repeat,
+        linear-gradient(90deg,#0f0b19 0%,var(--foil-dark) 11%,#2e263a 45%,#51404b 51%,#211529 54%,var(--foil-dark) 87%,#110c1b);
+}
+.booster-back::after {
+    content: "";
+    position: absolute;
+    inset: 7% 47% 7% auto;
+    width: 8%;
+    background: linear-gradient(90deg,#120e1d95,#f7e7d051 38%,#34243e77 50%,#110b1cb9);
+    border-inline: 1px solid #d7c2a24f;
+}
+.booster-back-mark,.booster-back-brand {
+    position: relative;
+    z-index: 1;
+    color: #f6dcaf;
+    text-shadow: 0 2px 4px #080711;
+    font: 700 .7rem var(--serif);
+    letter-spacing: .09em;
+}
+.booster-back-mark {
+    display: grid;
+    place-items: center;
+    width: 47%;
+    aspect-ratio: 1;
+    border: 3px double #d1ae75;
+    border-radius: 50%;
+    background: radial-gradient(ellipse,#65482e,#1b1223 75%);
+    font-size: 2rem;
+}
+
+/* Tapered side gussets rather than a thick rectangular box. */
+.booster-edge {
+    position: absolute;
+    top: 0;
+    width: var(--foil-depth);
+    height: 100%;
+    backface-visibility: hidden;
+    clip-path: polygon(48% 0, 67% 3%, 95% 11%, 100% 16%, 100% 84%, 95% 89%,
+        67% 97%, 48% 100%, 31% 97%, 4% 89%, 0 84%, 0 16%, 4% 11%, 31% 3%);
+    background:
+        linear-gradient(180deg,#100e1a99,transparent 14%,#27101b55 80%,#0d0c15b0),
+        linear-gradient(90deg,#130e20 0%,color-mix(in srgb,var(--foil) 60%,#292139) 17%,#f5dfc88f 26%,
+            var(--foil-dark) 43%,#1a1022 52%,color-mix(in srgb,var(--foil) 43%,var(--foil-dark)) 66%,
+            #fce1ae9f 86%,#140e1d);
+}
+.booster-edge-left { left: 0; transform: translateX(-50%) rotateY(-90deg); }
+.booster-edge-right { left: 100%; transform: translateX(-50%) rotateY(90deg); }
+.booster-end {
+    position: absolute;
+    left: 2%;
+    width: 96%;
+    height: 3px;
+    background: repeating-linear-gradient(90deg,#181320 0 1px,#dfd1b6 1px 2px,#756878 2px 4px);
+    backface-visibility: hidden;
+}
+.booster-end-top { top: 0; transform: translateY(-50%) rotateX(90deg) translateY(var(--foil-half)); }
+.booster-end-bottom { top: 100%; transform: translateY(-50%) rotateX(-90deg) translateY(calc(-1 * var(--foil-half))); }
+
+/* Filters on a preserve-3d element would flatten the physical side faces. */
+.shop-stage .booster { --depth-limit: clamp(9px,6.2cqw,15px); filter: none; }
+.featured-pack-grid .overview-pack .booster { --depth-limit: clamp(9px,1.1vw,15px); filter: none; }
+.shop-pack-float,.pack-stage-float { transform-style: preserve-3d; }
+.shop-pack-tilt,.pack-stage-tilt {
+    --physical-shadow: #0906119e;
+}
+.shop-pack-tilt::before,.pack-stage-tilt::before {
+    content: "";
+    position: absolute;
+    inset: 5% 5% -2%;
+    background: var(--physical-shadow);
+    transform: translateZ(-16px) translate(4px,9px);
+    filter: blur(10px);
+    pointer-events: none;
+}
+.shop-tile .shop-pack-tilt {
+    transform: rotateX(var(--tilt-x, 7deg)) rotateY(var(--tilt-y, -24deg));
+}
+.shop-tile:is(:hover,:focus-within) .shop-pack-tilt {
+    transform: translateY(-4px) rotateX(var(--tilt-x, 7deg)) rotateY(var(--tilt-y, -24deg)) scale(1.055);
+}
+.featured-pack-grid .pack-stage-tilt {
+    transform: rotateX(var(--stage-tilt-x, 7deg)) rotateY(var(--stage-tilt-y, -24deg));
+}
+.featured-pack-grid .overview-pack:is(:hover,:focus-visible) .pack-stage-tilt {
+    transform: translateY(-4px) rotateX(var(--stage-tilt-x, 7deg)) rotateY(var(--stage-tilt-y, -24deg)) scale(1.055);
+}
+@media (prefers-reduced-motion: reduce) {
+    .shop-tile .shop-pack-tilt,.featured-pack-grid .pack-stage-tilt,
+    .shop-tile:is(:hover,:focus-within) .shop-pack-tilt,
+    .featured-pack-grid .overview-pack:is(:hover,:focus-visible) .pack-stage-tilt {
+        transform: rotateX(7deg) rotateY(-24deg);
+        transition: none;
+    }
+}
+:root[data-reduced-pack-effects] .shop-tile .shop-pack-tilt {
+    transform: rotateX(7deg) rotateY(-24deg) !important;
+}
+@media (max-width: 600px) {
+    .featured-pack-grid .overview-pack .booster { --depth-limit: clamp(7px,2.5vw,11px); }
+}

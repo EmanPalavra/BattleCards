@@ -27,6 +27,12 @@ public enum PackCover {
     public String getFileName() { return fileName; }
     public String getTheme() { return theme; }
     public int getFeaturedArtIndex() { return featuredArtIndex; }
+    public boolean isExpansion() {
+        return switch (this) {
+            case WRATH, ASTRAL, THRONE -> true;
+            default -> false;
+        };
+    }
 
     public int weight(Card card) {
         CardDesign design = CardDesign.of(card);

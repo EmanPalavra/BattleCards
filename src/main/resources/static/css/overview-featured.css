@@ -1,0 +1,55 @@
+/* Only the Overview showcase uses the smaller, continuously moving card layout. */
+.featured-showcase {
+    container-type: inline-size;
+    position: relative;
+    min-width: 0;
+    --featured-gap: clamp(10px, 1.4vw, 20px);
+    --featured-card-width: calc((100cqw - 3 * var(--featured-gap)) * .225);
+    border: 1px solid #ae8a5f55;
+    border-radius: 13px;
+    background: radial-gradient(ellipse at 50% 0%, #51314e55, transparent 70%),
+                linear-gradient(145deg, #231b2b, #15151f 75%);
+    box-shadow: inset 0 1px #d5b17919, 0 8px 24px #08060c6b;
+}
+.featured-viewport {
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    border-radius: inherit;
+    padding-block: 15px;
+    scrollbar-width: thin;
+    scrollbar-color: #8b7160 #1b1623;
+}
+.featured-viewport.is-moving { overflow: hidden; overflow: clip; }
+.featured-track, .featured-card-group { display: flex; width: max-content; align-items: flex-start; }
+.featured-card-group { flex: none; gap: var(--featured-gap); padding-inline-end: var(--featured-gap); }
+.featured-card-group > .trading-card {
+    width: var(--featured-card-width);
+    flex: 0 0 var(--featured-card-width);
+    min-width: 0;
+    margin: 0;
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+.featured-viewport:not(.is-moving) .featured-track { padding-inline-start: var(--featured-gap); }
+.featured-viewport.is-moving .featured-track { will-change: transform; }
+.featured-card-group > .trading-card:is(:hover,:focus-within) { transform: translateY(-3px); box-shadow: 0 8px 20px #08060b91, 0 0 14px #efc78839; }
+.featured-showcase:has(.is-moving)::before, .featured-showcase:has(.is-moving)::after {
+    content: '';
+    z-index: 2;
+    position: absolute;
+    inset-block: 1px;
+    width: clamp(12px, 2vw, 34px);
+    pointer-events: none;
+}
+.featured-showcase:has(.is-moving)::before { left: 0; border-radius: 12px 0 0 12px; background: linear-gradient(90deg,#181420d9,transparent); }
+.featured-showcase:has(.is-moving)::after { right: 0; border-radius: 0 12px 12px 0; background: linear-gradient(270deg,#181420d9,transparent); }
+@media (max-width: 1000px) {
+    .featured-showcase { --featured-card-width: calc((100cqw - var(--featured-gap)) * .45); }
+}
+@media (max-width: 600px) {
+    .featured-viewport { padding-block: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .featured-card-group > .trading-card { transition: none; }
+    .featured-card-group > .trading-card:is(:hover,:focus-within) { transform: none; }
+}

@@ -6,80 +6,56 @@
   <aside th:replace="~{fragments :: sidebar}"></aside>
   <main class="main">
     <header th:replace="~{fragments :: topbar('Pack shop')}"></header>
-    <div class="content">
-      <section class="page-heading">
-        <h1>Pack shop</h1>
-        <p>Choose a collection. Each booster has one guaranteed Rare-or-higher card.</p>
+    <div class="content shop-content">
+      <section class="shop-intro" aria-labelledby="shop-title">
+        <div class="shop-intro-art" aria-hidden="true"></div>
+        <div class="shop-intro-copy">
+          <h1 id="shop-title">Pack shop</h1>
+          <p>Every booster guarantees one Rare-or-higher card.</p>
+        </div>
+        <div class="pack-shop-actions" th:data-audio-root="@{/audio/}">
+          <form th:action="@{/packs/daily-coins}" method="post" data-claim-coins th:data-coins-claimed="${coinsClaimed}">
+            <button class="button daily-claim" type="submit">
+              <span th:replace="~{fragments :: coin('reward-coin')}"></span>
+              <span>Claim daily coins</span><strong>+250</strong>
+            </button>
+          </form>
+          <details class="pack-audio" data-shop-preferences hidden>
+            <summary class="button secondary"><span class="shop-settings-icon" aria-hidden="true">⚙</span> Sound &amp; motion</summary>
+            <div class="pack-audio-settings">
+              <label data-audio-control>Master volume <input type="range" min="0" max="100" data-master-volume></label>
+              <label data-audio-control>Sound effects volume <input type="range" min="0" max="100" data-effects-volume></label>
+              <label data-audio-control><input type="checkbox" data-pack-sound> Mute sound</label>
+              <label><input type="checkbox" data-reduced-effects> Reduce visual effects</label>
+            </div>
+          </details>
+        </div>
       </section>
       <div data-pack-messages>
         <div th:replace="~{fragments :: messages}"></div>
-      </div>
-
-      <div class="pack-shop-actions" th:data-audio-root="@{/audio/}">
-        <form th:action="@{/packs/daily-coins}" method="post" data-claim-coins th:data-coins-claimed="${coinsClaimed}">
-          <button class="button daily-claim" type="submit">
-            <span class="reward-coin" aria-hidden="true"><span>B</span></span>
-            Claim daily coins <strong>+250</strong>
-          </button>
-        </form>
-        <details class="pack-audio" data-shop-preferences hidden>
-          <summary class="button secondary">Sound &amp; motion</summary>
-          <div class="pack-audio-settings">
-            <label data-audio-control>Master volume <input type="range" min="0" max="100" data-master-volume></label>
-            <label data-audio-control>Sound effects volume <input type="range" min="0" max="100" data-effects-volume></label>
-            <label data-audio-control><input type="checkbox" data-pack-sound> Mute sound</label>
-            <label><input type="checkbox" data-reduced-effects> Reduce visual effects</label>
-          </div>
-        </details>
       </div>
 
       <th:block th:if="${openedPack != null}">
         <section th:replace="~{pack-opening :: opening}"></section>
       </th:block>
 
-      <div id="packs-on-sale" class="pack-grid">
-        <article class="pack-tile" th:each="pack : ${packs}" th:id="|pack-${pack.id}|"
-                 th:with="pool=${pools[pack.id]}, unavailable=${!pool.missingTiers(pack.cardCount).isEmpty()}">
-          <div class="pack-visual">
-            <div th:replace="~{fragments :: booster(${pack})}"></div>
+      <div id="packs-on-sale" class="shop-collections">
+        <section class="shop-collection" th:unless="${firstEditionPacks.isEmpty()}" aria-labelledby="first-edition-title">
+          <div class="shop-section-heading"><h2 id="first-edition-title">First Edition</h2></div>
+          <div class="pack-grid shop-grid shop-grid-core">
+            <th:block th:each="pack : ${firstEditionPacks}">
+              <article th:replace="~{pack-shop-tile :: tile(${pack}, ${pools[pack.id]})}"></article>
+            </th:block>
           </div>
-          <div class="pack-details">
-            <h2 th:text="${pack.name}">Pack name</h2>
-            <p th:text="${pack.description}"></p>
-            <details class="pack-pool">
-              <summary>Expansion details</summary>
-              <p th:text="${pack.cover.theme}"></p>
-              <p th:text="|${pack.cardCount - 1} Common + 1 premium slot|"></p>
-              <p th:if="${unavailable}" class="notice error">The pool is incomplete. Purchases are paused.</p>
-              <h3>Premium slot odds</h3>
-              <dl class="pack-pool-odds">
-                <div th:each="odd : ${premiumOdds}">
-                  <dt th:text="${odd.rarity.label}"></dt>
-                  <dd th:text="${odd.percent} + '%'"></dd>
-                </div>
-              </dl>
-              <h3>Eligible cards</h3>
-              <ul class="pack-pool-list">
-                <li th:each="entry : ${pool.entries}"
-                    th:if="${pack.cardCount > 1 or entry.card.rarity.name() != 'COMMON'}">
-                  <strong data-card-fallback th:text="${entry.card.name}"></strong>
-                  <button hidden type="button" class="pack-card-inspect" th:data-inspect-card="|preview-card-${entry.card.id}|"
-                          th:text="${entry.card.name}" th:aria-label="|Inspect ${entry.card.name}|"></button>
-                  <span th:text="|${entry.card.rarity.label} · ${entry.affinity}|"></span>
-                  <small th:if="${entry.featured}">Cover &amp; chase card</small>
-                  <small th:if="${entry.exclusive}">Expansion exclusive</small>
-                </li>
-              </ul>
-            </details>
-            <form th:action="@{/packs/{id}/open(id=${pack.id})}" method="post" data-pack-purchase>
-              <input type="hidden" name="purchaseKey" th:value="${purchaseKey}">
-              <button class="button primary full" type="submit" th:disabled="${unavailable or currentUser.coins < pack.price}">
-                <span th:text="${unavailable ? 'Unavailable' : (currentUser.coins < pack.price ? 'Not enough coins' : 'Buy pack')}">Buy pack</span>
-                <span th:text="${pack.price} + ' coins'">90 coins</span>
-              </button>
-            </form>
+        </section>
+        <section class="shop-collection" th:unless="${expansionPacks.isEmpty()}" aria-labelledby="expansions-title">
+          <div class="shop-section-heading"><h2 id="expansions-title">Expansions</h2></div>
+          <div class="pack-grid shop-grid shop-grid-expansion">
+            <th:block th:each="pack : ${expansionPacks}">
+              <article th:replace="~{pack-shop-tile :: tile(${pack}, ${pools[pack.id]})}"></article>
+            </th:block>
           </div>
-        </article>
+        </section>
       </div>
       <div class="empty" th:if="${packs.isEmpty()}">No packs are currently available.</div>
       <template th:each="card : ${previewCards}" th:id="|preview-card-${card.id}|">
