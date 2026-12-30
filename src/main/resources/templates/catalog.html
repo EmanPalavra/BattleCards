@@ -37,7 +37,7 @@
                     th:selected="${selectedRarity == rarity.name()}"></option>
           </select>
         </div>
-        <div class="catalogue-field"><label for="catalogue-type">Card type</label><select id="catalogue-type" name="type"><option value="">All types</option><option th:each="kind : ${ {'MONSTER','MAGIC','TRAP'} }" th:value="${kind}" th:text="${kind}" th:selected="${selectedType == kind}"></option></select></div>
+        <div class="catalogue-field"><label for="catalogue-type">Card type</label><select id="catalogue-type" name="type"><option value="">All types</option><option th:each="kind : ${ {'MONSTER','MAGIC','TRAP'} }" th:value="${kind}" th:text="${kind == 'MAGIC' ? 'SPELL' : kind}" th:selected="${selectedType == kind}"></option></select></div>
         <div class="catalogue-actions">
           <button class="button primary" type="submit">Apply filters</button>
           <a class="button secondary catalogue-reset" th:href="@{/cards}">Reset</a>

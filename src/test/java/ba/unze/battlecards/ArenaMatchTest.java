@@ -22,7 +22,7 @@ class ArenaMatchTest {
 
     private ArenaMatch match(Card player, Card rival, ArenaDifficulty difficulty, long seed) {
         return new ArenaMatch(1, "Test deck", Collections.nCopies(10, player), "Rival",
-            Collections.nCopies(10, rival), difficulty, ArenaRules.defaults(), new Random(seed));
+            Collections.nCopies(10, rival), difficulty, ArenaRules.legacyDefaults(), new Random(seed));
     }
 
     private void act(ArenaMatch match, ArenaMatch.Action action, int lane, int target, int card, ArenaMatch.Stance stance) {
@@ -117,14 +117,14 @@ class ArenaMatchTest {
         assertEquals(6000, m.view().playerCore()); assertEquals(6000, m.view().rivalCore());
     }
 
-    @Test void guardBlocksOverflowAndNeverRetaliatesAgainstCore() {
+    @Test void guardBlocksOverflowAndCountersWeakerAttacks() {
         var m = match(card("Sentinel", 1300, 400), card("Wall", 100, 1800), ArenaDifficulty.HARD, 5);
         deploy(m, 0, STRIKE); end(m);
         var p = m.view().previews().stream().filter(a -> a.opposingStat().equals("DEF")).findFirst().orElseThrow();
         assertFalse(p.sourceFalls()); assertFalse(p.targetFalls());
-        assertEquals(0, p.damageToDefender()); assertEquals(0, p.damageToAttacker());
+        assertEquals(0, p.damageToDefender()); assertEquals(400, p.damageToAttacker());
         act(m, ArenaMatch.Action.STRIKE, p.lane(), p.target(), -1, STRIKE);
-        assertEquals(6000, m.view().rivalCore()); assertEquals(6000, m.view().playerCore());
+        assertEquals(6000, m.view().rivalCore()); assertEquals(5600, m.view().playerCore());
         assertTrue(m.view().events().stream().anyMatch(e -> e.type().equals("BLOCK")));
         var strong = match(card("Brawler", 2200, 100), card("Wall", 100, 1400), ArenaDifficulty.HARD, 7);
         deploy(strong, 0, STRIKE); end(strong);
@@ -174,7 +174,7 @@ class ArenaMatchTest {
         // Preserve catalogue quantities/identities; search for a deterministic hand that contains the test cards.
         for (long i = seed; i < seed+1000; i++) {
             var m = new ArenaMatch(1,"Arcane deck",own,"Rival",Collections.nCopies(6,card("Rival",800,300)),
-                ArenaDifficulty.HARD,ArenaRules.defaults(),new Random(i));
+                ArenaDifficulty.HARD,ArenaRules.legacyDefaults(),new Random(i));
             if (m.view().tactics().size() == tactics.size()) return m;
         }
         throw new AssertionError("No test hand");
@@ -199,7 +199,7 @@ class ArenaMatchTest {
         assertEquals(1,m.view().hand().size());
         end(m);
         var preview = m.view().previews().stream().filter(a -> a.lane()==0).findFirst().orElseThrow();
-        assertTrue(preview.modifiers().contains("War Chant: +350 ATK"));
+        assertTrue(preview.modifiers().contains("War Chant: +450 ATK"));
         assertNull(preview.triggeredTrap());
         act(m,ArenaMatch.Action.STRIKE,preview.lane(),preview.target(),-1,STRIKE);
         assertTrue(m.view().playerSupport().get(2).isEmpty());
@@ -227,11 +227,11 @@ class ArenaMatchTest {
     @Test void instantMagicConsumesCardAndCannotBeUndone() {
         var m = supportMatch(List.of(ArenaTactic.EMBER_PULSE,ArenaTactic.TIDAL_INSIGHT),33);
         act(m,ArenaMatch.Action.TACTIC,0,-1,index(m,ArenaTactic.TIDAL_INSIGHT),STRIKE);
-        assertEquals(5,m.view().hand().size());
-        assertEquals(0,m.view().playerDeck());
+        assertEquals(4,m.view().hand().size());
+        assertEquals(1,m.view().playerDeck());
         assertEquals(1,m.view().playerDiscard());
         act(m,ArenaMatch.Action.TACTIC,1,-1,index(m,ArenaTactic.EMBER_PULSE),STRIKE);
-        assertEquals(m.view().coreMax()-450,m.view().rivalCore());
+        assertEquals(m.view().coreMax()-300,m.view().rivalCore());
         assertEquals(2,m.view().playerDiscard());
         assertFalse(m.view().canUndo());
     }
@@ -244,6 +244,6 @@ class ArenaMatchTest {
         assertTrue(m.view().playerCore()<m.view().coreMax());
         int before=m.view().playerCore();
         act(m,ArenaMatch.Action.TACTIC,0,-1,index(m,ArenaTactic.MENDING_SIGIL),STRIKE);
-        assertEquals(Math.min(m.view().coreMax(),before+700),m.view().playerCore());
+        assertEquals(Math.min(m.view().coreMax(),before+550),m.view().playerCore());
     }
 }

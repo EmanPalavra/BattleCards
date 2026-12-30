@@ -124,7 +124,7 @@ class SkirmishTest {
         assertEquals(2550, isolated(75, BALANCED, GUARD).playerStats().attack());
         assertEquals(new Skirmish.Stats(2100, 2250), isolated(75, BALANCED, BALANCED).playerStats());
         assertEquals("Gain 450 DEF vs Strike or 450 ATK vs Guard.",
-            designed(75, "Tide", BALANCED).card().getEffectText());
+            designed(75, "Tide", BALANCED).card().getQuickClashEffectText());
     }
 
     @Test void resolvesOffenseDefenseEffectsAndMixedTeamsDeterministically() {
@@ -195,7 +195,7 @@ class SkirmishTest {
     }
 
     private static Pick designed(int index, String element, Stance stance) {
-        var design = MonsterDesign.inventory().get(index);
+        var design = MonsterDesign.legacyInventory().get(index);
         var card = new Card(design.name(), element, CardDesign.of(index).rarity(),
             design.attack(), design.defense(), "Test", index);
         ReflectionTestUtils.setField(card, "id", (long) index + 1);

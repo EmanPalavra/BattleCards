@@ -9,6 +9,17 @@
     --emblem: polygon(50% 3%, 92% 26%, 92% 74%, 50% 97%, 8% 74%, 8% 26%);
     --foil-x: var(--light-x, 68%);
     --foil-y: var(--light-y, 35%);
+    --card-art-size: 86cqw;
+    --card-header-size: 25.8cqw;
+    --card-titlebar-height: 15.7cqw;
+    --card-header-gap: .8cqw;
+    --card-frame-inset: 3.6cqw;
+    --card-section-gap: 2.1cqw;
+    --card-marker-inset: 4.2cqw;
+    --card-badge-size: 13.5cqw;
+    --card-badge-column: 14.9cqw;
+    --card-level-size: 7.5cqw;
+    --card-level-gap: .7cqw;
     position: relative;
     isolation: isolate;
     container-type: inline-size;
@@ -23,6 +34,21 @@
         linear-gradient(158deg, var(--ridge), var(--stock) 32%, var(--stock) 72%, var(--edge));
     box-shadow: 0 4px 12px #08060b76, inset 0 0 0 1px var(--edge);
     color: var(--paper-ink);
+}
+.trading-card:is([data-variant="full"], [data-variant="detail"]) {
+    /* Compact print hierarchy: the illustration dominates, while the complete rules remain readable. */
+    aspect-ratio: 5 / 7.7;
+    --card-art-size: 84.5cqw;
+    --card-header-size: 19.5cqw;
+    --card-titlebar-height: 11.4cqw;
+    --card-header-gap: .55cqw;
+    --card-frame-inset: 3.8cqw;
+    --card-section-gap: 1.65cqw;
+    --card-marker-inset: 3.95cqw;
+    --card-badge-size: 10.9cqw;
+    --card-badge-column: 12.2cqw;
+    --card-level-size: 6.8cqw;
+    --card-level-gap: .65cqw;
 }
 .trading-card[data-family="WARRIOR"] { --stock: #b8754c; --edge: #78442d; --ridge: #deaa7c; }
 .trading-card[data-family="DRAGON"] { --stock: #82659d; --edge: #4d3867; --ridge: #c1a9da; }
@@ -53,127 +79,163 @@
 .card-face {
     position: relative;
     display: grid;
-    grid-template-rows: 26cqw 90cqw minmax(0, 1fr);
-    gap: 2.1cqw;
+    grid-template-rows: var(--card-header-size) var(--card-art-size) minmax(0, 1fr);
+    gap: var(--card-section-gap);
     width: 100%;
     height: 100%;
-    padding: 3.6cqw;
+    padding: var(--card-frame-inset);
 }
 .card-header, .card-info { min-width: 0; }
-.card-header { display: grid; grid-template-rows: 17cqw minmax(0, 1fr); gap: 1cqw; }
-.card-name {
+.card-header { display: grid; grid-template-rows: var(--card-titlebar-height) minmax(0, 1fr); gap: var(--card-header-gap); min-height: 0; }
+.card-titlebar {
     position: relative;
     display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--card-badge-column);
     align-items: center;
-    padding: 0 3cqw 0 4cqw;
-    border: 1px solid var(--edge);
-    border-radius: 2px 2px 6px 2px;
-    background: url('../images/print-grain.png') 0 0 / 92px, color-mix(in srgb, #f1e4c6 76%, var(--ridge));
-    box-shadow: inset 0 1px #fff8, inset 2px 0 var(--ridge);
+    gap: .6cqw;
+    min-height: 0;
+    min-width: 0;
+    padding: .2cqw 1.3cqw .2cqw 2.3cqw;
+    border-radius: 3px 3px 6px 3px;
+    background: url('../images/print-grain.png') 0 0 / 92px,
+        linear-gradient(165deg, color-mix(in srgb,#fff2d7 82%,var(--ridge)), color-mix(in srgb,#e9d9b7 75%,var(--stock)));
+    box-shadow: inset 0 0 0 .42cqw var(--edge), inset 0 .45cqw .7cqw #fff6, inset 0 -.45cqw .7cqw #472c2838, 0 .25cqw .45cqw #140e192e;
     color: var(--paper-ink);
-    font: 700 clamp(.72rem, 8.2cqw, 2rem)/1 var(--serif);
-    letter-spacing: -.035em;
 }
-.card-name::before {
-    content: '';
-    position: absolute;
-    bottom: 0;
-    right: 0;
-    width: 5cqw;
-    height: 2cqw;
-    background: var(--ridge);
-    clip-path: polygon(40% 0, 100% 0, 100% 100%, 0 100%);
+.card-name {
+    display: grid;
+    align-items: center;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    color: inherit;
+    font: 700 var(--card-title-size, 7.35cqw)/1.05 var(--serif);
+    letter-spacing: -.025em;
 }
 .card-name span {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
+    display: block;
+    min-width: 0;
+    white-space: nowrap;
     overflow: hidden;
-    overflow-wrap: anywhere;
+    text-overflow: clip;
     padding-block: .06em;
 }
-.card-name-long { font-size: clamp(.68rem, 6.35cqw, 1.55rem); }
 .card-markers {
     display: flex;
-    justify-content: space-between;
+    justify-content: flex-end;
     align-items: center;
     min-width: 0;
-    gap: 2cqw;
-    padding-inline: .7cqw;
+    padding-inline: var(--card-marker-inset);
 }
 .card-element {
-    display: inline-flex;
-    align-items: center;
+    position: relative;
+    display: block;
+    justify-self: center;
+    width: var(--card-badge-size);
+    aspect-ratio: 1;
     min-width: 0;
-    gap: 1.1cqw;
-    color: #fff5dc;
-    background: var(--element-ink);
-    border: 1px solid #21182180;
-    border-radius: 2px 5px 2px 2px;
-    padding: .3cqw 1.55cqw .3cqw .75cqw;
-    font: 700 clamp(.55rem, 4.2cqw, .78rem)/1 var(--font);
-    letter-spacing: .05em;
+    padding: 0;
+    border: .43cqw solid transparent;
+    border-radius: 50%;
+    overflow: hidden;
+    background: radial-gradient(ellipse at 45% 17%, color-mix(in srgb,var(--element-ink) 65%,var(--element-light)), var(--element-ink) 47%, #131824 100%) padding-box,
+        linear-gradient(145deg,#fff3c9,color-mix(in srgb,var(--element-light) 48%,#8a704e) 27%,#6e533b 57%,color-mix(in srgb,var(--element-light) 67%,#b48b50) 83%,#f5e1a5) border-box;
+    box-shadow: inset 0 0 0 .3cqw #060c1770, 0 .3cqw .55cqw #140d1d80;
+    color: #fff9ed;
+    font: 800 var(--card-element-size, 1.95cqw)/1 var(--font);
+    letter-spacing: .02em;
     text-transform: uppercase;
 }
-.card-element span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.card-element span {
+    position: absolute;
+    z-index: 1;
+    top: 18%;
+    inset-inline: 10.5%;
+    text-align: center;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: clip;
+    text-shadow: 0 1px 2px #050b16c0;
+}
 .card-emblem {
+    position: absolute;
+    inset: 40% 15% 8%;
     display: grid;
     place-items: center;
-    flex: none;
-    width: 5.6cqw;
-    aspect-ratio: 1;
-    background: #16141a62;
-    border-radius: 50%;
+    filter: drop-shadow(0 .23cqw .32cqw #080a12b0);
 }
-.card-emblem::before { content: ''; width: 82%; height: 82%; background: var(--element-light); clip-path: var(--emblem); }
+.card-emblem::before { content: ''; width: 100%; height: 100%; background: linear-gradient(145deg,#fffdf3,var(--element-light) 53%,color-mix(in srgb,var(--element-light) 80%,#a37b46)); clip-path: var(--emblem); }
 .trading-card:is([data-element="ember"], [data-element="fire"]) {
-    --element-ink: #71372a; --element-light: #ffc582;
-    --emblem: polygon(58% 0, 81% 32%, 72% 48%, 91% 40%, 100% 70%, 77% 98%, 26% 95%, 4% 75%, 18% 48%, 34% 61%, 37% 33%);
+    --element-ink: #783727; --element-light: #ffd099;
+    --emblem: polygon(54% 0%,71% 18%,81% 35%,74% 49%,89% 40%,96% 56%,98% 70%,90% 85%,76% 96%,52% 100%,29% 97%,13% 88%,4% 73%,8% 54%,23% 36%,27% 53%,37% 60%,36% 38%,43% 17%);
 }
 .trading-card:is([data-element="tide"], [data-element="ice"], [data-element="water"]) {
-    --element-ink: #245571; --element-light: #abedf4;
-    --emblem: polygon(2% 39%, 19% 24%, 39% 22%, 56% 39%, 70% 46%, 98% 32%, 91% 54%, 72% 67%, 54% 68%, 35% 50%, 18% 46%, 2% 59%);
+    --element-ink: #205676; --element-light: #b7f1fa;
+    --emblem: polygon(0% 58%,10% 39%,23% 24%,37% 21%,48% 25%,60% 37%,73% 44%,83% 43%,100% 28%,97% 47%,89% 63%,76% 76%,62% 80%,50% 72%,38% 60%,26% 54%,15% 55%,0% 73%);
 }
 .trading-card:is([data-element="hollow"], [data-element="shadow"], [data-element="dark"]) {
-    --element-ink: #4b365f; --element-light: #dcc7f7;
-    --emblem: polygon(50% 4%, 90% 25%, 96% 67%, 63% 95%, 19% 87%, 3% 44%, 27% 17%, 35% 28%, 25% 56%, 46% 76%, 69% 68%, 77% 45%, 63% 23%);
+    --element-ink: #4e3468; --element-light: #e4cafb;
+    --emblem: polygon(54% 2%,74% 9%,89% 24%,96% 43%,95% 64%,83% 83%,64% 96%,43% 98%,22% 87%,9% 70%,4% 48%,11% 28%,25% 13%,39% 6%,28% 26%,27% 45%,36% 61%,51% 72%,65% 71%,79% 60%,84% 45%,80% 30%,69% 16%);
 }
 .trading-card:is([data-element="ironwood"], [data-element="nature"], [data-element="earth"]) {
-    --element-ink: #345745; --element-light: #cee5a6;
-    --emblem: polygon(46% 96%, 45% 65%, 18% 62%, 2% 24%, 30% 29%, 47% 48%, 47% 32%, 72% 6%, 96% 3%, 82% 43%, 57% 62%, 56% 96%);
+    --element-ink: #345d46; --element-light: #d8edb1;
+    --emblem: polygon(45% 98%,45% 65%,29% 65%,14% 54%,5% 28%,26% 31%,39% 41%,47% 51%,47% 34%,60% 17%,78% 7%,98% 3%,94% 24%,85% 41%,69% 56%,56% 62%,56% 98%);
 }
 .trading-card[data-element="light"] {
     --element-ink: #653448; --element-light: #ffe5a6;
     --emblem: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
 }
-.card-rank { display: inline-flex; gap: 1.55cqw; padding-right: 1cqw; flex: none; }
-.card-rank i {
-    width: 3.1cqw;
+.card-rank { display: inline-flex; align-items: center; flex: none; color: #ffe2a2; }
+.level-pips { display: inline-flex; align-items: center; gap: var(--card-level-gap); }
+/* A gold star set in cool, dark enamel so every level remains easy to count. */
+:is(.level-pips, .unit-level) i {
+    --level-size: var(--card-level-size);
+    --level-rim: .41cqw;
+    --level-shade: .24cqw;
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: var(--level-size);
     aspect-ratio: 1;
-    transform: rotate(45deg);
-    border: 1px solid #563e2d;
-    background: linear-gradient(135deg, #f5deaa 0 48%, #b18054 52% 100%);
+    flex: none;
+    border: var(--level-rim) solid transparent;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at 30% 21%,#7393bc 0%,#405c89 28%,#203556 58%,#101a32 88%,#0a1121 100%) padding-box,
+        linear-gradient(141deg,#fff8d6 4%,#eac56c 24%,#9a652e 49%,#c79844 70%,#ffebac 100%) border-box;
+    box-shadow: inset 0 var(--level-shade) calc(var(--level-shade) * 1.8) #ffffff38,
+        inset 0 calc(var(--level-shade) * -1) calc(var(--level-shade) * 2) #060c20b0,
+        0 var(--level-shade) calc(var(--level-shade) * 1.6) #100d1ca0;
 }
+:is(.level-pips, .unit-level) i::before {
+    content: '';
+    width: 87%;
+    aspect-ratio: 1;
+    background: linear-gradient(150deg,#fffbe080,transparent 50%,#8b4d2020),
+        conic-gradient(from -18deg at 50% 53%,#fff0a0 0deg 36deg,#e9b549 36deg 72deg,#ffda70 72deg 108deg,#d59a32 108deg 144deg,#ffda70 144deg 180deg,#e6a83a 180deg 216deg,#ffe89b 216deg 252deg,#dca138 252deg 288deg,#ffdd7b 288deg 324deg,#efbc4e 324deg 360deg);
+    clip-path: polygon(50% 3%,64% 34%,98% 38%,73% 61%,80% 96%,50% 79%,20% 96%,27% 61%,2% 38%,36% 34%);
+}
+:is(.level-pips, .unit-level) i::after { content: ''; position: absolute; inset: 5%; border-radius: 50%; border-top: var(--level-shade) solid #eaf5ffa0; pointer-events: none; }
 .card-face .card-illustration {
     position: relative;
     isolation: isolate;
     min-width: 0;
     min-height: 0;
     aspect-ratio: auto;
-    border: 1px solid var(--edge);
+    border: .62cqw solid var(--edge);
     border-radius: 2px;
     background-size: contain;
     background-position: center;
     background-repeat: no-repeat;
     background-color: #211c23;
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ridge) 65%, var(--edge));
+    box-shadow: 0 0 0 .42cqw color-mix(in srgb, var(--ridge) 65%, var(--edge)), 0 0 0 .72cqw var(--edge), inset 0 0 0 .35cqw #100b193b;
     overflow: hidden;
 }
 .card-info {
     display: grid;
     grid-template-rows: auto minmax(0, 1fr) auto;
     gap: 1.1cqw;
-    padding: 1.75cqw 2.25cqw;
+    padding: 1.5cqw 1.9cqw;
     min-height: 0;
     overflow: hidden;
     border: 1px solid var(--edge);
@@ -182,10 +244,10 @@
     background: url('../images/print-grain.png') 0 0 / 110px, #f2e4c8;
 }
 .card-classification { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 1.55cqw; min-width: 0; line-height: 1.15; }
-.card-classification strong { font: 700 clamp(.6rem, 5.05cqw, .98rem)/1.1 var(--serif); }
+.card-classification strong { font: 700 clamp(.56rem, 4.7cqw, .93rem)/1.1 var(--serif); }
 .card-rarity, .card-set, .card-quantity {
     color: #574334;
-    font-size: clamp(.49rem, 3.45cqw, .72rem);
+    font-size: clamp(.47rem, 3.2cqw, .69rem);
     font-weight: 750;
     letter-spacing: .04em;
     text-transform: uppercase;
@@ -199,56 +261,49 @@
     overflow-wrap: anywhere;
     overscroll-behavior: contain;
     scrollbar-width: none;
-    color: #3a2e24;
-    font: italic clamp(.64rem, 5.3cqw, 1.05rem)/1.22 var(--serif);
+    color: #2b241f;
+    font-family: "Times New Roman", "Liberation Serif", serif;
+    font-size: var(--card-copy-size, 4.8cqw);
+    font-weight: 400;
+    font-style: italic;
+    line-height: 1.13;
+    margin: 0;
+    text-align: left;
+    white-space: pre-line;
 }
 .card-stats {
     display: flex;
     align-items: end;
-    justify-content: space-between;
-    gap: 1.5cqw;
+    justify-content: flex-end;
+    gap: 2.3cqw;
     margin: 0;
     padding-top: 1.1cqw;
     border-top: 1px solid #ae9678;
     font-variant-numeric: tabular-nums;
     line-height: 1;
 }
-.card-stats div { display: flex; align-items: baseline; gap: 1.45cqw; }
-.card-stats dt { font-size: clamp(.51rem, 3.9cqw, .8rem); font-weight: 750; }
-.card-stats dd { margin: 0; font: 700 clamp(.71rem, 6cqw, 1.2rem)/1 var(--serif); }
+.card-stats div { display: flex; align-items: baseline; gap: .75cqw; white-space: nowrap; }
+.card-stats dt { font: 700 3.7cqw/1.05 var(--serif); }
+.card-stats dd { margin: 0; font: 700 4.25cqw/1.05 var(--serif); }
 .card-description.card-effect { font-style: normal; }
-.card-effect strong { margin-right: .18em; }
-.card-read-more { display: none; }
+.trading-card:is([data-variant="full"],[data-variant="detail"]) .card-illustration {
+    /* A square, inset print window preserves every original illustration. */
+    aspect-ratio: 1 / 1; width: var(--card-art-size); align-self: start; justify-self: center;
+}
+.trading-card[data-variant="mini"] .card-illustration { width: 86cqw; aspect-ratio: 1; justify-self: center; }
 .trading-card[data-ember-rules]:not([data-variant="mini"]) .card-info {
     gap: .55cqw;
     padding-block: 1cqw;
 }
 .trading-card[data-ember-rules]:not([data-variant="mini"]) .card-stats { padding-top: .8cqw; }
-@container (max-width: 170px) {
-    .card-description:has(+ .card-read-more:not([hidden])) { display: none; }
-    .card-read-more:not([hidden]) {
-        display: block;
-        align-self: stretch;
-        padding: 0;
-        border: 0;
-        background: transparent;
-        color: #4b2c22;
-        font: 700 .68rem/1 var(--serif);
-        text-align: left;
-        text-decoration: underline;
-        text-underline-offset: 2px;
-        white-space: nowrap;
-        cursor: pointer;
-    }
-    .card-read-more:focus-visible { outline: 1px solid #63422c; outline-offset: 1px; }
-}
 .trading-card[data-variant="mini"] .card-info { grid-template-rows: 1fr; align-items: center; }
 .trading-card[data-variant="mini"] :is(.card-description, .card-stats) { display: none; }
 
 /* Foil stamps share one ink path. Their metallic ramps and artwork response are independent. */
-.trading-card:is(.rare, .ultra-rare, .secret-rare, .ultimate-rare, .astral-rare) .card-name {
-    background: url('../images/print-grain.png') 0 0 / 90px, color-mix(in srgb, #1d1925 83%, var(--edge));
-    box-shadow: inset 0 1px #fff3, inset 2px 0 color-mix(in srgb, var(--ridge) 62%, var(--edge));
+.trading-card:is(.rare, .ultra-rare, .secret-rare, .ultimate-rare, .astral-rare) .card-titlebar {
+    background: url('../images/print-grain.png') 0 0 / 90px,
+        linear-gradient(165deg, color-mix(in srgb,#302635 84%,var(--ridge)), color-mix(in srgb,#1d1925 83%,var(--edge)));
+    box-shadow: inset 0 0 0 .42cqw var(--edge), inset 0 .45cqw .7cqw #fff2, inset 0 -.45cqw .7cqw #140c18a0, 0 .25cqw .45cqw #140e194d;
     color: var(--stamp-fallback, #e8edf3);
 }
 @supports (background-clip: text) {
@@ -391,6 +446,14 @@
     transform: translate(96%, 270%) rotate(45deg);
 }
 .trading-card:is(:hover, :focus-within) .card-inspect-button { opacity: 1; }
+.trading-card[data-variant="full"] .card-inspect-button:not([hidden]) {
+    inset: 0; width: 100%; height: 100%; aspect-ratio: auto;
+    border: 0; border-radius: inherit; background: transparent; cursor: zoom-in;
+    opacity: 1;
+}
+.trading-card[data-variant="full"] .card-inspect-button::before,
+.trading-card[data-variant="full"] .card-inspect-button::after { content: none; }
+.trading-card[data-variant="full"] .card-inspect-button:focus-visible { outline: 2px solid #f3d49c; outline-offset: 3px; }
 @media (hover: none) { .card-inspect-button { opacity: 1; } }
 .card-inspection {
     width: min(94vw, 400px);
@@ -409,7 +472,7 @@
 .inspection-heading form { margin-left: auto; }
 .inspection-monster { color: #d7bfba; font-size: .78rem; margin-top: 3px; }
 .inspection-close { min-width: 33px; min-height: 33px; padding: 0; font-size: 1.2rem; }
-.inspection-card { width: min(100%, 335px, max(224px, calc((100dvh - 105px) * .607))); margin-inline: auto; }
+.inspection-card { width: min(100%, 335px, max(224px, calc((100dvh - 105px) * .645))); margin-inline: auto; }
 .inspection-effect {
     max-width: 335px;
     margin: 10px auto 0;
@@ -422,20 +485,66 @@
     line-height: 1.4;
     overflow-wrap: anywhere;
 }
+@media (min-width: 700px) {
+    .card-inspection[open]:has(.inspection-effect:not([hidden])) {
+        display: grid; grid-template-columns: minmax(0, 286px) minmax(0, 1fr); align-items: start;
+        gap: 16px 24px; width: min(92vw, 760px); padding: 24px;
+    }
+    .card-inspection:has(.inspection-effect:not([hidden])) .inspection-heading { grid-column: 1 / -1; margin-bottom: 0; }
+    .card-inspection:has(.inspection-effect:not([hidden])) .inspection-heading h2 {
+        position: static; clip-path: none; width: auto; height: auto; overflow: visible;
+        font-size: 1.55rem; color: #ffebc5;
+    }
+    .card-inspection:has(.inspection-effect:not([hidden])) .inspection-card { width: 100%; }
+    .card-inspection:has(.inspection-effect:not([hidden])) .inspection-effect {
+        max-width: none; margin: 0; padding: 22px; border-color: #9c784f;
+        font-size: 1rem; line-height: 1.65; background: linear-gradient(150deg,#302535,#201d29);
+    }
+    .card-inspection .inspection-effect::before {
+        content: 'Effect rules'; display: block; margin-bottom: 12px;
+        font: 750 1.15rem/1.2 var(--serif); color: #f8ce8c;
+    }
+}
 
 @media (prefers-reduced-motion: reduce) {
     .trading-card[data-variant="detail"] { transform: none; transition: none; }
     .trading-card[data-reflecting], .pull-tilt[data-reflecting] .trading-card { --foil-intensity: var(--foil-idle, 0); }
 }
 /* Arcane Arsenal support cards use their own original illustration sheet and frames. */
-.trading-card[data-card-type="MAGIC"]{--stock:#448a89;--edge:#1e555c;--ridge:#b7dfce;--paper-ink:#102c2e}
-.trading-card[data-card-type="TRAP"]{--stock:#89528e;--edge:#4c2e60;--ridge:#e0b5de;--paper-ink:#2e1c3c}
+.trading-card[data-card-type="MAGIC"]{--stock:#448a89;--edge:#1e555c;--ridge:#b7dfce;--paper-ink:#102c2e;--element-ink:#245d61;--element-light:#c0f1d9;--emblem:polygon(50% 0%,67% 35%,100% 50%,67% 65%,50% 100%,33% 65%,0% 50%,33% 35%)}
+.trading-card[data-card-type="TRAP"]{--stock:#89528e;--edge:#4c2e60;--ridge:#e0b5de;--paper-ink:#2e1c3c;--element-ink:#59324f;--element-light:#f2c9ed;--emblem:polygon(50% 0%,100% 88%,77% 88%,50% 38%,23% 88%,0% 88%)}
 .trading-card[data-card-type="MAGIC"] .card-info,.trading-card[data-card-type="TRAP"] .card-info{background:#e1e8d9}
 .trading-card[data-card-type="TRAP"] .card-info{background:#e6d9e9}
-.card-support-type{font-size:clamp(.45rem,5cqw,.8rem);font-weight:800;letter-spacing:.07em}
-.card-support-cost{font-size:clamp(.48rem,5cqw,.9rem);font-weight:800;text-align:right;margin-top:auto}
-.trading-card[data-variant="mini"] .card-support-cost{display:none}
+.trading-card:is([data-card-type="MAGIC"],[data-card-type="TRAP"]):not([data-variant="mini"]) .card-info{grid-template-rows:auto minmax(0,1fr)}
+.card-support-type{
+    display:inline-flex;align-items:center;gap:1.1cqw;padding:.65cqw 2cqw;
+    border:1px solid color-mix(in srgb,var(--ridge) 70%,var(--edge));border-radius:4px;
+    background:color-mix(in srgb,var(--edge) 88%,#17141d);color:var(--ridge);
+    font-size:3.6cqw;font-weight:800;letter-spacing:.04em;line-height:1;white-space:nowrap;text-transform:uppercase;
+}
+.card-support-type::before{content:'';width:4.7cqw;aspect-ratio:1;background:currentColor;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.trading-card[data-card-type="TRAP"] .card-support-type::before{clip-path:polygon(50% 0,100% 87%,0 87%)}
 .artwork:is(.art-76,.art-77,.art-78,.art-79,.art-80,.art-81,.art-82,.art-83){background-image:url('../images/arcane-arsenal.png')!important;background-size:400% 200%!important;background-repeat:no-repeat!important}
 .art-76{background-position:0% 0%!important}.art-77{background-position:33.333% 0%!important}.art-78{background-position:66.667% 0%!important}.art-79{background-position:100% 0%!important}
 .art-80{background-position:0% 100%!important}.art-81{background-position:33.333% 100%!important}.art-82{background-position:66.667% 100%!important}.art-83{background-position:100% 100%!important}
 .deck-type-filter{display:grid;gap:4px;min-width:105px}
+
+/* Original Arcane expansion illustration atlases: 4 columns by 2 rows. */
+.artwork:is(.art-84,.art-85,.art-86,.art-87,.art-88,.art-89,.art-90,.art-91){background-image:url('../images/arcane-expansion-magic.png')!important;background-size:400% 200%!important;background-repeat:no-repeat!important}
+.art-84{background-position:0.000% 0%!important}
+.art-85{background-position:33.333% 0%!important}
+.art-86{background-position:66.667% 0%!important}
+.art-87{background-position:100.000% 0%!important}
+.art-88{background-position:0.000% 100%!important}
+.art-89{background-position:33.333% 100%!important}
+.art-90{background-position:66.667% 100%!important}
+.art-91{background-position:100.000% 100%!important}
+.artwork:is(.art-92,.art-93,.art-94,.art-95,.art-96,.art-97,.art-98,.art-99){background-image:url('../images/arcane-expansion-trap.png')!important;background-size:400% 200%!important;background-repeat:no-repeat!important}
+.art-92{background-position:0.000% 0%!important}
+.art-93{background-position:33.333% 0%!important}
+.art-94{background-position:66.667% 0%!important}
+.art-95{background-position:100.000% 0%!important}
+.art-96{background-position:0.000% 100%!important}
+.art-97{background-position:33.333% 100%!important}
+.art-98{background-position:66.667% 100%!important}
+.art-99{background-position:100.000% 100%!important}

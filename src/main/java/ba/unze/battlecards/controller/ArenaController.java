@@ -52,6 +52,8 @@ public class ArenaController {
         model.addAttribute("rewards", rewards);
         model.addAttribute("remaining", history.remainingToday(principal.getName()));
         model.addAttribute("rules", rules);
+        model.addAttribute("minDeckCards", DeckService.MIN_CARDS);
+        model.addAttribute("maxDeckCards", DeckService.MAX_CARDS);
         return "arena";
     }
 

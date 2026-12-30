@@ -88,6 +88,7 @@ public class DeckController {
         model.addAttribute("owned", decks.choices(principal.getName(), form.getCounts() == null ? java.util.Map.of() : form.getCounts()));
         model.addAttribute("minCards", DeckService.MIN_CARDS);
         model.addAttribute("maxCards", DeckService.MAX_CARDS);
+        model.addAttribute("standardMinCards", DeckService.STANDARD_MIN_CARDS);
         return "deck-form";
     }
 }

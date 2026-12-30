@@ -19,9 +19,15 @@ import java.util.stream.Collectors;
 @Service
 public class DeckService {
     public static final int MIN_CARDS = 6;
-    public static final int MAX_CARDS = 16;
+    public static final int MAX_CARDS = 30;
+    public static final int STANDARD_MIN_CARDS = 20;
     public static final int MAX_COPIES = 3;
     public static final int MAX_DECKS = 20;
+
+    /** Compact decks remain playable; full decks need enough creatures to make their support cards useful. */
+    public static int minimumMonsters(int total) {
+        return Math.max(4, (total + 1) / 2);
+    }
 
     private final DeckRepository decks;
     private final UserAccountRepository accounts;
@@ -104,7 +110,7 @@ public class DeckService {
     public BattleDeck battleDeck(String username, long id) {
         Deck deck = require(username, id);
         DeckView view = view(deck, owned(username));
-        if (!view.ready()) throw new IllegalArgumentException("This deck needs 6–16 active, owned cards before it can enter the arena.");
+        if (!view.ready()) throw new IllegalArgumentException(view.getReadyHint());
         List<Card> cards = new ArrayList<>();
         for (var entry : deck.getEntries()) for (int i = 0; i < entry.getQuantity(); i++) cards.add(entry.getCard());
         return new BattleDeck(deck.getName(), List.copyOf(cards));
@@ -124,7 +130,7 @@ public class DeckService {
             .map(entry -> new DeckEntry(entry.getCard(), entry.getQuantity())).toList();
         int total = entries.stream().mapToInt(DeckEntry::quantity).sum();
         int monsters = entries.stream().filter(e -> !e.card().isSupport()).mapToInt(DeckEntry::quantity).sum();
-        boolean ready = monsters >= 4 && total >= MIN_CARDS && total <= MAX_CARDS && entries.stream().allMatch(entry -> {
+        boolean ready = monsters >= minimumMonsters(total) && total >= MIN_CARDS && total <= MAX_CARDS && entries.stream().allMatch(entry -> {
             var item = owned.get(entry.card().getId());
             return item != null && !entry.card().isRetired() && entry.quantity() <= Math.min(MAX_COPIES, item.getQuantity());
         });
@@ -135,6 +141,18 @@ public class DeckService {
     public record OwnedCard(Card card, int owned, int limit, int selected) {}
     public record DeckEntry(Card card, int quantity) {}
     public record DeckView(long id, String name, int total, boolean ready, double averageLevel, List<DeckEntry> entries) {
+        public int getMonsterCount() {
+            return entries.stream().filter(entry -> !entry.card().isSupport()).mapToInt(DeckEntry::quantity).sum();
+        }
+        public int getMaxCards() { return MAX_CARDS; }
+        public String getFormatLabel() { return total >= STANDARD_MIN_CARDS ? "Full deck" : "Compact deck"; }
+        public String getReadyHint() {
+            if (ready) return getFormatLabel() + " · Ready for arena combat.";
+            if (total < MIN_CARDS) return "Add " + (MIN_CARDS - total) + " more cards.";
+            if (getMonsterCount() < minimumMonsters(total))
+                return "Include at least " + minimumMonsters(total) + " monsters in this deck.";
+            return "Choose active, owned cards and stay within the " + MAX_CARDS + "-card limit.";
+        }
         public List<DeckEntry> getCoverCards() {
             return entries.stream().sorted(Comparator.comparingInt((DeckEntry entry) ->
                 entry.card().getAttack() + entry.card().getDefense()).reversed()

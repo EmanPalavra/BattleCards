@@ -8,6 +8,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.core.io.ClassPathResource;
+import java.nio.charset.StandardCharsets;
+import java.io.IOException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -78,6 +81,98 @@ class MonsterBalanceMigrationTest {
             """, Integer.class));
     }
 
+    @Test void v3OnlyUpdatesUnmodifiedStableIdentitiesAndRecordsThePreviousStats() {
+        long wyrm = priorVersion("Sunvault Wyrm", 2450, 1550, 2450, 1550);
+        long oracle = priorVersion("Ashglass Oracle", 1400, 1650, 1425, 1660);
+        long finch = priorVersion("Salt Finch", 950, 650, 950, 650);
+        jdbc.update("DELETE FROM arena_balance_v3_backup WHERE card_id IN (?, ?, ?)", wyrm, oracle, finch);
+        jdbc.update("UPDATE cards SET name = 'Renamed Sunvault' WHERE id = ?", wyrm);
+        jdbc.update("UPDATE cards SET retired = true WHERE id = ?", finch);
+
+        MonsterBalance.apply(jdbc);
+
+        assertStats(wyrm, 2150, 1450);
+        assertStats(oracle, 1425, 1660);
+        assertStats(finch, 950, 650);
+        assertEquals("2450/1550/2150/1450", jdbc.queryForObject("""
+            SELECT old_attack || '/' || old_defense || '/' || new_attack || '/' || new_defense
+            FROM arena_balance_v3_backup WHERE card_id = ?
+            """, String.class, wyrm));
+        jdbc.update("UPDATE cards SET attack = 2450, defense = 1550 WHERE id = ?", wyrm);
+        MonsterBalance.apply(jdbc);
+        assertStats(wyrm, 2450, 1550);
+    }
+
+    @Test void arcaneMigrationPreservesCustomStatsAndRetiredCards() throws IOException {
+        long renamed = jdbc.queryForObject("SELECT id FROM cards WHERE design_index = 9", Long.class);
+        long customized = jdbc.queryForObject("SELECT id FROM cards WHERE design_index = 10", Long.class);
+        long retired = jdbc.queryForObject("SELECT id FROM cards WHERE design_index = 13", Long.class);
+        jdbc.update("DELETE FROM arena_balance_v5_backup WHERE card_id IN (?, ?, ?)", renamed, customized, retired);
+        jdbc.update("UPDATE cards SET name = 'Renamed Furnace Rat', attack = 1250, defense = 650 WHERE id = ?", renamed);
+        jdbc.update("UPDATE cards SET attack = 675, defense = 1300 WHERE id = ?", customized);
+        jdbc.update("UPDATE cards SET retired = true, attack = 900, defense = 1600 WHERE id = ?", retired);
+
+        var sql = new ClassPathResource("db/migration/V14__arcane_monster_balance.sql")
+            .getContentAsString(StandardCharsets.UTF_8);
+        jdbc.execute(sql);
+
+        assertStats(renamed, 1150, 650);
+        assertStats(customized, 675, 1300);
+        assertStats(retired, 900, 1600);
+        assertEquals("1250/650/1150/650", jdbc.queryForObject("""
+            SELECT old_attack || '/' || old_defense || '/' || new_attack || '/' || new_defense
+            FROM arena_balance_v5_backup WHERE card_id = ?
+            """, String.class, renamed));
+        assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM arena_balance_v5_backup WHERE card_id IN (?, ?)",
+            Integer.class, customized, retired));
+        jdbc.update("UPDATE cards SET attack = 1250 WHERE id = ?", renamed);
+        jdbc.execute(sql);
+        assertStats(renamed, 1250, 650);
+    }
+
+    @Test void freshCatalogueMatchesTacticalDesignAndSupportIsNeutral() {
+        var rows = jdbc.queryForList("""
+            SELECT design_index, attack, defense FROM cards
+            WHERE retired IS NOT TRUE AND tactic_key IS NULL AND design_index BETWEEN 6 AND 75
+            ORDER BY design_index
+            """);
+        assertEquals(70, rows.size());
+        for (var row : rows) {
+            int index = (Integer) row.get("design_index");
+            var design = ba.unze.battlecards.model.MonsterDesign.inventory().get(index);
+            assertEquals(design.attack(), row.get("attack"), "ATK of design " + index);
+            assertEquals(design.defense(), row.get("defense"), "DEF of design " + index);
+        }
+        assertEquals(24, jdbc.queryForObject("""
+            SELECT count(*) FROM cards WHERE retired IS NOT TRUE AND tactic_key IS NOT NULL AND element = 'Neutral'
+            """, Integer.class));
+        assertEquals(1, jdbc.queryForObject("""
+            SELECT count(*) FROM pg_constraint WHERE conname = 'cards_neutral_support'
+            """, Integer.class));
+    }
+
+    @Test void tacticalMigrationUsesStableIdentityAndPreservesCustomStatsAndRetiredCards() throws IOException {
+        long renamed = jdbc.queryForObject("SELECT id FROM cards WHERE design_index = 9", Long.class);
+        long customized = jdbc.queryForObject("SELECT id FROM cards WHERE design_index = 10", Long.class);
+        long retired = jdbc.queryForObject("SELECT id FROM cards WHERE design_index = 13", Long.class);
+        jdbc.update("DELETE FROM arena_balance_v6_backup WHERE card_id IN (?, ?, ?)", renamed, customized, retired);
+        jdbc.update("UPDATE cards SET name = 'Renamed tactical monster', attack = 1150, defense = 650 WHERE id = ?", renamed);
+        jdbc.update("UPDATE cards SET attack = 675, defense = 1200 WHERE id = ?", customized);
+        jdbc.update("UPDATE cards SET retired = true, attack = 900, defense = 1500 WHERE id = ?", retired);
+        String sql = new ClassPathResource("db/migration/V15__tactical_duel_balance.sql")
+            .getContentAsString(StandardCharsets.UTF_8);
+        jdbc.execute(sql.substring(sql.indexOf("WITH desired")));
+        assertStats(renamed, 1200, 650);
+        assertStats(customized, 675, 1200);
+        assertStats(retired, 900, 1500);
+        assertEquals("1150/650/1200/650", jdbc.queryForObject("""
+            SELECT old_attack || '/' || old_defense || '/' || new_attack || '/' || new_defense
+            FROM arena_balance_v6_backup WHERE card_id = ?
+            """, String.class, renamed));
+        jdbc.update("UPDATE cards SET attack = 1150 WHERE id = ?", renamed);
+        jdbc.execute(sql.substring(sql.indexOf("WITH desired")));
+        assertStats(renamed, 1150, 650);
+    }
     private long priorVersion(String name, int priorAttack, int priorDefense, int attack, int defense) {
         long id = jdbc.queryForObject("SELECT id FROM cards WHERE name = ?", Long.class, name);
         jdbc.update("DELETE FROM ember_balance_v2_backup WHERE card_id = ?", id);

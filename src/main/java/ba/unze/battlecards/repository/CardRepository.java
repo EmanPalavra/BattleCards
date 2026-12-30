@@ -46,14 +46,13 @@ public interface CardRepository extends JpaRepository<Card, Long> {
 
     String TYPE_FILTER = """
           and (:type = '' or (:type = 'MONSTER' and tactic_key is null)
-            or (:type = 'MAGIC' and tactic_key in ('WAR_CHANT','MENDING_SIGIL','TIDAL_INSIGHT','EMBER_PULSE'))
-            or (:type = 'TRAP' and tactic_key in ('AEGIS_SEAL','SNARE_RUNE','MIRROR_WARD','THORN_REBUKE')))
+            or (:type in ('MAGIC','TRAP') and tactic_key in (:tacticKeys)))
         """;
     @Query(value = "select * " + FILTER + TYPE_FILTER + " " + ORDER,
            countQuery = "select count(*) " + FILTER + TYPE_FILTER, nativeQuery = true)
     Page<Card> searchTyped(@Param("query") String query, @Param("rarity") String rarity,
                            @Param("element") String element, @Param("includeRetired") boolean includeRetired,
-                           @Param("type") String type, Pageable pageable);
+                           @Param("type") String type, @Param("tacticKeys") List<String> tacticKeys, Pageable pageable);
 
     @Query("select c from Card c where c.retired is not true order by c.name, c.id")
     List<Card> findActive();
@@ -66,7 +65,7 @@ public interface CardRepository extends JpaRepository<Card, Long> {
         + "(select uc.id from UserCard uc where uc.card = c and uc.account.username = :username)")
     List<Card> findActiveOrOwned(@Param("username") String username);
 
-    @Query("select distinct c.element from Card c where c.retired is not true order by c.element")
+    @Query("select distinct c.element from Card c where c.retired is not true and c.tactic is null order by c.element")
     List<String> findActiveElements();
 
     @Query("select count(c) from Card c where c.retired is not true")

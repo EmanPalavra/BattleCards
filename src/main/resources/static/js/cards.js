@@ -7,6 +7,93 @@
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const reflectionProperties = ['--light-x', '--light-y', '--card-tilt-x', '--card-tilt-y'];
 
+  // Fit title and rules text to their respective print areas, never the other way around.
+  // Recalculate for card widths, including cards dynamically inserted into the arena.
+  const pendingCards = new Set();
+  let fitFrame;
+  function fitSingleLine(panel, property, maximum, minimum = 1.5) {
+    const label = panel?.querySelector('span');
+    if (!label?.clientWidth || !maximum) return;
+    let high = maximum;
+    const size = value => panel.style.setProperty(property, value.toFixed(2) + 'px');
+    const fits = () => label.scrollWidth <= label.clientWidth;
+    size(high);
+    if (fits()) return;
+    let low = Math.min(minimum, high);
+    for (let i = 0; i < 10; i++) {
+      const mid = (low + high) / 2;
+      size(mid);
+      if (fits()) low = mid;
+      else high = mid;
+    }
+    size(low);
+  }
+
+  function fitCardTitle(card) {
+    fitSingleLine(card.querySelector('.card-name'), '--card-title-size', card.clientWidth * .0735);
+    // The caption occupies the top arc of a round element badge, above the glyph.
+    const badge = card.querySelector('.card-element');
+    fitSingleLine(badge, '--card-element-size', Math.min(card.clientWidth * .0235, (badge?.clientWidth || 0) * .195), .4);
+  }
+
+  function fitCardCopy(card) {
+    const description = card.querySelector('.card-description');
+    if (!description?.clientWidth || !description.clientHeight) return;
+    let high = card.clientWidth * .050;
+    let low = Math.min(1, high);
+    const size = value => description.style.setProperty('--card-copy-size', (Math.floor(value * 100) / 100) + 'px');
+    const fits = () => description.scrollHeight <= description.clientHeight && description.scrollWidth <= description.clientWidth;
+    size(high);
+    if (!fits()) {
+      size(low);
+      if (fits()) {
+        for (let i = 0; i < 11; i++) {
+          const mid = (low + high) / 2;
+          size(mid);
+          if (fits()) low = mid;
+          else high = mid;
+        }
+        size(low);
+      }
+    }
+    // Preserve access to the entire rule even if a browser enforces a larger minimum font size.
+    if (!fits()) description.tabIndex = 0;
+    else description.removeAttribute('tabindex');
+  }
+
+  function queueFit(card) {
+    pendingCards.add(card);
+    if (fitFrame !== undefined) return;
+    fitFrame = requestAnimationFrame(() => {
+      fitFrame = undefined;
+      pendingCards.forEach(card => {
+        if (!card.isConnected) return;
+        fitCardTitle(card);
+        if (card.dataset.variant !== 'mini') fitCardCopy(card);
+      });
+      pendingCards.clear();
+    });
+  }
+
+  const resizeCards = new ResizeObserver(entries => entries.forEach(entry => queueFit(entry.target)));
+  function visitCards(node, callback) {
+    if (!(node instanceof Element)) return;
+    const selector = '.trading-card';
+    if (node.matches(selector)) callback(node);
+    node.querySelectorAll(selector).forEach(callback);
+  }
+  const observeCard = card => {
+    card.querySelectorAll('[data-inspect-card]').forEach(button => { button.hidden = false; });
+    resizeCards.observe(card);
+    queueFit(card);
+  };
+  visitCards(document.body, observeCard);
+  new MutationObserver(records => records.forEach(record => {
+    record.removedNodes.forEach(node => visitCards(node, card => resizeCards.unobserve(card)));
+    record.addedNodes.forEach(node => visitCards(node, observeCard));
+  })).observe(document.body, { childList: true, subtree: true });
+  document.fonts?.ready.then(() => visitCards(document.body, queueFit));
+
   function createInspection() {
     const inspection = document.createElement('dialog');
     inspection.className = 'card-inspection';
@@ -68,18 +155,20 @@
     dialog ??= createInspection();
     const name = card.querySelector('.card-name');
     dialog.querySelector('h2').textContent = name.textContent.trim();
-    dialog.querySelector('.inspection-monster').textContent = card.dataset.monsterClass + ' · ' + card.dataset.combatRole;
+    dialog.querySelector('.inspection-monster').textContent = [card.dataset.monsterClass, Number(card.dataset.level) > 0 ? 'Level ' + card.dataset.level : '', card.dataset.effectCategory, card.dataset.cardType === 'MONSTER' ? card.dataset.combatRole : ''].filter(Boolean).join(' · ');
     dialog.toggleAttribute('data-show-name', name.classList.contains('card-name-long'));
     dialog.querySelector('.inspection-card').replaceChildren(card);
     dialog.showModal();
+    fitCardTitle(card);
     const description = card.querySelector('.card-description');
+    fitCardCopy(card);
     const overflows = description.scrollHeight > description.clientHeight;
     if (overflows) description.tabIndex = 0;
     const fullEffect = dialog.querySelector('.inspection-effect');
-    if (card.hasAttribute('data-ember-rules') && (overflows || trigger.matches('.card-read-more'))) {
-      fullEffect.textContent = (description.querySelector('span') ?? description).textContent.trim();
+    if (card.dataset.fullEffect || overflows) {
+      fullEffect.textContent = card.dataset.fullEffect || description.textContent.trim();
       fullEffect.hidden = false;
-      if (trigger.matches('.card-read-more')) fullEffect.scrollIntoView({ block: 'nearest' });
     }
+    queueFit(card);
   });
 })();

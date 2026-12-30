@@ -11,12 +11,13 @@ public record ArenaRules(
     @DefaultValue("3") int lanes,
     @DefaultValue("3") int startingEnergy,
     @DefaultValue("6") int maxEnergy,
-    @DefaultValue("24") int roundLimit,
+    @DefaultValue("40") int roundLimit,
     @DefaultValue("5") int dailyRewardLimit,
     @DefaultValue("35") int easyReward,
     @DefaultValue("55") int normalReward,
     @DefaultValue("80") int hardReward,
-    @DefaultValue("110") int expertReward
+    @DefaultValue("110") int expertReward,
+    @DefaultValue("true") boolean tacticalDuel
 ) {
     public ArenaRules {
         if (startingHp < 1000 || startingHp > 50000 || startingHand < 1 || startingHand > 6
@@ -30,6 +31,11 @@ public record ArenaRules(
     }
 
     public static ArenaRules defaults() {
-        return new ArenaRules(6000, 4, 6, 3, 3, 6, 24, 5, 35, 55, 80, 110);
+        return new ArenaRules(6000, 4, 6, 3, 3, 6, 40, 5, 35, 55, 80, 110, true);
+    }
+
+    /** Compatibility rules for regression tests of pre-duel combat mechanics. */
+    public static ArenaRules legacyDefaults() {
+        return new ArenaRules(6000, 4, 6, 3, 3, 6, 24, 5, 35, 55, 80, 110, false);
     }
 }

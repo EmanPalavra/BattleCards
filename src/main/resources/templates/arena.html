@@ -21,7 +21,7 @@
           </label>
         </div>
       </fieldset>
-      <p th:if="${decks.isEmpty()}" class="duel-no-deck">You need a battle-ready deck with 6–16 cards. <a th:href="@{/decks/new}">Build a deck</a></p>
+      <p th:if="${decks.isEmpty()}" class="duel-no-deck">You need at least 6 cards and 4 monsters. Full decks contain 20–30 cards. <a th:href="@{/decks/new}">Build a deck</a></p>
       <fieldset class="rival-picker"><legend>Elemental rival</legend>
         <label th:each="rival,stat : ${rivals}" class="rival-choice" th:classappend="${#strings.toLowerCase(rival.name())}">
           <input type="radio" name="rival" th:value="${rival.name()}" th:checked="${stat.first}" required>
@@ -41,8 +41,8 @@
   </section>
   <section class="warfront-rules" th:if="${match == null}">
     <h2>Combat fundamentals</h2>
-    <div class="warfront-rule-grid"><article><h3>Build your field</h3><p th:text="|Start with ${rules.startingHand} cards and ${rules.startingEnergy} energy. Deploy affordable creatures into available zones.|"></p></article>
-      <article><h3>Choose your position</h3><p>Attack-position creatures attack once per turn. Defense-position creatures block using DEF and prevent overflow damage. New creatures wait a turn.</p></article>
+    <div class="warfront-rule-grid"><article><h3>Build your field</h3><p>Start with four cards. Normal summon once per turn; higher levels require tributes. Special summons use monster and Spell effects.</p></article>
+      <article><h3>Choose your position</h3><p>Attack-position creatures attack once per turn. Defense-position creatures block with DEF, counter weaker attacks and normally prevent overflow damage. Summoned Attack monsters can battle immediately, except on the opening turn.</p></article>
       <article><h3>Break the core</h3><p>Choose any opposing creature as a target. Direct attacks are only possible when its field is empty.</p></article></div>
   </section>
 
@@ -80,14 +80,14 @@
                 <div class="warfront-hp" data-hp-side="RIVAL"><div><span>CORE HP</span><strong th:text="|${match.rivalCore} / ${match.coreMax}|"></strong></div><div class="hp-track"><i th:style="|width:${match.rivalCore * 100 / match.coreMax}%|"></i></div></div>
               </div>
             </div>
-            <div class="arena-field-energy">Energy <b th:text="|${match.rivalEnergy}/${match.rivalCapacity}|"></b></div>
+            <div class="arena-field-energy summon-state">Normal summon <b th:text="${match.rivalNormalAvailable ? 'Ready' : 'Used'}"></b></div>
             <div th:replace="~{arena-pile :: pile('RIVAL','DECK',${match.rivalDeck})}"></div>
           </section>
           <div class="arena-discard rival-discard"><div th:replace="~{arena-pile :: pile('RIVAL','DISCARD',${match.rivalDiscard})}"></div></div>
           <div class="support-row rival-support">
-            <span class="field-row-label">MAGIC / TRAP</span>
+            <span class="field-row-label">SPELL / TRAP</span>
             <div th:each="slot : ${match.rivalSupport}" class="arena-support-zone" data-support-side="RIVAL" th:data-support-index="${slot.index}">
-              <div th:if="${slot.empty}" class="support-vacant" ><span>✦</span><small>Magic / Trap</small></div>
+              <div th:if="${slot.empty}" class="support-vacant" ><span>✦</span><small>Spell / Trap</small></div>
               <div th:if="${slot.hidden}" class="support-on-field hidden-trap"><span class="card-back" aria-hidden="true"></span><small>SET TRAP</small></div>
               <div th:if="${slot.card != null}" class="support-on-field" th:classappend="${#strings.toLowerCase(slot.card.cardType)}" th:title="${slot.card.effectText}">
                 <div class="support-card-wrap"><article th:replace="~{cards :: face(${slot.card},null,'mini',true)}"></article></div>
@@ -105,22 +105,32 @@
           </div>
           <div class="warfront-midline"><span></span><div class="warfront-seal">◆</div><button class="direct-target enhanced-control" type="button" data-select-target="-1" th:if="${match.active and match.rivalFieldEmpty}" disabled>Target rival core</button><span></span></div>
           <div class="warfront-row player-row"><span class="field-row-label">MONSTER</span>
-            <div th:each="zone : ${match.lanes}" class="warfront-zone player-zone" data-side="PLAYER" th:data-zone="${zone.index}">
+            <div th:each="zone : ${match.lanes}" class="warfront-zone player-zone" data-side="PLAYER" th:data-zone="${zone.index}" th:data-occupied-name="${zone.player == null ? '' : zone.player.card.name}">
               <button th:if="${zone.player == null}" type="button" class="warfront-empty deploy-zone" th:data-pick-zone="${zone.index}" th:disabled="${!match.canDeploy}"><span aria-hidden="true">+</span><small>Deploy here</small></button>
               <th:block th:if="${zone.player != null}"><div th:replace="~{arena-unit :: unit(${zone.player})}"></div>
                 <div class="zone-actions" th:if="${match.active}">
                   <button th:if="${zone.player.ready and zone.player.stance.name() == 'STRIKE' and match.round > 1}" type="button" class="zone-select attacker-select enhanced-control" th:data-select-attacker="${zone.index}">Attack</button>
+                  <th:block th:each="ability : ${match.abilities}" th:if="${ability.lane == zone.index}">
+                    <form th:if="${ability.playable}" th:action="@{/skirmish/arena/action}" method="post" data-arena-action data-ability-form
+                          th:data-ability-lane="${ability.lane}" th:data-ability-name="${ability.card.name}" th:data-ability-rule="${ability.card.detailedEffectText}" th:data-ability-cost="${ability.cost}">
+                      <input type="hidden" name="matchId" th:value="${match.matchId}"><input type="hidden" name="revision" th:value="${match.revision}"><input type="hidden" name="lane" th:value="${ability.lane}"><input type="hidden" name="action" value="ACTIVATE">
+                      <button class="zone-select ability-activate enhanced-control" data-open-ability type="button">✦ Effect</button>
+                      <span class="ability-native"><select name="target" aria-label="Effect target"><option th:each="choice : ${ability.targets}" th:value="${choice.value}" th:text="${choice.label}"></option></select><button class="zone-select" type="submit">Activate</button></span>
+                    </form>
+                    <button th:unless="${ability.playable}" class="zone-select ability-activate" type="button" disabled th:title="${ability.card.detailedEffectText}">Effect unavailable</button>
+                  </th:block>
                   <form th:if="${match.deployPhase and zone.player.ready and !zone.player.switched}" th:action="@{/skirmish/arena/action}" method="post" data-arena-action>
                     <input type="hidden" name="matchId" th:value="${match.matchId}"><input type="hidden" name="revision" th:value="${match.revision}"><input type="hidden" name="lane" th:value="${zone.index}"><input type="hidden" name="action" value="SWITCH">
                     <button class="zone-select" type="submit" th:text="${zone.player.stance.name() == 'STRIKE' ? 'Defense' : 'Attack'}"></button>
                   </form>
+                  <button th:if="${match.canDeploy}" type="button" class="zone-select tribute-destination" th:data-pick-zone="${zone.index}" title="Tribute summon destination">Summon here</button>
                 </div>
               </th:block>
             </div>
           </div>
           <section class="warfront-combatant player">
             <div th:replace="~{arena-pile :: pile('PLAYER','DECK',${match.playerDeck})}"></div>
-            <div class="arena-field-energy" data-energy-side="PLAYER">Energy <b th:text="|${match.energy}/${match.energyCapacity}|"></b></div>
+            <div class="arena-field-energy summon-state">Normal summon <b th:text="${match.normalAvailable ? 'Ready' : 'Used'}"></b></div>
             <div class="arena-combatant-info">
               <div class="arena-portrait player-portrait"><span th:replace="~{fragments :: avatar}"></span></div>
               <div class="arena-combatant-copy">
@@ -131,43 +141,48 @@
           </section>
           <div class="arena-discard player-discard"><div th:replace="~{arena-pile :: pile('PLAYER','DISCARD',${match.playerDiscard})}"></div></div>
           <div class="support-row player-support">
-            <span class="field-row-label">MAGIC / TRAP</span>
+            <span class="field-row-label">SPELL / TRAP</span>
             <div th:each="slot : ${match.playerSupport}" class="arena-support-zone" data-support-side="PLAYER" th:data-support-index="${slot.index}">
-              <button th:if="${slot.empty}" class="support-vacant" type="button" th:data-tactic-zone="${slot.index}" th:disabled="${!match.deployPhase}"><span>✦</span><small>Magic / Trap</small></button>
+              <button th:if="${slot.empty}" class="support-vacant" type="button" th:data-tactic-zone="${slot.index}" th:disabled="${!match.deployPhase}"><span>✦</span><small>Spell / Trap</small></button>
               <div th:if="${slot.hidden}" class="support-on-field hidden-trap"><span class="card-back" aria-hidden="true"></span><small>SET TRAP</small></div>
               <div th:if="${slot.card != null}" class="support-on-field" th:classappend="${#strings.toLowerCase(slot.card.cardType)}" th:title="${slot.card.effectText}">
                 <div class="support-card-wrap"><article th:replace="~{cards :: face(${slot.card},null,'mini',true)}"></article></div>
-                <span class="support-copy"><small th:text="${slot.card.cardType == 'TRAP' ? 'SET TRAP' : slot.card.cardType}"></small><b th:text="${slot.card.name}"></b></span>
+                <div class="support-copy"><small th:text="${slot.card.cardType == 'TRAP' ? (slot.armed ? 'ARMED' : 'HELD') : slot.card.cardType}" th:classappend="${slot.armed ? 'trap-armed' : ''}"></small><b th:text="${slot.card.name}"></b>
+                  <form th:if="${slot.card.cardType == 'TRAP' and match.deployPhase}" th:action="@{/skirmish/arena/action}" method="post" data-arena-action class="trap-control">
+                    <input type="hidden" name="matchId" th:value="${match.matchId}"><input type="hidden" name="revision" th:value="${match.revision}"><input type="hidden" name="action" value="TRAP_MODE"><input type="hidden" name="lane" th:value="${slot.index}">
+                    <button type="submit" th:text="${slot.armed ? 'Hold trigger' : 'Arm trap'}" th:title="${slot.armed ? 'Do not trigger until manually rearmed' : 'Trigger automatically when its condition is met'}"></button>
+                  </form>
+                </div>
               </div>
             </div>
           </div>
         </section>
         <section class="warfront-hand">
           <div class="hand-header"><div><h2>Your hand <small th:text="|${match.hand.size()} / ${rules.handLimit}|"></small></h2><p th:text="${match.deployPhase ? 'Drag to play · Hover to inspect' : 'Select a ready attacker.'}"></p></div>
-            <div class="warfront-energy-pips" title="Gold numbers on hand cards indicate their energy cost" th:aria-label="|Energy ${match.energy} of ${match.energyCapacity}|"><i th:each="pip : ${#numbers.sequence(1,match.maxEnergy)}" th:classappend="${pip <= match.energy ? 'charged' : (pip <= match.energyCapacity ? 'spent' : 'locked')}"></i></div>
+            <div class="summon-status" aria-label="Summon availability"><span class="summon-indicator" th:classappend="${match.normalAvailable ? 'available' : 'used'}" th:text="${match.normalAvailable ? 'Normal summon ready' : 'Normal summon used'}"></span><span class="summon-indicator special" th:classappend="${match.specialAvailable ? 'available' : 'used'}" th:text="${match.specialAvailable ? 'Special via effects' : 'Special used'}"></span></div>
           </div>
           <div class="hand-shelf" th:if="${match.active}"><form th:action="@{/skirmish/arena/action}" method="post" data-arena-action data-deploy-form>
-            <input type="hidden" name="matchId" th:value="${match.matchId}"><input type="hidden" name="revision" th:value="${match.revision}"><input type="hidden" name="action" value="DEPLOY">
+            <input type="hidden" name="matchId" th:value="${match.matchId}"><input type="hidden" name="revision" th:value="${match.revision}"><input type="hidden" name="action" value="DEPLOY"><input type="hidden" name="target" value="-1">
             <div class="warfront-hand-cards">
-              <div th:each="card,idx : ${match.hand}" th:unless="${card.support}" th:with="arenaHandEnergy=${match.costs[idx.index]}" class="warfront-hand-card" tabindex="0" th:aria-label="|${card.name}, ${match.costs[idx.index]} energy|" th:data-hand-index="${idx.index}" th:data-element="${card.elementFamilyKey}" th:data-card-name="${card.name}" th:data-atk="${card.attack}" th:data-def="${card.defense}" th:data-cost="${match.costs[idx.index]}" th:attr="draggable=${match.canDeploy and match.costs[idx.index] <= match.energy},data-playable=${match.canDeploy and match.costs[idx.index] <= match.energy}" th:classappend="${match.costs[idx.index] > match.energy ? 'unaffordable' : ''}">
+              <div th:each="card,idx : ${match.hand}" th:unless="${card.support}" th:with="summon=${match.summons[idx.index]}" class="warfront-hand-card" tabindex="0" th:aria-label="|${card.name}, ${summon.label}|" th:data-hand-index="${idx.index}" th:data-element="${card.elementFamilyKey}" th:data-card-name="${card.name}" th:data-atk="${card.attack}" th:data-def="${card.defense}" th:data-cost="${summon.tributes}" th:data-summon-label="${summon.label}" th:data-zones="${summon.zones}" th:attr="draggable=${summon.playable},data-playable=${summon.playable}" th:classappend="${!summon.playable ? 'unaffordable' : ''}">
                 <article th:replace="~{cards :: face(${card}, null, 'mini', true)}"></article>
                 <div class="hand-values"><b th:text="${card.attack}"></b><span>ATK</span><b th:text="${card.defense}"></b><span>DEF</span></div>
-                <label class="hand-choice"><input type="radio" name="handIndex" th:value="${idx.index}" th:disabled="${!match.canDeploy or match.costs[idx.index] > match.energy}" required><span th:text="|${match.costs[idx.index]} energy|"></span></label>
+                <label class="hand-choice"><input type="radio" name="handIndex" th:value="${idx.index}" th:disabled="${!summon.playable}" required><span th:text="${summon.label}"></span></label>
               </div>
               <p th:if="${match.hand.isEmpty()}">No cards in your hand.</p>
             </div>
             <div class="warfront-deploy-controls" th:if="${match.deployPhase}">
-              <div class="field"><label for="deploy-lane">Zone</label><select id="deploy-lane" name="lane" required th:disabled="${!match.canDeploy}"><option value="">Choose empty zone</option><option th:each="zone : ${match.lanes}" th:if="${zone.player == null}" th:value="${zone.index}" th:text="|Zone ${zone.index + 1}|"></option></select></div>
+              <div class="field"><label for="deploy-lane">Zone</label><select id="deploy-lane" name="lane" required th:disabled="${!match.canDeploy}"><option value="">Choose destination</option><option th:each="zone : ${match.lanes}" th:value="${zone.index}" th:text="|Zone ${zone.index + 1}|"></option></select></div>
               <div class="field"><label for="deploy-stance">Position</label><select id="deploy-stance" name="stance" th:disabled="${!match.canDeploy}"><option value="STRIKE">Attack</option><option value="GUARD">Defense</option></select></div>
               <button type="submit" class="button primary" th:disabled="${!match.canDeploy}">Deploy</button>
             </div>
           </form>
-          <div class="tactic-hand" aria-label="Magic and trap cards">
-            <div th:each="tactic : ${match.tactics}" class="tactic-hand-item" th:with="arenaHandEnergy=${tactic.card.tactic.cost}" th:classappend="|${#strings.toLowerCase(tactic.card.cardType)}${tactic.card.tactic.cost > match.energy ? ' unaffordable' : ''}|" th:data-cost="${tactic.card.tactic.cost}" th:data-tactic-index="${tactic.index}" th:data-tactic-kind="${tactic.card.cardType}" th:attr="draggable=${tactic.playable},data-playable=${tactic.playable}" th:title="${tactic.card.effectText}">
+          <div class="tactic-hand" aria-label="Spell and Trap cards">
+            <div th:each="tactic : ${match.tactics}" class="tactic-hand-item" th:classappend="|${#strings.toLowerCase(tactic.card.cardType)}${!tactic.playable ? ' unaffordable' : ''}|" th:data-summon-label="${tactic.card.tactic.activationLabel}" th:data-tactic-index="${tactic.index}" th:data-tactic-kind="${tactic.card.cardType}" th:data-tactic-key="${tactic.card.tactic.name()}" th:attr="draggable=${tactic.playable},data-playable=${tactic.playable}" th:title="${tactic.card.effectText}">
               <form th:action="@{/skirmish/arena/action}" method="post" data-arena-action data-tactic-form>
                 <input type="hidden" name="matchId" th:value="${match.matchId}"><input type="hidden" name="revision" th:value="${match.revision}"><input type="hidden" name="action" value="TACTIC"><input type="hidden" name="handIndex" th:value="${tactic.index}">
-                <div data-select-tactic role="button" tabindex="0" th:aria-label="|Select ${tactic.card.name}, ${tactic.card.tactic.cost} energy|"><article th:replace="~{cards :: face(${tactic.card},null,'mini',true)}"></article></div>
-                <div class="tactic-controls"><label><span th:text="|${tactic.card.tactic.cost} energy|"></span><select name="lane" required><option th:each="slot : ${match.playerSupport}" th:if="${slot.empty}" th:value="${slot.index}" th:text="|Zone ${slot.index+1}|"></option></select></label><button type="submit" class="tactic-play" th:disabled="${!tactic.playable}">Play</button></div>
+                <div data-select-tactic role="button" tabindex="0" th:aria-label="|Select ${tactic.card.name}, ${tactic.card.tactic.activationLabel}|"><article th:replace="~{cards :: face(${tactic.card},null,'mini',true)}"></article></div>
+                <div class="tactic-controls"><label><span th:text="${tactic.card.tactic.activationLabel}"></span><select name="lane" required><option th:each="slot : ${match.playerSupport}" th:if="${slot.empty}" th:value="${slot.index}" th:text="|Zone ${slot.index+1}|"></option></select></label><label th:if="${tactic.card.tactic.name() == 'EMBER_PULSE' or tactic.card.tactic.name() == 'MIST_GATE' or tactic.card.tactic.name() == 'VEIL_PACT' or !tactic.choices.isEmpty()}">Target<select name="target"><option th:if="${tactic.choices.isEmpty()}" value="-1" th:text="${tactic.card.tactic.name() == 'EMBER_PULSE' ? 'Rival core' : 'Auto-select monster'}"></option><option th:each="choice : ${tactic.choices}" th:value="${choice.value}" th:text="${choice.label}"></option><th:block th:if="${tactic.card.tactic.name() == 'EMBER_PULSE'}"><option th:each="slot : ${match.rivalSupport}" th:if="${tactic.targets.contains(slot.index)}" th:value="${slot.index}" th:text="|Support ${slot.index + 1}: ${slot.hidden ? 'Set trap' : slot.card.name}|"></option></th:block><th:block th:unless="${tactic.card.tactic.name() == 'EMBER_PULSE'}"><option th:each="zone : ${match.lanes}" th:if="${tactic.targets.contains(zone.index)}" th:value="${zone.index}" th:text="${zone.rival.card.name}"></option></th:block></select></label><button type="submit" class="tactic-play" th:disabled="${!tactic.playable}">Play</button></div>
               </form>
             </div>
           </div></div>
@@ -193,6 +208,10 @@
             <button class="button secondary undo-placement" type="submit" name="action" value="UNDO" th:disabled="${!match.canUndo}" title="Undo the last reversible placement or position change before combat">Undo placement</button>
             <button class="duel-concede" type="submit" name="action" value="CONCEDE" data-concede>Surrender</button>
           </form>
+          <form class="opening-redraw" th:if="${match.canRedraw}" th:action="@{/skirmish/arena/action}" method="post" data-arena-action>
+            <input type="hidden" name="matchId" th:value="${match.matchId}"><input type="hidden" name="revision" th:value="${match.revision}"><input type="hidden" name="action" value="REDRAW">
+            <button class="button secondary" type="submit" title="Shuffle your four cards back into the deck and draw a new hand. Only available before your first action.">Redraw opening hand · once</button>
+          </form>
           <p th:if="${match.active and match.round == 1}" class="opening-note">No attacks on your opening turn.</p>
         </section>
 
@@ -203,6 +222,10 @@
             <div class="arena-detail-meta"><span data-detail-type></span><span data-detail-energy></span></div>
             <div class="arena-detail-stats" data-detail-stats><div><span>ATK</span><b data-detail-atk></b></div><div><span>DEF</span><b data-detail-def></b></div></div>
             <p class="arena-detail-effect" data-detail-effect></p>
+            <form th:if="${match.canCycle}" data-cycle-form hidden th:action="@{/skirmish/arena/action}" method="post" data-arena-action class="arena-exchange">
+              <input type="hidden" name="matchId" th:value="${match.matchId}"><input type="hidden" name="revision" th:value="${match.revision}"><input type="hidden" name="action" value="CYCLE"><input type="hidden" name="handIndex">
+              <button class="button secondary" type="submit" title="Discard the selected card and draw a replacement. Once per turn; cannot be undone.">Exchange selected card · 500 HP</button>
+            </form>
           </div>
           <div data-preview-info hidden aria-live="polite">
             <h3 data-preview-title></h3>
@@ -222,23 +245,35 @@
         </section>
         <section class="warfront-panel log-panel"><h2>Battle log</h2><ol aria-live="polite"><li th:each="event,stat : ${match.log}" th:classappend="${stat.first ? 'latest' : ''}" th:text="${event}"></li></ol></section>
         <details class="warfront-panel settings-panel"><summary>Audio &amp; animation</summary><div class="arena-settings"><label><input type="checkbox" data-arena-mute> Mute effects</label><label>Effects volume <input type="range" min="0" max="100" data-arena-volume></label><label><input type="checkbox" data-arena-reduced> Reduced animation</label><label>Animation pace <select data-arena-pace><option value="cinematic">Cinematic</option><option value="standard">Standard</option><option value="fast">Fast</option></select></label></div></details>
-        <details class="warfront-panel rules-panel"><summary>Combat rules</summary><p>Attack position gives +100 ATK; Defense position gives +250 DEF. Attack vs Attack compares ATK: the loser falls and its core takes the difference. Equal ATK removes both. Attack vs Defense compares ATK against DEF: a successful defense blocks damage; a defeated defender gives no overflow. Direct attacks use full ATK only against an empty field.</p><p>Magic and Trap cards use energy and share three support zones. War Chant empowers the next attack. Mending Sigil heals. Hidden traps trigger automatically; previews cannot reveal them. Magic and Trap cards are drawn from your saved deck, occupy the three shared support zones and enter the discard pile after use. One eligible trap reacts per attack, in zone order. Undo placement restores your card and energy before combat; resolved spells and attacks cannot be undone.</p><p>Rally, Root and Kinship apply to the next clash; Pursuit and Vengeance read the last clash. Other effects apply during combat. Empty decks cause escalating fatigue damage unless the hand is full. At the round limit, remaining HP determines the result.</p></details>
+        <details class="warfront-panel rules-panel"><summary>Combat rules</summary><p>Normal summon once each turn: levels 1–4 are free, levels 5–6 require one tribute, and levels 7–8 require two. Special summons use eligible Familiar, Reinforce, Recruit or revival effects; the shared special summon limit is one per turn. Tributes are sent to the Graveyard, not destroyed. Ignition effects can be activated in Deployment with a valid target and sufficient HP; the source cannot attack that turn.</p><p>Attack compares printed ATK against ATK or DEF plus active card effects. Against Guard, the attacker takes the full negative difference, while a winning attack deals no damage unless it pierces. Direct attacks require an empty rival field. The opening player cannot attack on their first turn.</p><p>Spell cards are neutral and have their own conditions or HP costs. Each Spell identity can be activated once per turn. Shared bonus-draw, recovery and Special Summon limits apply across effects. Traps are set face-down and react automatically to valid opponent actions; hold or arm them to control timing. Only the first eligible armed battle Trap (left to right) reacts per attack. Undo is available only before an irreversible action or revealed reaction. Deck exhaustion ends the duel.</p></details>
       </aside>
     </div>
     <dialog class="placement-dialog" data-placement-dialog aria-labelledby="placement-title" th:if="${match.active}">
       <div class="placement-heading"><div><small data-placement-zone>Choose position</small><h2 id="placement-title" data-placement-name>Deploy creature</h2></div><button type="button" class="placement-close" data-placement-cancel aria-label="Cancel placement">&#215;</button></div>
-      <p class="placement-cost" data-placement-cost></p>
+      <p class="placement-cost" data-placement-cost></p><fieldset class="tribute-picker" data-tribute-picker hidden><legend>Choose tribute monsters</legend><div data-tribute-options></div><p data-tribute-status aria-live="polite"></p></fieldset>
       <div class="placement-options">
         <button type="button" class="placement-option attack-option" data-choose-stance="STRIKE">
           <span class="placement-stage"><span class="placement-preview" data-placement-preview="STRIKE"></span></span>
-          <strong>Attack position</strong><span class="placement-value" data-placement-attack></span><small>Attack when ready · +100 ATK</small>
+          <strong>Attack position</strong><span class="placement-value" data-placement-attack></span><small>Summon in Attack position</small>
         </button>
         <button type="button" class="placement-option defense-option" data-choose-stance="GUARD">
           <span class="placement-stage"><span class="placement-preview is-horizontal" data-placement-preview="GUARD"></span></span>
-          <strong>Defense position</strong><span class="placement-value" data-placement-defense></span><small>Block attacks · +250 DEF</small>
+          <strong>Defense position</strong><span class="placement-value" data-placement-defense></span><small>Summon in Defense position</small>
         </button>
       </div>
       <footer><button type="button" class="button secondary" data-placement-cancel>Back to hand</button></footer>
+    </dialog>
+    <dialog th:if="${match.active}" class="placement-dialog pulse-dialog" data-pulse-dialog aria-labelledby="pulse-title">
+      <div class="placement-heading"><div><small>Spell activation</small><h2 id="pulse-title">Choose a target</h2></div><button type="button" class="placement-close" data-pulse-cancel aria-label="Cancel">&#215;</button></div>
+      <div class="pulse-targets" data-magic-targets></div>
+      <footer><button class="button secondary" type="button" data-pulse-cancel>Back to hand</button></footer>
+    </dialog>
+    <dialog th:if="${match.active}" class="placement-dialog pulse-dialog ability-dialog" data-ability-dialog aria-labelledby="ability-title">
+      <div class="placement-heading"><div><small>Ignition Effect</small><h2 id="ability-title" data-ability-title>Activate monster effect</h2></div><button type="button" class="placement-close" data-ability-cancel aria-label="Cancel">&#215;</button></div>
+      <p class="ability-rule" data-ability-description></p>
+      <div class="ability-cost" data-ability-cost-label></div>
+      <div class="pulse-targets" data-ability-targets></div>
+      <footer><button class="button secondary" type="button" data-ability-cancel>Cancel</button></footer>
     </dialog>
     <div data-battle-events hidden><div th:each="event : ${match.events}" th:data-type="${event.type}" th:data-side="${event.side}" th:data-lane="${event.lane}" th:data-target="${event.target}" th:data-card-name="${event.cardName}" th:data-element="${event.element}" th:data-creature="${event.creature}" th:data-art-index="${event.artIndex}" th:data-amount="${event.amount}" th:data-audio-tier="${event.audioTier}" th:data-message="${event.message}"></div></div>
   </div>

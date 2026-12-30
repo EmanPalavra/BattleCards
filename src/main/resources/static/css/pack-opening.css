@@ -142,7 +142,7 @@
     top: 50%;
     translate: -50% -50%;
     width: clamp(110px, 18cqw, 148px);
-    aspect-ratio: 5 / 8;
+    aspect-ratio: 5 / 7.7;
     perspective: 900px;
     pointer-events: none;
 }
@@ -280,7 +280,7 @@
     display: grid;
     flex: 0 1 min(206px, calc((100% - 56px) / 5));
     min-width: 148px;
-    min-height: 266px;
+    min-height: 252px;
     perspective: 1000px;
     animation: none;
 }
@@ -292,7 +292,7 @@
     content: '';
     grid-area: 1 / 1;
     width: 100%;
-    aspect-ratio: 5 / 8;
+    aspect-ratio: 5 / 7.7;
     padding-bottom: 24px;
     box-sizing: content-box;
 }
@@ -635,7 +635,7 @@
 }
 
 @container pack-stage (max-width: 540px) {
-    .opening-card { flex-basis: min(190px, calc((100% - 14px) / 2)); min-width: min(116px, 100%); min-height: 244px; }
+    .opening-card { flex-basis: min(190px, calc((100% - 14px) / 2)); min-width: min(116px, 100%); min-height: 230px; }
     .opening-scene { min-height: 365px; }
     .pull-crest { width: 49px; font-size: 1.7rem; }
 }

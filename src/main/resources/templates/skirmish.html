@@ -28,9 +28,9 @@
                 <select name="cardIds" required>
                   <option value="">Choose a card</option>
                   <option th:each="card : ${owned}" th:value="${card.id}"
-                          th:data-level="${card.rank}" th:data-effect="${card.effectText}"
+                          th:data-level="${card.quickClashRank}" th:data-effect="${card.quickClashEffectText}"
                           th:selected="${number <= chosenCards.size() and chosenCards[number - 1] == card.id}"
-                          th:text="|${card.name} · Lv ${card.rank} · ${card.attack} / ${card.defense} · ${card.combatRole}|"></option>
+                          th:text="|${card.name} · Lv ${card.quickClashRank} · ${card.attack} / ${card.defense} · ${card.combatRole}|"></option>
                 </select>
               </label>
               <label>Stance
@@ -58,8 +58,8 @@
           <ol th:if="${opponent.size() == teamSize}" class="arena-rival-order">
             <li th:each="pick : ${opponent}">
               <strong th:text="${pick.card.name}"></strong>
-              <small th:text="|Level ${pick.card.rank} · ${pick.stance.label} · ${pick.card.attack} ATK / ${pick.card.defense} DEF|"></small>
-              <small th:if="${pick.card.effectMonster}" th:text="${pick.card.effectText}"></small>
+              <small th:text="|Level ${pick.card.quickClashRank} · ${pick.stance.label} · ${pick.card.attack} ATK / ${pick.card.defense} DEF|"></small>
+              <small th:if="${!#strings.isEmpty(pick.card.quickClashEffectText)}" th:text="${pick.card.quickClashEffectText}"></small>
             </li>
           </ol>
           <details class="arena-rules">
@@ -67,7 +67,7 @@
             <ul>
               <li>Strike adds 100 ATK and removes 100 DEF. Guard adds 200 DEF and removes 150 ATK. Balanced keeps base stats.</li>
               <li>Each monster deals damage equal to its ATK minus opposing DEF, with a minimum of zero. Higher damage wins the round.</li>
-              <li>Effects resolve together. A monster appears once. The side with more round wins takes the skirmish.</li>
+              <li>Quick Clash uses its own three-round effects; full deck effects apply in the Skirmish Arena. Effects resolve together. A monster appears once. The side with more round wins takes the skirmish.</li>
             </ul>
           </details>
         </section>

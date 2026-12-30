@@ -1,6 +1,7 @@
 package ba.unze.battlecards.service;
 
 import ba.unze.battlecards.model.Card;
+import ba.unze.battlecards.model.MonsterDesign;
 import ba.unze.battlecards.model.MonsterDesign.Effect;
 
 import java.util.ArrayList;
@@ -67,7 +68,7 @@ public final class Skirmish {
             || team.stream().map(pick -> pick.card.getId()).distinct().count() != TEAM_SIZE) {
             throw new IllegalArgumentException("Choose three different active cards.");
         }
-        if (team.stream().mapToInt(pick -> pick.card.getRank()).sum() > BUDGET) {
+        if (team.stream().mapToInt(pick -> pick.card.getQuickClashRank()).sum() > BUDGET) {
             throw new IllegalArgumentException("Your team's total level cannot exceed " + BUDGET + ".");
         }
     }
@@ -79,16 +80,18 @@ public final class Skirmish {
 
     private static Delta resolve(Pick self, Pick foe, Pick last, int lastOutcome, List<String> events) {
         Card card = self.card;
-        int strength = card.getEffectStrength();
+        MonsterDesign design = MonsterDesign.legacyOf(card);
+        Effect effect = design == null ? Effect.NONE : design.effect();
+        int strength = design == null ? 0 : design.strength();
         boolean sameElement = last != null && last.card.getElementFamilyKey().equals(card.getElementFamilyKey());
-        Delta delta = switch (card.getEffect()) {
+        Delta delta = switch (effect) {
             case OVERHEAT -> self.stance == Stance.STRIKE ? new Delta(strength, -200, 0, 0) : Delta.NONE;
             case PURSUIT -> lastOutcome > 0 ? Delta.atk(strength) : Delta.NONE;
             case WARD -> self.stance == Stance.GUARD ? Delta.def(strength) : Delta.NONE;
             case ROOT -> sameElement ? Delta.def(strength) : Delta.NONE;
             case KINSHIP -> last != null && last.card.getCreatureType().equals(card.getCreatureType())
                 ? Delta.def(strength) : Delta.NONE;
-            case CURSE -> foe.card.getRank() >= card.getRank() ? new Delta(0, 0, strength, 0) : Delta.NONE;
+            case CURSE -> foe.card.getQuickClashRank() >= card.getQuickClashRank() ? new Delta(0, 0, strength, 0) : Delta.NONE;
             case EXPOSE -> foe.stance == Stance.GUARD ? new Delta(0, 0, 0, strength) : Delta.NONE;
             case UNDERTOW -> foe.stance == Stance.STRIKE ? Delta.def(strength) : Delta.NONE;
             case FLOW -> switch (foe.stance) {
@@ -97,11 +100,11 @@ public final class Skirmish {
                 case BALANCED -> Delta.NONE;
             };
             case VENGEANCE -> lastOutcome < 0 ? Delta.atk(strength) : Delta.NONE;
-            case NONE, RALLY -> Delta.NONE;
+            default -> Delta.NONE;
         };
         if (delta != Delta.NONE) events.add(card.getName() + " · " + delta.summary());
-        if (sameElement && lastOutcome < 0 && last.card.getEffect() == Effect.RALLY) {
-            int rally = last.card.getEffectStrength();
+        if (sameElement && lastOutcome < 0 && MonsterDesign.legacyOf(last.card) != null && MonsterDesign.legacyOf(last.card).effect() == Effect.RALLY) {
+            int rally = MonsterDesign.legacyOf(last.card).strength();
             events.add(last.card.getName() + " rallies " + card.getName() + " · +" + rally + " ATK");
             return new Delta(delta.attack + rally, delta.defense, delta.opponentAttack, delta.opponentDefense);
         }

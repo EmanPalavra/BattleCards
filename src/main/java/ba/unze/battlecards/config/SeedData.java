@@ -63,7 +63,8 @@ public class SeedData {
                         booster(PackCover.IRONWOOD, 180)
                     ));
                 }
-                if (markInstalled(jdbc, "FIRST_EDITION_EXPANSION")) {
+                boolean installExpansion = markInstalled(jdbc, "FIRST_EDITION_EXPANSION");
+                if (installExpansion) {
                     cards.saveAll(expansionCards);
                 }
                 if (markInstalled(jdbc, "FIRST_EDITION_FIVE_CARD_PACKS") && !installFirstEdition) {
@@ -76,10 +77,25 @@ public class SeedData {
                         booster(PackCover.THRONE, 150)));
                 }
                 MonsterBalance.apply(jdbc);
+                if (installFirstEdition || installExpansion) applySeedBalance(jdbc);
             });
         };
     }
 
+    // Flyway runs before the demo catalogue is inserted. Apply its data-only balance
+    // steps to those newly seeded cards, preserving the same audit trail as an upgrade.
+    private static void applySeedBalance(JdbcTemplate jdbc) {
+        try {
+            for (String file : List.of("V12__full_deck_stat_balance.sql", "V14__arcane_monster_balance.sql",
+                "V15__tactical_duel_balance.sql", "V16__tactical_archetype_tuning.sql")) {
+                String sql = new ClassPathResource("db/migration/" + file).getContentAsString(StandardCharsets.UTF_8);
+                if (file.startsWith("V15")) sql = sql.substring(sql.indexOf("WITH desired"));
+                jdbc.execute(sql);
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException("Cannot apply seed catalogue balance", e);
+        }
+    }
     private static boolean markInstalled(JdbcTemplate jdbc, String setCode) {
         return jdbc.update("INSERT INTO installed_card_sets (code) VALUES (?) ON CONFLICT DO NOTHING", setCode) == 1;
     }

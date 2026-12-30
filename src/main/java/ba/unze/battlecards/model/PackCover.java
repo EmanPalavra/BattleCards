@@ -37,7 +37,7 @@ public enum PackCover {
     public int weight(Card card) {
         CardDesign design = CardDesign.of(card);
         if (card.isRetired()) return 0;
-        if (card.isSupport()) return affinity.equalsIgnoreCase(card.getElement()) ? 8 : 3;
+        if (card.isSupport()) return affinity.equalsIgnoreCase(card.getTactic().getElement()) ? 8 : 2;
         if (design == null) return 4;
         if (!design.exclusive().isEmpty() && !design.exclusive().contains(this)) return 0;
         if (design.artIndex() == featuredArtIndex) return 12;

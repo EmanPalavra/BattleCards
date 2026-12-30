@@ -4,17 +4,19 @@
 <body><div class="shell"><aside th:replace="~{fragments :: sidebar}"></aside>
 <main class="main"><header th:replace="~{fragments :: topbar('Deck builder')}"></header>
 <div class="content deck-content">
-<section class="page-heading"><a class="text-link" th:href="@{/decks}">← Saved decks</a><h1 th:text="${recordId == null ? 'Create deck' : 'Edit deck'}"></h1><p>Choose cards from your collection. Up to three owned copies of each card; Six cards including at least four monsters unlock the Arena. Magic and Trap cards come from boosters.</p></section>
-<form th:action="${recordId == null} ? @{/decks} : @{/decks/{id}(id=${recordId})}" th:object="${form}" method="post" data-deck-editor th:data-max="${maxCards}" th:data-min="${minCards}">
+<section class="page-heading"><a class="text-link" th:href="@{/decks}">← Saved decks</a><h1 th:text="${recordId == null ? 'Create deck' : 'Edit deck'}"></h1><p>Build a full deck of 20–30 cards, or keep a compact deck of 6–19. Use up to three owned copies of each card and at least half monsters (minimum four).</p></section>
+<form th:action="${recordId == null} ? @{/decks} : @{/decks/{id}(id=${recordId})}" th:object="${form}" method="post" data-deck-editor th:data-max="${maxCards}" th:data-min="${minCards}" th:data-standard-min="${standardMinCards}">
 <input th:if="${recordId != null}" type="hidden" name="_method" value="PUT">
 <div class="deck-builder-layout"><section class="deck-collection">
-  <div class="deck-toolbar"><div><h2>Your collection</h2><p th:text="|${owned.size()} available designs|"></p></div><label class="deck-type-filter"><span>Type</span><select data-deck-type><option value="">All</option><option>MONSTER</option><option>MAGIC</option><option>TRAP</option></select></label><label class="deck-search"><span>Search cards</span><input placeholder="Name or element" type="search" data-deck-search></label></div>
+  <div class="deck-toolbar"><div><h2>Your collection</h2><p th:text="|${owned.size()} available designs|"></p></div><label class="deck-type-filter"><span>Type</span><select data-deck-type><option value="">All</option><option>MONSTER</option><option value="MAGIC">SPELL</option><option>TRAP</option></select></label><label class="deck-type-filter"><span>Level</span><select data-deck-level-filter><option value="">All levels</option><option value="1-4">1–4 · Normal</option><option value="5-6">5–6 · 1 Tribute</option><option value="7-8">7–8 · 2 Tributes</option></select></label><label class="deck-search"><span>Search cards</span><input placeholder="Name, role, effect or element" type="search" data-deck-search></label></div>
   <div th:if="${owned.isEmpty()}" class="deck-empty"><h3>No active cards yet</h3><p>Open a booster to begin building your deck.</p><a class="button primary" th:href="@{/packs}">Visit pack shop</a></div>
   <p class="deck-no-results" data-no-results hidden>No cards match your search.</p>
   <div class="deck-card-grid">
-    <article th:each="entry : ${owned}" class="deck-card-option" th:data-type="${entry.card.cardType}" th:data-name="${entry.card.name}" th:data-element="${entry.card.element}" th:data-rank="${entry.card.rank}">
+    <article th:each="entry : ${owned}" class="deck-card-option" th:data-type="${entry.card.cardType}" th:data-name="${entry.card.name}" th:data-element="${entry.card.element}" th:data-rank="${entry.card.level}" th:data-effect-category="${entry.card.effectCategory}" th:data-cost="${entry.card.tributeCount}" th:data-role="${entry.card.combatRole}" th:data-effect="${entry.card.effectText}" th:data-family="${entry.card.elementFamilyLabel}">
       <article th:replace="~{cards :: face(${entry.card}, ${entry.owned}, 'mini', true)}"></article>
-      <div class="deck-card-stats" th:unless="${entry.card.support}"><span th:text="|ATK ${entry.card.attack}|"></span><span th:text="|DEF ${entry.card.defense}|"></span></div><div th:if="${entry.card.support}" class="deck-card-stats"><span th:text="|${entry.card.typeLabel} • ${entry.card.tactic.cost} energy|"></span></div>
+      <div class="deck-card-stats" th:unless="${entry.card.support}"><span th:text="|ATK ${entry.card.attack}|"></span><span th:text="|DEF ${entry.card.defense}|"></span></div><div th:if="${entry.card.support}" class="deck-card-stats"><span th:text="${entry.card.tactic.activationLabel}"></span></div>
+      <div class="deck-card-role"><b th:text="${entry.card.summonLabel}"></b><span th:text="${entry.card.support ? entry.card.typeLabel : entry.card.combatRole}"></span></div>
+      <small th:if="${entry.card.effectMonster}" class="deck-effect-category" th:text="${entry.card.effectCategory}"></small><p class="deck-effect-copy" th:if="${entry.card.support or entry.card.effectMonster}" th:text="${entry.card.detailedEffectText}"></p>
       <div class="deck-card-quantity"><button class="quantity-step" type="button" data-step="-1" th:aria-label="|Remove ${entry.card.name}|">−</button><input type="number" min="0" th:max="${entry.limit}" th:name="|counts[${entry.card.id}]|" th:value="${entry.selected}" th:aria-label="|Copies of ${entry.card.name}|" data-quantity><button class="quantity-step" type="button" data-step="1" th:aria-label="|Add ${entry.card.name}|">+</button></div>
       <small th:text="${entry.card.retired ? 'Retired · remove from deck' : 'Owned ' + entry.owned + ' · max ' + entry.limit}"></small>
     </article>
@@ -23,8 +25,17 @@
   <h2>Deck details</h2><div class="field"><label for="deck-name">Deck name</label><input id="deck-name" th:field="*{name}" maxlength="48" placeholder="Name your deck" required><small class="error-text" th:errors="*{name}"></small></div>
   <div th:if="${#fields.hasErrors('global')}" class="notice error" role="alert"><p th:each="err : ${#fields.globalErrors()}" th:text="${err}"></p></div>
   <p class="error-text" th:if="${#fields.hasErrors('*') and !#fields.hasErrors('name')}">Check card quantities before saving.</p>
-  <div class="deck-build-count"><strong data-deck-total>0</strong><span> / 16 cards</span></div><div class="deck-progress" role="progressbar" aria-valuemin="0" aria-valuemax="16" aria-valuenow="0" data-deck-progress><i></i></div>
-  <p class="deck-hint" aria-live="polite" data-deck-status>Draft · 6 cards needed to battle</p><div class="deck-metrics"><span>Average monster level <b data-deck-level>0</b></span><span>Monster / Magic / Trap <b data-deck-types>0 / 0 / 0</b></span></div>
+  <div class="deck-build-count"><strong data-deck-total>0</strong><span th:text="| / ${maxCards} cards|"></span></div><div class="deck-progress" role="progressbar" aria-valuemin="0" th:aria-valuemax="${maxCards}" aria-valuenow="0" data-deck-progress><i></i></div>
+  <p class="deck-hint" aria-live="polite" data-deck-status>Draft · 6 cards needed to battle</p><div class="deck-metrics"><span>Average monster level <b data-deck-level>0</b></span><span>Monster / Spell / Trap <b data-deck-types>0 / 0 / 0</b></span></div>
+  <section class="deck-strategy"><div class="deck-format-line"><h3>Deck balance</h3><span data-format-label></span></div>
+      <div class="deck-ratio" aria-label="Monster, Spell and Trap distribution"><i data-ratio-monster></i><i data-ratio-magic></i><i data-ratio-trap></i></div>
+      <div class="deck-ratio-legend"><span><i></i> Monsters</span><span><i></i> Spells</span><span><i></i> Traps</span></div>
+      <p class="deck-hint" data-ratio-advice></p>
+      <div class="deck-opening"><span>Opening starter chance</span><strong data-opening-chance>—</strong></div>
+      <p class="deck-hint">Chance to open at least one level 1-4 monster in four cards.</p>
+      <h3>Summon curve</h3><div class="deck-curve" role="group" aria-label="Monsters by tribute requirement">
+      <div th:each="cost : ${#numbers.sequence(0,2)}" class="deck-curve-column" th:data-curve-cost="${cost}"><b data-curve-count>0</b><div class="deck-curve-track"><i></i></div><span th:text="${cost == 0 ? 'Normal' : cost == 1 ? '1 tribute' : '2 tributes'}"></span></div>
+      </div><p class="deck-hint" data-curve-advice></p><h3>Affinity &amp; synergy</h3><p class="deck-affinity" data-deck-affinity></p><p class="deck-hint" data-synergy-advice></p></section>
   <h3>Selected cards</h3><ul class="deck-selection-list" data-deck-selection><li>Choose cards to fill your deck.</li></ul>
   <button class="button primary" type="submit" data-save-deck>Save deck</button><a class="button secondary" th:href="@{/decks}">Cancel</a>
 </aside></div>

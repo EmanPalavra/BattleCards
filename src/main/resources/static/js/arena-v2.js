@@ -69,18 +69,23 @@
     if (!face || !detail) return;
     const monster = face.dataset.cardType === 'MONSTER';
     const rank = q('.card-rank', face)?.getAttribute('aria-label');
-    const type = monster ? q('.card-classification strong', face)?.textContent : face.dataset.cardType;
+    const type = monster ? q('.card-classification strong', face)?.textContent : face.dataset.effectCategory;
     const rarity = q('.card-rarity', face)?.textContent.trim();
     text('[data-preview-heading]', 'Card details');
     text('[data-detail-name]', q('.card-name span', face)?.textContent);
     text('[data-detail-rarity]', rarity);
     q('[data-detail-rarity]').dataset.rarity = (rarity || '').toLowerCase().replaceAll(' ', '-');
-    text('[data-detail-type]', [type, rank].filter(Boolean).join(' · '));
-    text('[data-detail-energy]', card.dataset.cost + ' energy');
+    text('[data-detail-type]', [type, rank, monster ? face.dataset.effectCategory : ''].filter(Boolean).join(' · '));
+    text('[data-detail-energy]', card.dataset.summonLabel || '');
     q('[data-detail-stats]').hidden = !monster;
     text('[data-detail-atk]', card.dataset.atk || '');
     text('[data-detail-def]', card.dataset.def || '');
-    text('[data-detail-effect]', q('.card-effect span', face)?.textContent || q('.card-description', face)?.textContent || '');
+    text('[data-detail-effect]', face?.dataset.fullEffect || q('.card-effect span', face)?.textContent || q('.card-description', face)?.textContent || '');
+    const exchange = q('[data-cycle-form]');
+    if (exchange) {
+      exchange.hidden = !card.classList.contains('hand-selected');
+      exchange.elements.handIndex.value = card.dataset.handIndex ?? card.dataset.tacticIndex;
+    }
     detail.hidden = false;
     q('[data-preview-empty]').hidden = true;
   }
@@ -151,12 +156,25 @@
     selectedHand = null;
     all('.warfront-hand-card,.tactic-hand-item').forEach(el => el.classList.remove('hand-selected'));
     all('.drop-ready,.drop-hover').forEach(el => el.classList.remove('drop-ready','drop-hover'));
+    all('[data-pick-zone]').forEach(btn => {
+      btn.disabled = !all('[data-hand-index][data-playable="true"]').some(card => summonZones(card).includes(Number(btn.dataset.pickZone)));
+    });
     all('input[name="handIndex"][type="radio"]').forEach(el => el.checked = false);
     restoreHandDetail();
   }
+  function summonZones(card) {
+    try { return JSON.parse(card.dataset.zones || '[]'); } catch { return []; }
+  }
   function chooseHand(card) {
     if (busy || !card) return false;
-    if (card.dataset.playable !== 'true') { showHandDetail(card); return false; }
+    if (card.dataset.playable !== 'true') {
+      if (q('[data-cycle-form]')) {
+        clearAttack(); clearHand();
+        card.classList.add('hand-selected');
+        selectedHand = { type: 'CYCLE', index: card.dataset.handIndex ?? card.dataset.tacticIndex };
+      }
+      showHandDetail(card); return false;
+    }
     clearAttack(); clearHand();
     const tactic = card.hasAttribute('data-tactic-index');
     selectedHand = { type: tactic ? 'TACTIC' : 'DEPLOY', index: tactic ? card.dataset.tacticIndex : card.dataset.handIndex, kind: card.dataset.tacticKind };
@@ -167,7 +185,11 @@
         .forEach(btn => btn.closest('.arena-support-zone').classList.add('drop-ready'));
     } else {
       const radio = q('input[type="radio"]',card); if (radio) radio.checked = true;
-      all('[data-pick-zone]:not(:disabled)').forEach(btn => btn.closest('.warfront-zone').classList.add('drop-ready'));
+      all('[data-pick-zone]').forEach(btn => {
+        const valid = summonZones(card).includes(Number(btn.dataset.pickZone));
+        btn.disabled = !valid;
+        btn.closest('.warfront-zone').classList.toggle('drop-ready', valid);
+      });
     }
     sound?.play('SELECT'); return true;
   }
@@ -182,9 +204,31 @@
     const data = card.dataset;
     text('[data-placement-zone]', 'Monster zone ' + (Number(select.value) + 1));
     text('[data-placement-name]', data.cardName);
-    text('[data-placement-cost]', data.cost + ' energy · Choose how this creature enters the field.');
-    text('[data-placement-attack]', (Number(data.atk) + 100) + ' ATK');
-    text('[data-placement-defense]', (Number(data.def) + 250) + ' DEF');
+    text('[data-placement-cost]', data.summonLabel + ' · Choose position.');
+    text('[data-placement-attack]', Number(data.atk) + ' ATK');
+    text('[data-placement-defense]', Number(data.def) + ' DEF');
+    if (!summonZones(card).includes(Number(select.value))) return;
+    const required = Number(data.cost || 0), picker = q('[data-tribute-picker]', dialog), options = q('[data-tribute-options]', dialog);
+    picker.hidden = !required;
+    options.replaceChildren();
+    if (required) {
+      all('.player-zone[data-occupied-name]').filter(z => z.dataset.occupiedName).forEach(zone => {
+        const label = document.createElement('label'), input = document.createElement('input');
+        input.type = 'checkbox'; input.value = zone.dataset.zone;
+        input.checked = zone.dataset.zone === select.value;
+        if (input.checked) input.disabled = true;
+        label.append(input, document.createTextNode(zone.dataset.occupiedName + ' · Zone ' + (Number(zone.dataset.zone) + 1)));
+        options.append(label);
+        input.addEventListener('change', updateTributes);
+      });
+    }
+    function updateTributes() {
+      const chosen = all('input:checked', options), valid = chosen.length === required;
+      form.elements.target.value = valid ? String(chosen.reduce((mask, input) => mask | (1 << Number(input.value)), 0)) : '-1';
+      text('[data-tribute-status]', chosen.length + ' / ' + required + ' selected');
+      all('[data-choose-stance]', dialog).forEach(btn => btn.disabled = !valid);
+    }
+    updateTributes();
     for (const preview of all('[data-placement-preview]', dialog)) {
       const visual = q('article', card)?.cloneNode(true);
       if (visual) {
@@ -201,7 +245,7 @@
   }
   function confirmPlacement(stance) {
     const dialog = q('[data-placement-dialog]'), form = q('[data-deploy-form]');
-    if (!dialog?.open || busy || !form || !['STRIKE','GUARD'].includes(stance)) return;
+    if (!dialog?.open || busy || !form || !['STRIKE','GUARD'].includes(stance) || form.elements.target.value === '-1') return;
     form.elements.stance.value = stance;
     dialog.close();
     form.requestSubmit();
@@ -212,6 +256,21 @@
     const form = q('[data-tactic-form]',card);
     if (!form) return;
     form.elements.lane.value = zoneButton.dataset.tacticZone;
+    const target = form.elements.target;
+    if (target) {
+      target.selectedIndex = 0;
+      if (target.options.length > 1) {
+        const dialog = q('[data-pulse-dialog]');
+        if (dialog?.showModal) {
+          const list = q('[data-magic-targets]', dialog);
+          list.replaceChildren(...Array.from(target.options).map(option => {
+            const button = document.createElement('button'); button.type = 'button'; button.className = 'button secondary';
+            button.dataset.pulseTarget = option.value; button.textContent = option.textContent; return button;
+          }));
+          dialog.showModal(); return;
+        }
+      }
+    }
     form.requestSubmit();
   }
   function droppable(event) {
@@ -406,7 +465,7 @@
   async function animateEvents(fresh, params) {
     const events = all('[data-battle-events] > div', fresh).map(el => el.dataset);
     if (!events.length) return;
-    const soundType = e => e.type === 'RESULT' ? e.message.split(' ')[0] === 'DRAW' ? 'DRAW_RESULT' : e.message.split(' ')[0] : e.type;
+    const soundType = e => ['RECALL','RETREAT','TRAP_MODE'].includes(e.type) ? 'EFFECT' : ['CYCLE','REDRAW'].includes(e.type) ? 'DRAW' : e.type === 'SUPPORT_BREAK' ? 'FALLEN' : e.type === 'RESULT' ? e.message.split(' ')[0] === 'DRAW' ? 'DRAW_RESULT' : e.message.split(' ')[0] : e.type;
     if (reduced()) {
       const main = events.find(e => e.type === 'RESULT') || events.find(e => ['ATTACK','DEPLOY','BLOCK','DAMAGE','MAGIC','TRAP_SET','TRAP_TRIGGER','HEAL'].includes(e.type));
       if (main) sound?.play(soundType(main), main.audioTier);
@@ -459,6 +518,16 @@
           await impact(slot || source, { ...e, element: kind === 'MAGIC' ? 'Tide' : 'Hollow' }, e.type === 'TRAP_TRIGGER' ? e.cardName : kind, 620);
           slot?.classList.remove('appearing-unit');
           if (e.type === 'TRAP_TRIGGER') slot?.replaceChildren();
+        } else if (e.type === 'SUPPORT_BREAK') {
+          if (supportSlot) {
+            supportSlot.replaceChildren(eventCard(e));
+            await impact(supportSlot, {...e, element:'Ember'}, 'Dispelled', 620);
+            supportSlot.replaceChildren();
+          }
+        } else if (e.type === 'TRAP_MODE') {
+          await impact(supportSlot, e, e.message.includes('armed') ? 'Armed' : 'Held', 260);
+        } else if (e.type === 'REDRAW' || e.type === 'CYCLE') {
+          await banner(e.type === 'REDRAW' ? 'NEW HAND' : 'CARD EXCHANGED', e.side === 'RIVAL');
         } else if (e.type === 'HEAL') {
           const hp = updateHp(e,true);
           await impact(hp, {...e,element:'Ironwood'}, '+' + e.amount,450);
@@ -469,14 +538,17 @@
           const hp = updateHp(e,false);
           await impact(hp, e, '-' + e.amount, 470);
         } else if (e.type === 'BLOCK') await impact(source, {...e,element:'Tide'}, 'DEFENDED',530);
-        else if (e.type === 'FALLEN') {
+        else if (['FALLEN','RETREAT','RECALL'].includes(e.type)) {
           const unit = q('.warfront-unit', source);
           const discard = pile(e.side, 'DISCARD');
           await travel(q('.trading-card', unit), discard, 380);
           changePileCount(discard, 1);
           if (unit?.animate) unit.animate([{ opacity: 1 }, { opacity: .15, transform: 'scale(.88)' }], { duration: 240, fill: 'forwards' });
-          await impact(source, e, 'Fallen', 480); source?.replaceChildren();
-        } else if (e.type === 'EFFECT') await impact(source, e, 'Effect', 150);
+          await impact(source, e, e.type === 'RECALL' ? 'Returned' : e.type === 'RETREAT' ? 'Withdrawn' : 'Fallen', 480); source?.replaceChildren();
+        } else if (e.type === 'EFFECT') {
+          const label = /searches/i.test(e.message) ? 'Search' : /recovers/i.test(e.message) ? 'Recovery' : /channels/i.test(e.message) ? 'Channel' : /rally/i.test(e.message) ? 'Rally' : /backlash/i.test(e.message) ? 'Backlash' : /pierce/i.test(e.message) ? 'Pierce' : 'Effect';
+          await impact(source, e, label, label === 'Effect' ? 230 : 340);
+        }
         else if (e.type === 'STANCE') {
           const oldUnit = q('.warfront-unit',source), newUnit = q('.warfront-unit',freshZone);
           if (oldUnit && newUnit) {
@@ -507,7 +579,7 @@
         }
         else if (e.type === 'DRAW') await drawFromPile(e);
         else if (e.type === 'UNDO') await wait(220);
-        if (isEndTurn && !skip && ['ATTACK','DEPLOY','TRAP_SET','MAGIC','FALLEN','DAMAGE'].includes(e.type)) await wait(250);
+        if (isEndTurn && !skip && ['ATTACK','DEPLOY','TRAP_SET','MAGIC','FALLEN','RETREAT','RECALL','DAMAGE'].includes(e.type)) await wait(250);
       }
     } finally { toast.remove(); root.classList.remove('rival-replay'); }
   }
@@ -518,6 +590,41 @@
     if (btn?.matches('[data-skip-animations]')) { skipReplay(); return; }
     if (busy) { if (btn) event.preventDefault(); return; }
     sound?.unlock();
+    if (btn?.matches('[data-open-ability]')) {
+      const form = btn.closest('[data-ability-form]'), dialog = q('[data-ability-dialog]');
+      if (!form || !dialog?.showModal) return;
+      dialog.dataset.lane = form.dataset.abilityLane;
+      q('[data-ability-title]', dialog).textContent = form.dataset.abilityName;
+      q('[data-ability-description]', dialog).textContent = form.dataset.abilityRule;
+      q('[data-ability-cost-label]', dialog).textContent = 'Cost: ' + form.dataset.abilityCost + ' HP · This monster cannot attack this turn';
+      q('[data-ability-targets]', dialog).replaceChildren(...Array.from(form.elements.target.options).map(option => {
+        const button = document.createElement('button');
+        button.type = 'button'; button.className = 'button secondary';
+        button.dataset.abilityTarget = option.value; button.textContent = option.textContent;
+        return button;
+      }));
+      dialog.showModal();
+      return;
+    }
+    if (btn?.matches('[data-ability-cancel]')) { q('[data-ability-dialog]')?.close(); return; }
+    if (btn?.matches('[data-ability-target]')) {
+      const dialog = q('[data-ability-dialog]');
+      const form = q('[data-ability-form][data-ability-lane="' + dialog.dataset.lane + '"]');
+      if (form?.elements.target) {
+        form.elements.target.value = btn.dataset.abilityTarget;
+        dialog.close(); form.requestSubmit();
+      }
+      return;
+    }
+    if (btn?.matches('[data-pulse-cancel]')) { q('[data-pulse-dialog]')?.close(); return; }
+    if (btn?.matches('[data-pulse-target]')) {
+      const form = q('[data-tactic-index="' + selectedHand?.index + '"] [data-tactic-form]');
+      if (form?.elements.target) {
+        form.elements.target.value = btn.dataset.pulseTarget;
+        q('[data-pulse-dialog]')?.close(); form.requestSubmit();
+      }
+      return;
+    }
     if (btn?.matches('[data-choose-stance]')) { confirmPlacement(btn.dataset.chooseStance); return; }
     if (btn?.matches('[data-placement-cancel]')) { q('[data-placement-dialog]')?.close(); return; }
     if (btn?.matches('[data-select-attacker]')) chooseAttacker(btn);
@@ -527,7 +634,7 @@
       if (selectedHand?.type === 'DEPLOY') deploySelected(btn);
       else {
         const select = q('#deploy-lane'); if (select) select.value = btn.dataset.pickZone;
-        text('[data-preview-empty]', 'Choose an affordable creature from your hand, then deploy.');
+        text('[data-preview-empty]', 'Choose a summonable monster from your hand, then select a zone.');
       }
     } else if (btn?.matches('[data-tactic-zone]')) playSelected(btn);
     else if (event.target.closest('[data-select-tactic]') && !btn?.matches('[data-inspect-card]')) chooseHand(event.target.closest('[data-tactic-index]'));

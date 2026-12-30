@@ -9,7 +9,7 @@ import java.util.Locale;
 public class Card {
     public static final int FIRST_EXPANSION_ART_INDEX = 66;
     public static final int LAST_ART_INDEX = 75;
-    public static final int LAST_SUPPORT_ART_INDEX = 83;
+    public static final int LAST_SUPPORT_ART_INDEX = 99;
 
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -51,17 +51,20 @@ public class Card {
         return card;
     }
     public static Card support(ArenaTactic tactic) {
-        Card card = custom(tactic.getLabel(), tactic.getElement(), tactic.getRarity(), 0, 0, tactic.getDescription(), tactic.getArtIndex());
+        Card card = custom(tactic.getLabel(), "Neutral", tactic.getRarity(), 0, 0, tactic.getDescription(), tactic.getArtIndex());
         card.tactic = tactic;
         return card;
     }
     public ArenaTactic getTactic() { return tactic; }
     public boolean isSupport() { return tactic != null; }
     public String getCardType() { return tactic == null ? "MONSTER" : tactic.getKind().name(); }
-    public String getTypeLabel() { return tactic == null ? "Monster" : tactic.getKind() == ArenaTactic.Kind.MAGIC ? "Magic" : "Trap"; }
+    public String getTypeLabel() { return tactic == null ? "Monster" : tactic.getKind() == ArenaTactic.Kind.MAGIC ? "Spell" : "Trap"; }
+    public String getEffectCategory() { return isSupport() ? tactic.getActivationLabel() : getEffect().getTimingLabel(); }
+    /** Level is the summoning tier; rank is retained for older templates and Quick Clash. */
+    public int getLevel() { return getRank(); }
     public void update(String name, String element, Rarity rarity, int attack, int defense, String description, int artIndex) {
         this.name = name;
-        this.element = element;
+        this.element = tactic == null ? element : "Neutral";
         this.rarity = rarity;
         this.attack = tactic == null ? attack : 0;
         this.defense = tactic == null ? defense : 0;
@@ -74,7 +77,7 @@ public class Card {
     public Rarity getRarity() { return rarity; }
     public int getAttack() { return attack; }
     public int getDefense() { return defense; }
-    public String getDescription() { return description; }
+    public String getDescription() { return isSupport() ? tactic.getDescription() : description; }
     public int getArtIndex() { return artIndex; }
     public Integer getDesignIndex() { return designIndex; }
     public static String elementFamilyKey(String element) {
@@ -89,6 +92,16 @@ public class Card {
     }
 
     public String getElementFamilyKey() { return elementFamilyKey(element); }
+
+    /** Support is neutral. Its optional deck-theme affinity is not a card attribute. */
+    public String getSupportThemeKey() { return isSupport() ? elementFamilyKey(tactic.getElement()) : getElementFamilyKey(); }
+
+    public int getTributeCount() { return isSupport() || getRank() <= 4 ? 0 : getRank() <= 6 ? 1 : 2; }
+
+    public String getSummonLabel() {
+        if (isSupport()) return tactic.getActivationLabel();
+        return getTributeCount() == 0 ? "Normal summon" : getTributeCount() + (getTributeCount() == 1 ? " tribute" : " tributes");
+    }
 
     public String getElementFamilyLabel() {
         return elementFamilyLabel(element);
@@ -112,7 +125,7 @@ public class Card {
     }
 
     public String getSetCode() {
-        if (isSupport()) return "ARC";
+        if (isSupport()) return tactic.getArtIndex() >= 84 ? "ARC-II" : "ARC";
         int identity = designIndex == null ? artIndex : designIndex;
         if (identity < 6) return "OR";
         return identity < FIRST_EXPANSION_ART_INDEX ? "FE" : "FE-X";
@@ -135,18 +148,35 @@ public class Card {
     }
 
     public String getEffectText() {
-        if (isSupport()) return tactic.getDescription();
-        MonsterDesign.Effect effect = getEffect();
-        String family = getElementFamilyKey();
-        return !isRetired() && ("ember".equals(family) || "tide".equals(family))
-            ? effect.describeCompact(getEffectStrength()) : effect.describe(getEffectStrength());
+        if (isSupport()) return tactic.getShortDescription();
+        return getEffect().describeCompact(getEffectStrength());
     }
+
+    public String getDetailedEffectText() {
+        return isSupport() ? tactic.getDescription() : getEffect().describe(getEffectStrength());
+    }
+
+    public String getQuickClashEffectText() {
+        MonsterDesign legacy = MonsterDesign.legacyOf(this);
+        return legacy == null ? "" : legacy.legacyEffectText();
+    }
+    public int getQuickClashRank() {
+        MonsterDesign legacy = MonsterDesign.legacyOf(this);
+        return legacy == null ? getRank() : legacy.level();
+    }
+
     public boolean isEffectMonster() { return getEffect() != MonsterDesign.Effect.NONE; }
 
     public String getCombatRole() {
         if (isSupport()) return "Support";
         MonsterDesign design = MonsterDesign.of(this);
         return design == null ? "Fighter" : design.role();
+    }
+
+    public int getArenaEnergyCost() {
+        if (isSupport()) return tactic.getCost();
+        int level = getRank();
+        return level <= 2 ? 1 : level <= 4 ? 2 : level == 5 ? 3 : level == 6 ? 4 : level == 7 ? 5 : 6;
     }
 
     public int getRank() {

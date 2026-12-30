@@ -311,23 +311,22 @@
 
 /* Hand cards get their own compact print layout; full effects live in the command panel. */
 .warfront-match.is-live .warfront-hand .trading-card[data-variant="mini"]{overflow:hidden;border-radius:6px;width:100%;max-width:100%;height:auto;aspect-ratio:5/8}
-.warfront-match.is-live .warfront-hand .trading-card .card-face{grid-template-rows:30cqw 79cqw minmax(0,1fr);gap:1.7cqw;padding:3.3cqw;overflow:hidden}
-.warfront-match.is-live .warfront-hand .trading-card .card-header{grid-template-rows:17cqw minmax(0,1fr);gap:1cqw;min-height:0}
-.warfront-match.is-live .warfront-hand .trading-card .card-name{font-size:clamp(7px,9cqw,13px);line-height:1;overflow:hidden;margin:0;padding-inline:2cqw;letter-spacing:-.025em}
-.warfront-match.is-live .warfront-hand .trading-card .card-name-long{font-size:clamp(6px,7.2cqw,11px)}
-.warfront-match.is-live .warfront-hand .trading-card .card-name span{line-height:1.02;max-height:100%;padding:0;overflow:hidden;overflow-wrap:anywhere}
-.warfront-match.is-live .warfront-hand .trading-card .card-element,.warfront-match.is-live .warfront-hand .trading-card .card-support-type{font-size:clamp(6px,6.4cqw,9px);line-height:1;letter-spacing:0;max-width:100%;overflow:hidden}
+.warfront-match.is-live .warfront-hand .trading-card .card-face{grid-template-rows:25.8cqw 86cqw minmax(0,1fr);gap:1.7cqw;padding:3.3cqw;overflow:hidden}
+.warfront-match.is-live .warfront-hand .trading-card .card-header{grid-template-rows:15.7cqw minmax(0,1fr);gap:.8cqw;min-height:0}
+.warfront-match.is-live .warfront-hand .trading-card .card-name{font-size:var(--card-title-size,7.35cqw);line-height:1.05;overflow:hidden;margin:0;padding:0;letter-spacing:-.025em}
+.warfront-match.is-live .warfront-hand .trading-card .card-name span{line-height:1.05;max-height:100%;padding:0;overflow:hidden;white-space:nowrap}
+.warfront-match.is-live .warfront-hand .trading-card .card-element{font-size:var(--card-element-size,2.35cqw);line-height:1;letter-spacing:0;max-width:100%;overflow:hidden}
+.warfront-match.is-live .warfront-hand .trading-card .card-support-type{font-size:3.6cqw;line-height:1;letter-spacing:0;max-width:100%;overflow:hidden}
 .warfront-match.is-live .warfront-hand .trading-card .card-rank{gap:1.35cqw}
 .warfront-match.is-live .warfront-hand .trading-card .card-info{grid-template-rows:minmax(0,1fr) auto;align-items:stretch;gap:1cqw;padding:1.45cqw 2cqw;overflow:hidden}
 .warfront-match.is-live .warfront-hand .trading-card .card-classification{display:grid;grid-template-columns:minmax(0,1fr);align-content:center;gap:.5cqw;line-height:1;min-height:0;overflow:hidden}
 .warfront-match.is-live .warfront-hand .trading-card .card-classification strong{font-size:clamp(6px,9cqw,12px);line-height:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .warfront-match.is-live .warfront-hand .trading-card .card-classification .card-rarity{font-size:clamp(5.5px,7.6cqw,10px);line-height:1;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .warfront-match.is-live .warfront-hand .trading-card .card-set{display:none}
-.warfront-match.is-live .warfront-hand .trading-card .card-stats{display:flex;justify-content:space-between;gap:1cqw;min-width:0;padding-top:1cqw;overflow:hidden}
+.warfront-match.is-live .warfront-hand .trading-card .card-stats{display:flex;justify-content:flex-end;gap:1.8cqw;min-width:0;padding-top:1cqw;overflow:hidden}
 .warfront-match.is-live .warfront-hand .trading-card .card-stats div{gap:.65cqw;min-width:0;white-space:nowrap;align-items:baseline}
-.warfront-match.is-live .warfront-hand .trading-card .card-stats dt{font-size:clamp(5px,6.2cqw,8px);line-height:1}
-.warfront-match.is-live .warfront-hand .trading-card .card-stats dd{font-size:clamp(6.5px,9.6cqw,13px);line-height:1;margin:0}
-.warfront-match.is-live .warfront-hand .trading-card .card-support-cost{font-size:clamp(6px,7cqw,10px);line-height:1.1;white-space:nowrap}
+.warfront-match.is-live .warfront-hand .trading-card .card-stats dt{font-size:clamp(5px,5.2cqw,8px);line-height:1}
+.warfront-match.is-live .warfront-hand .trading-card .card-stats dd{font-size:clamp(6px,7.3cqw,10px);line-height:1;margin:0}
 .arena-enhanced .warfront-match.is-live .warfront-hand .hand-values{display:none!important}
 .arena-enhanced .warfront-match.is-live .warfront-hand .card-inspect-button{width:17px;height:17px;min-height:0;padding:0;left:5px;right:auto;top:23%;border-radius:4px}
 .arena-enhanced .warfront-match.is-live .warfront-hand .tactic-hand-item [data-select-tactic]{width:100%;min-width:0;display:block}
@@ -341,7 +340,6 @@
 }
 .warfront-match.is-live .warfront-hand .unaffordable .card-energy-cost{background:linear-gradient(145deg,#f4b9a6,#c47a69);border-color:#923e35;color:#4b1b16}
 .warfront-match.is-live .warfront-hand .trading-card .card-markers:has(.card-energy-cost) .card-rank{gap:.8cqw;padding:0}
-.warfront-match.is-live .warfront-hand .trading-card .card-markers:has(.card-energy-cost) .card-rank i{width:3.1cqw;height:3.1cqw}
 .warfront-match.is-live .warfront-hand .trading-card .card-markers:has(.card-energy-cost) .card-element{min-width:0;padding-inline:1cqw;gap:1cqw}
 .warfront-match.is-live .warfront-hand .trading-card .card-markers:has(.card-energy-cost) .card-element span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .warfront-match.is-live .warfront-hand .trading-card:has(.card-energy-cost) .card-support-cost{display:none}
@@ -444,3 +442,45 @@
 .arena-impact.impact-powerful{width:clamp(150px,16vw,260px);height:clamp(150px,16vw,260px);box-shadow:0 0 45px var(--fx),inset 0 0 35px var(--fx),0 0 0 12px #eac78b2b}
 .arena-impact.impact-legendary{width:clamp(180px,19vw,310px);height:clamp(180px,19vw,310px);border:3px solid #ffe7ae;box-shadow:0 0 55px var(--fx),inset 0 0 45px var(--fx),0 0 0 9px #ffe7b458,0 0 0 25px #dbe7ff33}
 @media(prefers-reduced-motion:reduce){.arena-enhanced .warfront-match.is-live .warfront-hand :is(.warfront-hand-card,.tactic-hand-item){transition:none}}
+
+.zone-actions .retreat-control{color:#ead2b4;border-color:#9e775b88;font-size:.67rem;white-space:nowrap}
+.zone-actions .ability-activate{color:#f8db9e;border-color:#ba9557;background:linear-gradient(145deg,#5d412e,#252a39);font-weight:800;white-space:nowrap;box-shadow:0 0 12px #e8b46122}
+.zone-actions .ability-activate:disabled{opacity:.45;box-shadow:none}
+.arena-enhanced [data-ability-form] .ability-native{display:none}
+.unit-stance .unit-level{display:inline-flex;align-items:center;gap:1px;flex:none}
+.unit-level i{--level-size:6px;--level-rim:1px;--level-shade:.4px}
+.ability-dialog .ability-rule{color:#e6e0d6;line-height:1.55;font-size:.93rem;max-width:48ch}
+.ability-dialog .ability-cost{font-size:.82rem;font-weight:700;color:#ffd895;padding:.8rem;border:1px solid #c3965c60;border-radius:7px;background:#b17a3220}
+.ability-dialog .pulse-targets{max-height:min(36vh,300px);overflow:auto}
+
+/* Compact tactical controls preserve the card art and arena dimensions. */
+.warfront-match .trap-control{margin-top:3px;line-height:1}
+.warfront-match .trap-control button{background:#172932;color:#d2e8e5;border:1px solid #74b9ad60;border-radius:4px;font-size:clamp(.55rem,.7vw,.72rem);padding:3px 6px;cursor:pointer;white-space:nowrap}
+.warfront-match .trap-control button:hover{border-color:#c8efdf;background:#294840}
+.warfront-match .support-copy .trap-armed{color:#9eecc8}
+.warfront-match .opening-redraw{margin-top:5px}
+.warfront-match .opening-redraw .button{width:100%;min-height:25px;padding:4px 7px;font-size:clamp(.62rem,.75vw,.76rem);color:#d5c5f1;border-color:#8376ad80;background:#29253e}
+.warfront-match .arena-exchange[hidden]{display:none!important}
+.warfront-match .arena-exchange .button{width:100%;border-color:#bf9f6380;color:#edd4a1;background:#332c25}
+.pulse-dialog .pulse-targets{display:grid;gap:8px;margin:16px 0}
+.pulse-dialog .pulse-targets .button{width:100%;text-align:left;justify-content:flex-start}
+@media(max-width:850px){.warfront-match .trap-control button{font-size:.54rem;padding:2px 3px;white-space:normal}}
+/* Tactical duel: summon availability replaces the former energy meter. */
+.summon-status{display:flex;flex-wrap:wrap;gap:5px;align-items:center;justify-content:flex-end}
+.summon-indicator{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border:1px solid #53605f;border-radius:5px;color:#a0a8ac;font-size:.71rem;font-weight:700;white-space:nowrap}
+.summon-indicator::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.summon-indicator.available{color:#c9e8d5;border-color:#5b9b83;background:#152b28}
+.summon-indicator.special.available{color:#e7c28a;border-color:#a98754;background:#33291d}
+.summon-indicator.used{opacity:.65}
+.summon-state b{color:#d3c5a4}
+.tribute-destination{display:none}
+.warfront-zone.drop-ready .tribute-destination{display:inline-flex;border-color:#e8b863;color:#ffe0a5;background:#49351e}
+.tribute-picker[hidden]{display:none}
+.tribute-picker{border:1px solid #876b40;border-radius:9px;background:#201e25;padding:12px;margin:7px 0 15px}
+.tribute-picker legend{color:#edc58b;font-weight:700;padding:0 6px}
+.tribute-picker [data-tribute-options]{display:grid;gap:6px}
+.tribute-picker label{display:flex;align-items:center;gap:9px;padding:8px;border:1px solid #3b424b;border-radius:5px;cursor:pointer}
+.tribute-picker label:has(input:checked){background:#493821;border-color:#e1b56b;color:#ffdf9d}
+.tribute-picker input{accent-color:#d3af6b}
+.tribute-picker [data-tribute-status]{margin:7px 0 0;color:#cbbca5;font-size:.78rem}
+.placement-option:disabled{opacity:.42;cursor:not-allowed}

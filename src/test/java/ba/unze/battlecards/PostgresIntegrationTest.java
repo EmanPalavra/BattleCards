@@ -145,6 +145,8 @@ class PostgresIntegrationTest {
                 .andExpect(model().attribute("cards", org.hamcrest.Matchers.hasSize(1)))
                 .andExpect(model().attribute("selectedElement", "tide"))
                 .andExpect(content().string(containsString("Catalogue Alias Sample")))
+                .andExpect(content().string(containsString("class=\"card-titlebar\"")))
+                .andExpect(content().string(containsString("class=\"card-emblem\"")))
                 .andExpect(content().string(containsString("1 card")));
             mvc.perform(get("/cards").with(user("admin").roles("ADMIN"))
                     .param("element", "hollow").param("rarity", "RARE").param("q", "Alias Sample"))
@@ -163,11 +165,16 @@ class PostgresIntegrationTest {
             .map(index -> catalogue.stream().filter(card -> card.getArtIndex() == index).findFirst().orElseThrow()).toList();
         for (var card : lineup) collection.save(new ba.unze.battlecards.model.UserCard(account, card));
         var wyrm = lineup.getLast();
-        assertEquals(2450, wyrm.getAttack());
-        assertEquals(6, wyrm.getRank());
+        assertEquals(2600, wyrm.getAttack());
+        assertEquals(1600, wyrm.getDefense());
+        assertEquals(7, wyrm.getRank());
+        assertEquals(2, wyrm.getTributeCount());
         assertEquals(3100, jdbc.queryForObject("SELECT old_attack FROM monster_balance_v1_backup WHERE card_id = ?",
             Integer.class, wyrm.getId()));
 
+        mvc.perform(get("/decks/new").with(user(username))).andExpect(status().isOk())
+            .andExpect(content().string(containsString("Summon curve")))
+            .andExpect(content().string(containsString("Affinity &amp; synergy")));
         mvc.perform(get("/skirmish").with(user(username))).andExpect(status().isOk())
             .andExpect(content().string(containsString("Your lineup")));
         var ids = lineup.stream().map(card -> card.getId().toString()).toArray(String[]::new);
@@ -284,7 +291,10 @@ class PostgresIntegrationTest {
         var match = (ba.unze.battlecards.service.ArenaMatch.View) response.getModelAndView().getModel().get("match");
         assertEquals(4, match.hand().size());
         assertTrue(match.tactics().isEmpty());
-        assertTrue(response.getResponse().getContentAsString().contains("Magic / Trap"));
+        assertTrue(response.getResponse().getContentAsString().contains("Spell / Trap"));
+        assertTrue(response.getResponse().getContentAsString().contains("data-ability-dialog"));
+        assertTrue(response.getResponse().getContentAsString().contains("level-pips"));
+        assertFalse(response.getResponse().getContentAsString().contains("level-number"));
         assertTrue(response.getResponse().getContentAsString().contains("data-placement-dialog"));
         assertTrue(response.getResponse().getContentAsString().contains("Attack position"));
         assertTrue(response.getResponse().getContentAsString().contains("Defense position"));
@@ -297,7 +307,7 @@ class PostgresIntegrationTest {
         assertTrue(arena.contains("player-portrait"));
         assertTrue(arena.contains("arena-quick-nav"));
         assertTrue(arena.contains("data-hand-detail"));
-        assertTrue(arena.contains("card-energy-cost"));
+        assertTrue(arena.contains("data-summon-label"));
         assertTrue(arena.contains("data-phase=\"DEPLOYMENT\""));
         assertFalse(arena.contains("<h1>Skirmish Arena</h1>"));
         mvc.perform(post("/skirmish/arena/action").with(user(username)).session(session).with(csrf())
@@ -327,19 +337,53 @@ class PostgresIntegrationTest {
         assertEquals(6, collection.countByAccountUsername(username));
     }
 
+    @Test void fullDeckOfThirtyPersistsAndEntersSizeMatchedArena() throws Exception {
+        String name="full_"+UUID.randomUUID().toString().substring(0,8);
+        var account=users.save(new ba.unze.battlecards.model.UserAccount(name,"hash","USER"));
+        var catalogue=cards.findActive();
+        var selected=new java.util.ArrayList<>(catalogue.stream().filter(c->!c.isSupport()).limit(22).toList());
+        selected.addAll(catalogue.stream().filter(c->c.isSupport() && ((c.getArtIndex() >= 84 && c.getArtIndex() <= 87) || (c.getArtIndex() >= 92 && c.getArtIndex() <= 95))).toList());
+        assertEquals(30,selected.size());
+        for(var card:selected) collection.save(new ba.unze.battlecards.model.UserCard(account,card));
+        var create=post("/decks").with(user(name)).with(csrf()).param("name","Full arsenal");
+        for(var card:selected)create.param("counts["+card.getId()+"]","1");
+        mvc.perform(create).andExpect(redirectedUrl("/decks"));
+        Long id=jdbc.queryForObject("SELECT id FROM decks WHERE account_id=?",Long.class,account.getId());
+        assertEquals(30,jdbc.queryForObject("SELECT sum(quantity) FROM deck_cards WHERE deck_id=?",Integer.class,id));
+        mvc.perform(get("/decks").with(user(name))).andExpect(status().isOk())
+            .andExpect(content().string(containsString("Full deck")));
+        var session=new MockHttpSession();
+        mvc.perform(post("/skirmish/arena/start").with(user(name)).session(session).with(csrf())
+            .param("deckId",id.toString()).param("rival","EMBER")).andExpect(redirectedUrl("/skirmish/arena"));
+        var response=mvc.perform(get("/skirmish/arena").with(user(name)).session(session))
+            .andExpect(status().isOk()).andExpect(content().string(containsString("Redraw opening hand"))).andReturn();
+        var v=(ba.unze.battlecards.service.ArenaMatch.View)response.getModelAndView().getModel().get("match");
+        assertEquals(26,v.playerDeck());
+        assertEquals(26,v.rivalDeck());
+        var extra=catalogue.stream().filter(c->!selected.contains(c)).findFirst().orElseThrow();
+        collection.save(new ba.unze.battlecards.model.UserCard(account,extra));
+        var oversized=post("/decks").with(user(name)).with(csrf()).param("name","Oversized");
+        for(var card:selected)oversized.param("counts["+card.getId()+"]","1");
+        oversized.param("counts["+extra.getId()+"]","1");
+        mvc.perform(oversized).andExpect(status().isOk()).andExpect(model().attributeHasErrors("form"));
+    }
+
     @Test void supportCardsAreCollectibleAndPersistInMixedDecks() throws Exception {
         var catalogue = cards.findActive();
         var supports = catalogue.stream().filter(ba.unze.battlecards.model.Card::isSupport).toList();
-        assertEquals(8,supports.size());
+        assertEquals(24,supports.size());
         var pool = new ba.unze.battlecards.service.BoosterDraw("7000,1700,800,300,165,35").pool(PackCover.EMBER,catalogue);
         var rng = new java.util.Random(11);
         var pulled = new java.util.HashSet<ba.unze.battlecards.model.ArenaTactic>();
-        for(int i=0;i<2000;i++) pool.draw(rng,5).stream().filter(ba.unze.battlecards.model.Card::isSupport)
+        for(int i=0;i<8000;i++) pool.draw(rng,5).stream().filter(ba.unze.battlecards.model.Card::isSupport)
             .forEach(c->pulled.add(c.getTactic()));
-        assertEquals(8,pulled.size());
+        assertEquals(24,pulled.size());
         mvc.perform(get("/cards").with(user("admin").roles("ADMIN")).param("type","MAGIC"))
-            .andExpect(status().isOk()).andExpect(model().attribute("cards",org.hamcrest.Matchers.hasSize(4)))
-            .andExpect(content().string(containsString("War Chant")));
+            .andExpect(status().isOk()).andExpect(model().attribute("cards",org.hamcrest.Matchers.hasSize(12)))
+            .andExpect(content().string(containsString("Forged Momentum")));
+        mvc.perform(get("/cards").with(user("admin").roles("ADMIN")).param("type","TRAP"))
+            .andExpect(status().isOk()).andExpect(model().attribute("cards",org.hamcrest.Matchers.hasSize(12)))
+            .andExpect(content().string(containsString("Canopy Sanctuary")));
         String name = "arcane_" + UUID.randomUUID().toString().substring(0,8);
         var account = users.save(new ba.unze.battlecards.model.UserAccount(name,"hash","USER"));
         var selected = new java.util.ArrayList<>(catalogue.stream().filter(c->!c.isSupport() && c.getRank()<=2).limit(4).toList());
@@ -393,9 +437,9 @@ class PostgresIntegrationTest {
                         if (v.canDeploy()) {
                             int selected = -1;
                             for (int i = 0; i < v.hand().size(); i++) {
-                                if (!v.hand().get(i).isSupport() && v.costs().get(i) <= v.energy() && (selected < 0 || v.hand().get(i).getAttack() > v.hand().get(selected).getAttack())) selected = i;
+                                if (v.summons().get(i).playable() && (selected < 0 || v.hand().get(i).getAttack() > v.hand().get(selected).getAttack())) selected = i;
                             }
-                            int lane = v.lanes().stream().filter(l -> l.player() == null).findFirst().orElseThrow().index();
+                            int lane = v.summons().get(selected).zones().getFirst();
                             m.act(v.matchId(), v.revision(), ba.unze.battlecards.service.ArenaMatch.Action.DEPLOY, lane, -1, selected, stance);
                         } else {
                             var best = v.previews().stream().filter(a -> !a.sourceFalls() && (a.targetFalls() || a.damageToDefender() > 0))

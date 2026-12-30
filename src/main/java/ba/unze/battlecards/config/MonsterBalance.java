@@ -10,7 +10,7 @@ final class MonsterBalance {
 
     static void apply(JdbcTemplate jdbc) {
         // Back up each original once before applying its balance; renamed cards retain their identity.
-        var rows = MonsterDesign.inventory().stream().map(design -> new Object[]{
+        var rows = MonsterDesign.legacyInventory().stream().map(design -> new Object[]{
             design.attack(), design.defense(), design.artIndex()
         }).toList();
         jdbc.batchUpdate("""
@@ -29,6 +29,32 @@ final class MonsterBalance {
         refine(jdbc, rows, "ember_balance_v2_backup", "'ember', 'fire'");
         var tide = rows.stream().filter(row -> isTideArt((int) row[2])).toList();
         refine(jdbc, tide, "tide_balance_v2_backup", "'tide', 'ice', 'water'");
+        applyArenaV3(jdbc);
+    }
+
+    private static void applyArenaV3(JdbcTemplate jdbc) {
+        var rows = MonsterDesign.arenaV3Inventory().stream().map(design -> {
+            var prior = MonsterDesign.legacyInventory().get(design.artIndex());
+            return new Object[]{ design.attack(), design.defense(), design.artIndex(), prior.attack(), prior.defense() };
+        }).toList();
+        // Preserve administrator overrides and retired cards; keep a one-time audit of automatic changes.
+        jdbc.batchUpdate("""
+            WITH desired(attack, defense, design_index, prior_attack, prior_defense) AS (
+                VALUES (CAST(? AS integer), CAST(? AS integer), CAST(? AS integer), CAST(? AS integer), CAST(? AS integer))
+            ), saved AS (
+                INSERT INTO arena_balance_v3_backup
+                    (card_id, card_name, art_index, old_attack, old_defense, new_attack, new_defense)
+                SELECT c.id, c.name, c.art_index, c.attack, c.defense, d.attack, d.defense
+                FROM cards c JOIN desired d ON c.design_index = d.design_index
+                WHERE c.retired IS NOT TRUE AND (c.attack, c.defense) = (d.prior_attack, d.prior_defense)
+                   AND (c.attack, c.defense) <> (d.attack, d.defense)
+                FOR UPDATE OF c
+                ON CONFLICT (card_id) DO NOTHING
+                RETURNING card_id, new_attack, new_defense
+            )
+            UPDATE cards SET attack = saved.new_attack, defense = saved.new_defense
+            FROM saved WHERE cards.id = saved.card_id
+            """, rows);
     }
 
     private static boolean isTideArt(int index) {

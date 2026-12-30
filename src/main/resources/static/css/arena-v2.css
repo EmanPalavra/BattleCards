@@ -171,11 +171,10 @@
 .warfront input[type=radio],.warfront input[type=checkbox]{width:15px!important;height:15px!important;min-height:0!important;max-width:15px;padding:0!important;margin:0;flex:0 0 15px;appearance:auto;accent-color:#eac17b;box-shadow:none}
 .arena-cover-choice input{width:15px!important;height:15px!important;top:9px;left:9px}
 .arena-cover-choice:has(input:checked) .arena-cover-art{box-shadow:inset 0 0 12px #e5b97450}
-.warfront .trading-card[data-variant=mini] .card-name{font-size:clamp(6px,9cqw,12px);line-height:1.1}
-.warfront .trading-card[data-variant=mini] .card-name span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-line-clamp:1}
-.warfront .trading-card[data-variant=mini] .card-header{grid-template-rows:17cqw minmax(0,1fr)}
+.warfront .trading-card[data-variant=mini] .card-name{font-size:var(--card-title-size,7.35cqw);line-height:1.05}
+.warfront .trading-card[data-variant=mini] .card-name span{display:block;white-space:nowrap;overflow:hidden;text-overflow:clip}
+.warfront .trading-card[data-variant=mini] .card-header{grid-template-rows:15.7cqw minmax(0,1fr)}
 .warfront .trading-card[data-variant=mini] .card-name,.warfront .trading-card[data-variant=mini] .card-name span{max-height:100%;align-content:center}
-.warfront .trading-card[data-variant=mini] .card-name-long{font-size:clamp(5px,7cqw,9px)}
 .warfront .hand-shelf{align-items:flex-start}
 .warfront .tactic-hand{align-items:flex-start}
 .warfront .tactic-hand-item[data-playable=true],.warfront .warfront-hand-card[data-playable=true],.warfront .warfront-zone[data-drag-attack]{touch-action:none;user-select:none}
@@ -291,7 +290,6 @@
  .warfront-match.is-live .zone-actions{height:15px;min-height:15px;display:flex;align-items:center;gap:5px;justify-content:center}
  .warfront-match.is-live .zone-actions .zone-select,.warfront-match.is-live .target-select{height:15px;min-height:15px;padding:0 6px;line-height:1;font-size:.55rem}
  .warfront-match.is-live .warfront-zone .zone-actions form{height:15px;line-height:1;display:flex}
- .warfront .trading-card[data-variant=mini][data-card-type=TRAP] .card-element span,.warfront .trading-card[data-variant=mini][data-card-type=MAGIC] .card-element span{display:none}
 }
 @media(max-width:850px){
  .warfront-match .unit-name{display:block;font-size:.65rem;line-height:1.15;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin-bottom:2px}

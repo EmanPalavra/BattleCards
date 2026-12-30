@@ -1,6 +1,7 @@
 package ba.unze.battlecards.service;
 
 import ba.unze.battlecards.model.Card;
+import ba.unze.battlecards.model.ArenaTactic;
 import ba.unze.battlecards.model.Rarity;
 import ba.unze.battlecards.repository.CardRepository;
 import ba.unze.battlecards.repository.UserCardRepository;
@@ -29,8 +30,13 @@ public class CatalogueService {
         String selectedRarity = normalizeRarity(rarity);
         String selectedElement = Card.elementFamilyKey(element);
         String selectedType = List.of("MONSTER","MAGIC","TRAP").contains(type) ? type : "";
+        // Derive the database filter from the stable tactic registry, so new support cards
+        // cannot disappear from catalogue filters when a set expands.
+        List<String> tacticKeys = java.util.Arrays.stream(ArenaTactic.values())
+            .filter(t -> t.getKind().name().equals(selectedType)).map(Enum::name).toList();
+        final List<String> keys = tacticKeys.isEmpty() ? List.of("__NONE__") : tacticKeys;
         var result = PageSupport.fetch(page, 24,
-            pageable -> cards.searchTyped(q.toLowerCase(Locale.ROOT), selectedRarity, selectedElement, false, selectedType, pageable));
+            pageable -> cards.searchTyped(q.toLowerCase(Locale.ROOT), selectedRarity, selectedElement, false, selectedType, keys, pageable));
         var ids = result.getContent().stream().map(Card::getId).toList();
         var owned = ids.isEmpty() ? Map.<Long, Integer>of()
             : inventory.findQuantities(username, ids).stream().collect(Collectors.toMap(
