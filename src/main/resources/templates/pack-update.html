@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>Pack update</title></head>
+<body>
+  <div class="wallet"><strong th:text="${currentUser.coins}"></strong></div>
+  <div data-claim-coins th:data-coins-claimed="${coinsClaimed}"></div>
+  <div data-pack-messages><div th:replace="~{fragments :: messages}"></div></div>
+  <th:block th:if="${openedPack != null}">
+    <section th:replace="~{pack-opening :: opening}"></section>
+  </th:block>
+  <th:block th:each="pack : ${packs}">
+    <form th:replace="~{pack-shop-tile :: purchase(${pack}, ${!pools[pack.id].missingTiers(pack.cardCount).isEmpty()})}"></form>
+  </th:block>
+</body>
+</html>

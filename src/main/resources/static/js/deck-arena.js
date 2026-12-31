@@ -28,7 +28,14 @@
   const meter = editor.querySelector('[data-deck-progress]');
   const selection = editor.querySelector('[data-deck-selection]');
   const save = editor.querySelector('[data-save-deck]');
-  const number = card => Number(card.querySelector('[data-quantity]').value) || 0;
+  const controls = new Map(cards.map(card => [card, {
+    input: card.querySelector('[data-quantity]'),
+    minus: card.querySelector('[data-step="-1"]'),
+    plus: card.querySelector('[data-step="1"]'),
+    search: [card.dataset.name, card.dataset.element, card.dataset.type === 'MAGIC' ? 'spell magic' : card.dataset.type,
+      card.dataset.role, card.dataset.effectCategory, card.dataset.effect].join(' ').toLowerCase()
+  }]));
+  const number = card => Number(controls.get(card).input.value) || 0;
   const total = () => cards.reduce((sum, card) => sum + number(card), 0);
   function render() {
     const count = total();
@@ -36,14 +43,14 @@
     const curve = Array(3).fill(0);
     const affinities = new Map();
     let cheapMonsters = 0, expensive = 0, starters = 0;
-    selection.replaceChildren();
+    const chosen = document.createDocumentFragment();
     cards.forEach(card => {
-      const input = card.querySelector('[data-quantity]');
+      const { input, minus, plus } = controls.get(card);
       const copies = number(card);
       invalid ||= !Number.isInteger(copies) || copies < 0 || copies > Number(input.max);
       card.classList.toggle('selected', copies > 0);
-      card.querySelector('[data-step="-1"]').disabled = copies <= 0;
-      card.querySelector('[data-step="1"]').disabled = copies >= Number(input.max) || count >= max;
+      minus.disabled = copies <= 0;
+      plus.disabled = copies >= Number(input.max) || count >= max;
       if (copies > 0) {
         if (card.dataset.type === "MONSTER") weighted += copies * Number(card.dataset.rank);
         const cost = Number(card.dataset.cost);
@@ -61,12 +68,13 @@
         name.textContent = card.dataset.name;
         qty.textContent = '×' + copies;
         item.append(name, qty);
-        selection.append(item);
+        chosen.append(item);
       }
     });
-    if (!selection.children.length) {
-      const item = document.createElement('li'); item.textContent = 'Choose cards to fill your deck.'; selection.append(item);
+    if (!chosen.children.length) {
+      const item = document.createElement('li'); item.textContent = 'Choose cards to fill your deck.'; chosen.append(item);
     }
+    selection.replaceChildren(chosen);
     const peak = Math.max(1, ...curve);
     editor.querySelectorAll('[data-curve-cost]').forEach(column => {
       const n = curve[Number(column.dataset.curveCost)];
@@ -117,7 +125,7 @@
     save.disabled = invalid;
   }
   cards.forEach(card => {
-    const input = card.querySelector('[data-quantity]');
+    const { input } = controls.get(card);
     input.addEventListener('input', render);
     card.querySelectorAll('[data-step]').forEach(button => button.addEventListener('click', () => {
       const next = number(card) + Number(button.dataset.step);
@@ -133,10 +141,9 @@
     let shown = 0;
     cards.forEach(card => {
       const level = Number(card.dataset.rank);
-      const typeLabel = card.dataset.type === 'MAGIC' ? 'spell magic' : card.dataset.type;
       card.hidden = (type && card.dataset.type !== type)
         || (levelFilter && (level < minLevel || level > maxLevel))
-        || !(card.dataset.name + ' ' + card.dataset.element + ' ' + typeLabel + ' ' + card.dataset.role + ' ' + card.dataset.effectCategory + ' ' + card.dataset.effect).toLowerCase().includes(query);
+        || !controls.get(card).search.includes(query);
       if (!card.hidden) shown++;
     });
     editor.querySelector('[data-no-results]').hidden = shown > 0 || cards.length === 0;

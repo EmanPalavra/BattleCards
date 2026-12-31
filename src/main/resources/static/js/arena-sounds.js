@@ -17,7 +17,19 @@ window.arenaSound = (() => {
   } catch {}
   // Fetch once; decoding starts after the first user gesture.
   const base = document.currentScript?.src ? new URL('../audio/arena/', document.currentScript.src) : new URL('/audio/arena/', location.href);
-  for (const name of files) pending.set(name, fetch(new URL(name + '.wav', base)).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null));
+  function request(name) {
+    if (!pending.has(name)) pending.set(name, fetch(new URL(name + '.wav', base), {cache: 'force-cache'})
+      .then(r => r.ok ? r.arrayBuffer() : null).catch(() => null));
+    return pending.get(name);
+  }
+  // Download in the background rather than competing with the initial board render.
+  async function preload() {
+    for (const name of files) {
+      if (!samples.has(name)) await request(name);
+    }
+  }
+  if ('requestIdleCallback' in window) requestIdleCallback(() => void preload(), {timeout: 800});
+  else setTimeout(() => void preload(), 0);
   const reduced = () => settings.reduced || media.matches;
   const volume = () => settings.mute ? 0 : settings.master * settings.effects / 10000;
   function set(name, value) {
@@ -33,10 +45,13 @@ window.arenaSound = (() => {
         ctx = new AudioEngine(); bus = ctx.createGain(); bus.gain.value = volume() * .8;
         compressor = ctx.createDynamicsCompressor(); compressor.threshold.value = -13; compressor.ratio.value = 5;
         bus.connect(compressor).connect(ctx.destination);
-        decoded = Promise.all(files.map(async name => {
-          const data = await pending.get(name);
-          if (data) try { samples.set(name, await ctx.decodeAudioData(data)); } catch {}
-        }));
+        decoded = (async () => {
+          for (const name of files) {
+            const data = await request(name);
+            if (data) try { samples.set(name, await ctx.decodeAudioData(data)); } catch {}
+            pending.delete(name);
+          }
+        })();
       }
       if (ctx.state === 'suspended') await ctx.resume();
       await decoded;
@@ -62,14 +77,18 @@ window.arenaSound = (() => {
   }
   function play(type, tier = 'STANDARD') {
     if (!ctx || ctx.state !== 'running' || settings.mute || !cues[type]) return;
-    const variant = type === 'DEPLOY' ? summons[tier] : type === 'ATTACK' ? attacks[tier] : null;
-    playSample(variant && samples.has(variant[0]) ? variant : cues[type]);
-    // Strong support cards get a subtle extra resonance only when revealed/activated.
-    if (['MAGIC','TRAP_TRIGGER'].includes(type) && ['POWERFUL','LEGENDARY'].includes(tier)) {
-      const accent = summons[tier];
-      if (samples.has(accent[0])) playSample([accent[0], .27]);
-    }
+    try {
+      const variant = type === 'DEPLOY' ? summons[tier] : type === 'ATTACK' ? attacks[tier] : null;
+      playSample(variant && samples.has(variant[0]) ? variant : cues[type]);
+      // Strong support cards get a subtle extra resonance only when revealed/activated.
+      if (['MAGIC','TRAP_TRIGGER'].includes(type) && ['POWERFUL','LEGENDARY'].includes(tier)) {
+        const accent = summons[tier];
+        if (samples.has(accent[0])) playSample([accent[0], .27]);
+      }
+    } catch {}
   }
   function stop() { for (const source of playing) try {source.stop();} catch {} }
+  window.addEventListener('pagehide', stop);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
   return { settings, set, reduced, unlock, play, stop };
 })();

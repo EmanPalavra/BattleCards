@@ -24,6 +24,9 @@ public interface ArenaBattleRepository extends JpaRepository<ArenaBattle, UUID> 
     Page<ArenaBattle> history(@Param("username") String username, @Param("outcome") ArenaOutcome outcome,
                               @Param("difficulty") ArenaDifficulty difficulty, Pageable pageable);
 
+    @Query("select b from ArenaBattle b where b.account.username = :username order by b.completedAt desc, b.matchId desc")
+    List<ArenaBattle> recent(@Param("username") String username, Pageable pageable);
+
     interface StatRow {
         ArenaOutcome getOutcome();
         ArenaDifficulty getDifficulty();

@@ -24,4 +24,13 @@ public interface UserCardRepository extends JpaRepository<UserCard,Long> {
 
     @Query("select coalesce(sum(uc.quantity), 0) from UserCard uc where uc.account.username = :username")
     long totalCopies(@Param("username") String username);
+
+    interface CollectionTotals {
+        long getActiveOwned();
+        long getCopies();
+    }
+
+    @Query("select coalesce(sum(case when uc.card.retired is not true then 1 else 0 end), 0) as activeOwned, "
+        + "coalesce(sum(uc.quantity), 0) as copies from UserCard uc where uc.account.username = :username")
+    CollectionTotals collectionTotals(@Param("username") String username);
 }

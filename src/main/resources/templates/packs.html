@@ -58,10 +58,6 @@
         </section>
       </div>
       <div class="empty" th:if="${packs.isEmpty()}">No packs are currently available.</div>
-      <template th:each="card : ${previewCards}" th:id="|preview-card-${card.id}|">
-        <article th:replace="~{cards :: face(${card}, null, 'detail', false)}"></article>
-      </template>
-
     </div>
   </main>
 </div>

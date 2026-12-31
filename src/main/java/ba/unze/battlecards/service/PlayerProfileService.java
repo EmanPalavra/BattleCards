@@ -19,14 +19,12 @@ import java.util.stream.Collectors;
 @Transactional(readOnly = true)
 public class PlayerProfileService {
     private final PlayerProfileRepository profiles;
-    private final CardRepository cards;
     private final ArenaBattleRepository battles;
     private final DeckRepository decks;
 
-    public PlayerProfileService(PlayerProfileRepository profiles, CardRepository cards, ArenaBattleRepository battles,
+    public PlayerProfileService(PlayerProfileRepository profiles, ArenaBattleRepository battles,
                                 DeckRepository decks) {
         this.profiles = profiles;
-        this.cards = cards;
         this.battles = battles;
         this.decks = decks;
     }
@@ -40,9 +38,9 @@ public class PlayerProfileService {
 
     public Profile profile(String username) {
         var player = profiles.player(username);
-        long total = cards.countActive();
         Map<Rarity, PlayerProfileRepository.RarityCount> counts = profiles.rarityCounts(player.accountId()).stream()
             .collect(Collectors.toMap(PlayerProfileRepository.RarityCount::rarity, Function.identity()));
+        long total = counts.values().stream().mapToLong(PlayerProfileRepository.RarityCount::available).sum();
         var rarity = Arrays.stream(Rarity.values()).map(value -> {
             var row = counts.getOrDefault(value, new PlayerProfileRepository.RarityCount(value, 0, 0));
             return new RarityProgress(value, row.collected(), row.available(), percent(row.collected(), row.available()));
@@ -50,8 +48,8 @@ public class PlayerProfileService {
         return new Profile(player, PlayerProgression.level(player.experience()), profiles.playerCount(), total,
             percent(player.activeOwned(), total), decks.countByAccountUsername(username),
             percent(player.victories(), player.battles()), rarity,
-            battles.history(username, null, null, PageRequest.of(0, 5)).getContent(),
-            profiles.rankings("", PageRequest.of(0, 3)).map(row -> entry(row, username)).getContent());
+            battles.recent(username, PageRequest.of(0, 5)),
+            profiles.leaders(3).stream().map(row -> entry(row, username)).toList());
     }
 
     public Leaderboard leaderboard(String username, String query, int page) {

@@ -1,7 +1,7 @@
 <section xmlns:th="http://www.thymeleaf.org" th:fragment="opening"
          id="pack-opening" class="opening-panel" aria-labelledby="opening-title" data-phase="sealed"
          th:classappend="' cover-' + ${openedPack.cover.fileName}"
-         th:data-cover="${openedPack.cover.fileName}">
+         th:data-cover="${openedPack.cover.fileName}" th:data-artwork-root="@{/images/}">
   <header class="opening-header">
     <div>
       <h2 id="opening-title" th:text="${openedPack.name}">Pack name</h2>
@@ -42,7 +42,8 @@
         <li class="opening-card" th:each="pull, position : ${opening.pulls}" data-card
             th:with="card=${pull.card}" th:data-new="${pull.newCard}"
             th:data-name="${card.name}" th:data-rarity="${card.rarity.label}"
-            th:data-tier="${card.rarity.cssName}" th:data-premium="${position.last}">
+            th:data-tier="${card.rarity.cssName}" th:data-premium="${position.last}"
+            th:data-art-index="${card.artIndex}">
           <div class="pull-tilt" data-inspect>
             <div class="pull-flip" data-flip>
               <div class="pull-back" aria-hidden="true">

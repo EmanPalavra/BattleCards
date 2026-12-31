@@ -35,6 +35,8 @@ public class ArenaHistoryService {
         if (match == null || match.outcome() == ArenaOutcome.ACTIVE || match.deckId() <= 0) {
             throw new IllegalArgumentException("Only an authoritative completed match may be recorded.");
         }
+        var recorded = battles.findByMatchIdAndAccountUsername(match.matchId(), username);
+        if (recorded.isPresent()) return recorded.get();
         // The account row lock serializes rewards across tabs and sessions; match_id makes completion idempotent.
         var account = accounts.findForUpdate(username).orElseThrow();
         var existing = battles.findById(match.matchId());
@@ -115,7 +117,7 @@ public class ArenaHistoryService {
         Long most = used.entrySet().stream().max(Map.Entry.comparingByValue()).map(Map.Entry::getKey).orElse(null);
         return new Statistics(records.size(), wins, defeats, draws, records.isEmpty() ? 0 : Math.round(wins * 1000.0 / records.size()) / 10.0,
             current, best, Collections.unmodifiableMap(byDifficulty), most == null ? "—" : names.get(most),
-            most == null ? 0 : used.get(most), currency, battles.history(username, null, null, PageRequest.of(0, 5)).getContent());
+            most == null ? 0 : used.get(most), currency, battles.recent(username, PageRequest.of(0, 5)));
     }
 
     public record Statistics(int total, int wins, int defeats, int draws, double winRate, int currentStreak, int bestStreak,

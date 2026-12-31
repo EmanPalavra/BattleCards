@@ -1,0 +1,8 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><title>Arena update</title></head>
+<body>
+  <div class="wallet"><span th:replace="~{fragments :: coin('wallet-coin')}"></span><strong th:text="${currentUser.coins}"></strong><small>coins</small></div>
+  <div th:replace="~{arena :: content}"></div>
+</body>
+</html>

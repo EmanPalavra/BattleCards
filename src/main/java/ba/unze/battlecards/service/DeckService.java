@@ -41,8 +41,9 @@ public class DeckService {
 
     @Transactional(readOnly = true)
     public List<DeckView> list(String username) {
-        Map<Long, UserCard> owned = owned(username);
-        return decks.findOwned(username).stream().map(deck -> view(deck, owned)).toList();
+        var saved = decks.findOwned(username);
+        var quantities = deckQuantities(username, saved);
+        return saved.stream().map(deck -> view(deck, quantities)).toList();
     }
 
     @Transactional(readOnly = true)
@@ -109,7 +110,7 @@ public class DeckService {
     @Transactional(readOnly = true)
     public BattleDeck battleDeck(String username, long id) {
         Deck deck = require(username, id);
-        DeckView view = view(deck, owned(username));
+        DeckView view = view(deck, deckQuantities(username, List.of(deck)));
         if (!view.ready()) throw new IllegalArgumentException(view.getReadyHint());
         List<Card> cards = new ArrayList<>();
         for (var entry : deck.getEntries()) for (int i = 0; i < entry.getQuantity(); i++) cards.add(entry.getCard());
@@ -124,15 +125,23 @@ public class DeckService {
         return inventory.findCollection(username).stream().collect(Collectors.toMap(entry -> entry.getCard().getId(), entry -> entry));
     }
 
-    private DeckView view(Deck deck, Map<Long, UserCard> owned) {
+    private Map<Long, Integer> deckQuantities(String username, List<Deck> saved) {
+        var ids = saved.stream().flatMap(deck -> deck.getEntries().stream())
+            .map(entry -> entry.getCard().getId()).distinct().toList();
+        if (ids.isEmpty()) return Map.of();
+        return inventory.findQuantities(username, ids).stream().collect(Collectors.toMap(
+            UserCardRepository.CardQuantity::getCardId, UserCardRepository.CardQuantity::getQuantity));
+    }
+
+    private DeckView view(Deck deck, Map<Long, Integer> owned) {
         List<DeckEntry> entries = deck.getEntries().stream()
             .sorted(Comparator.comparingInt((DeckCard entry) -> entry.getCard().getRank()).thenComparing(entry -> entry.getCard().getName()))
             .map(entry -> new DeckEntry(entry.getCard(), entry.getQuantity())).toList();
         int total = entries.stream().mapToInt(DeckEntry::quantity).sum();
         int monsters = entries.stream().filter(e -> !e.card().isSupport()).mapToInt(DeckEntry::quantity).sum();
         boolean ready = monsters >= minimumMonsters(total) && total >= MIN_CARDS && total <= MAX_CARDS && entries.stream().allMatch(entry -> {
-            var item = owned.get(entry.card().getId());
-            return item != null && !entry.card().isRetired() && entry.quantity() <= Math.min(MAX_COPIES, item.getQuantity());
+            int quantity = owned.getOrDefault(entry.card().getId(), 0);
+            return !entry.card().isRetired() && entry.quantity() <= Math.min(MAX_COPIES, quantity);
         });
         int power = entries.stream().filter(e -> !e.card().isSupport()).mapToInt(entry -> entry.card().getRank() * entry.quantity()).sum();
         return new DeckView(deck.getId(), deck.getName(), total, ready, monsters == 0 ? 0 : Math.round(10.0 * power / monsters) / 10.0, entries);

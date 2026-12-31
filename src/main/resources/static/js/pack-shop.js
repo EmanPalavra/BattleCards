@@ -3,14 +3,15 @@
   if (!shop) return;
   const tiles = [...shop.querySelectorAll('.shop-tile')];
   const reduced = () => document.documentElement.hasAttribute('data-reduced-pack-effects');
+  const opening = () => document.documentElement.hasAttribute('data-pack-opening-active');
   const inView = new Set();
   const resets = [];
 
   function updateMotion() {
     for (const tile of tiles) {
-      tile.dataset.stageVisible = String(inView.has(tile) && !document.hidden && !reduced());
+      tile.dataset.stageVisible = String(inView.has(tile) && !document.hidden && !reduced() && !opening());
     }
-    if (document.hidden || reduced()) resets.forEach(reset => reset());
+    if (document.hidden || reduced() || opening()) resets.forEach(reset => reset());
   }
 
   if ('IntersectionObserver' in window) {
@@ -27,6 +28,7 @@
   }
   document.addEventListener('visibilitychange', updateMotion);
   document.addEventListener('packmotionchange', updateMotion);
+  document.addEventListener('packopeningchange', updateMotion);
   updateMotion();
 
   // Only the pointer's active pack needs transform updates.
@@ -43,7 +45,7 @@
     };
     resets.push(reset);
     stage.addEventListener('pointermove', event => {
-      if (reduced() || event.pointerType === 'touch') return;
+      if (reduced() || opening() || event.pointerType === 'touch') return;
       pointer = { x: event.clientX, y: event.clientY };
       if (frame) return;
       frame = requestAnimationFrame(() => {

@@ -10,55 +10,109 @@
       <section class="catalogue-hero" th:data-element="${selectedElement}" aria-labelledby="catalogue-title">
         <div class="catalogue-heading">
           <h1 id="catalogue-title">Card catalogue</h1>
-          <a class="button secondary catalogue-compare" th:href="@{/cards/compare}">Compare cards <span aria-hidden="true">↗</span></a>
+          <a class="button secondary catalogue-compare" th:href="@{/cards/compare}">
+            <span class="catalogue-compare-icon" aria-hidden="true"></span> Compare cards <span aria-hidden="true">&nearr;</span>
+          </a>
         </div>
       </section>
 
-      <form class="catalogue-filters" th:action="@{/cards}" method="get" aria-label="Filter cards">
-        <div class="catalogue-field catalogue-search">
-          <label for="catalogue-query">Card name</label>
-          <div class="catalogue-input">
-            <input id="catalogue-query" type="search" name="q" th:value="${q}" placeholder="Search cards">
+      <section class="catalogue-controls" aria-label="Catalogue controls">
+        <form class="catalogue-filters" th:action="@{/cards}" method="get" aria-label="Filter cards">
+          <div class="catalogue-field catalogue-search">
+            <label for="catalogue-query">Card name</label>
+            <div class="catalogue-input">
+              <input id="catalogue-query" type="search" name="q" th:value="${q}" placeholder="Find a card by name…" maxlength="80">
+            </div>
           </div>
+          <div class="catalogue-field catalogue-type">
+            <label for="catalogue-type">Card type</label>
+            <div class="catalogue-select">
+              <select id="catalogue-type" name="type" data-catalogue-select>
+                <option value="">All types</option>
+                <option value="MONSTER" data-tone="monster" th:selected="${selectedType == 'MONSTER'}">Monster</option>
+                <option value="MAGIC" data-tone="spell" th:selected="${selectedType == 'MAGIC'}">Spell</option>
+                <option value="TRAP" data-tone="trap" th:selected="${selectedType == 'TRAP'}">Trap</option>
+              </select>
+            </div>
+          </div>
+          <div class="catalogue-field">
+            <label for="catalogue-element">Element</label>
+            <div class="catalogue-select">
+              <select id="catalogue-element" name="element" data-catalogue-select>
+                <option value="">All elements</option>
+                <option th:each="element : ${elements}" th:value="${element.key}" th:text="${element.value}"
+                        th:selected="${selectedElement == element.key}" th:data-tone="${element.key}"></option>
+              </select>
+            </div>
+          </div>
+          <div class="catalogue-field">
+            <label for="catalogue-rarity">Rarity</label>
+            <div class="catalogue-select">
+              <select id="catalogue-rarity" name="rarity" data-catalogue-select>
+                <option value="">All rarities</option>
+                <option th:each="rarity : ${rarities}" th:value="${rarity.name()}" th:text="${rarity.label}"
+                        th:selected="${selectedRarity == rarity.name()}" th:data-tone="${rarity.cssName}"></option>
+              </select>
+            </div>
+          </div>
+          <div class="catalogue-actions">
+            <button class="button primary" type="submit">Apply filters <span class="catalogue-button-arrow" aria-hidden="true">&rarr;</span></button>
+            <a class="button secondary catalogue-reset" th:href="@{/cards}">Reset</a>
+          </div>
+        </form>
+        <div class="catalogue-applied" th:if="${!q.isEmpty() or !selectedElement.isEmpty() or !selectedRarity.isEmpty() or !selectedType.isEmpty()}" aria-label="Applied filters">
+          <span class="catalogue-applied-label">Active filters</span>
+          <a th:if="${!q.isEmpty()}" class="catalogue-chip" th:href="@{/cards(element=${selectedElement},rarity=${selectedRarity},type=${selectedType})}" th:aria-label="|Remove card name filter: ${q}|">
+            <span th:text="${q}">Card name</span><span aria-hidden="true">&times;</span>
+          </a>
+          <a th:if="${!selectedType.isEmpty()}" class="catalogue-chip" th:href="@{/cards(q=${q},element=${selectedElement},rarity=${selectedRarity})}" aria-label="Remove card type filter">
+            <span th:text="${selectedType == 'MAGIC' ? 'Spell' : (selectedType == 'TRAP' ? 'Trap' : 'Monster')}">Monster</span><span aria-hidden="true">&times;</span>
+          </a>
+          <a th:if="${!selectedElement.isEmpty()}" class="catalogue-chip" th:data-tone="${selectedElement}" th:href="@{/cards(q=${q},rarity=${selectedRarity},type=${selectedType})}" aria-label="Remove element filter">
+            <span class="catalogue-dot" aria-hidden="true"></span><span th:text="${elements.get(selectedElement) ?: selectedElement}">Ember</span><span aria-hidden="true">&times;</span>
+          </a>
+          <a th:if="${!selectedRarity.isEmpty()}" class="catalogue-chip" th:href="@{/cards(q=${q},element=${selectedElement},type=${selectedType})}" aria-label="Remove rarity filter">
+            <span class="catalogue-chip-rarity" th:text="${#strings.toLowerCase(#strings.replace(selectedRarity, '_', ' '))}">rare</span><span aria-hidden="true">&times;</span>
+          </a>
+          <a class="catalogue-clear" th:href="@{/cards}">Clear all</a>
         </div>
-        <div class="catalogue-field">
-          <label for="catalogue-element">Element</label>
-          <select id="catalogue-element" name="element">
-            <option value="">All elements</option>
-            <option th:each="element : ${elements}" th:value="${element.key}" th:text="${element.value}"
-                    th:selected="${selectedElement == element.key}" th:data-element="${element.key}"></option>
-          </select>
-        </div>
-        <div class="catalogue-field">
-          <label for="catalogue-rarity">Rarity</label>
-          <select id="catalogue-rarity" name="rarity">
-            <option value="">All rarities</option>
-            <option th:each="rarity : ${rarities}" th:value="${rarity.name()}" th:text="${rarity.label}"
-                    th:selected="${selectedRarity == rarity.name()}"></option>
-          </select>
-        </div>
-        <div class="catalogue-field"><label for="catalogue-type">Card type</label><select id="catalogue-type" name="type"><option value="">All types</option><option th:each="kind : ${ {'MONSTER','MAGIC','TRAP'} }" th:value="${kind}" th:text="${kind == 'MAGIC' ? 'SPELL' : kind}" th:selected="${selectedType == kind}"></option></select></div>
-        <div class="catalogue-actions">
-          <button class="button primary" type="submit">Apply filters</button>
-          <a class="button secondary catalogue-reset" th:href="@{/cards}">Reset</a>
-        </div>
-      </form>
+      </section>
 
-      <p class="catalogue-count" th:text="|${cardPage.totalElements} ${cardPage.totalElements == 1 ? 'card' : 'cards'}|">70 cards</p>
+      <div class="catalogue-results">
+        <div class="catalogue-result-copy">
+          <p class="catalogue-count" th:text="|${cardPage.totalElements} ${cardPage.totalElements == 1 ? 'card' : 'cards'}|">94 cards</p>
+          <p class="catalogue-range" th:if="${cardPage.totalPages > 1}" th:text="|Showing ${cardPage.number * cardPage.size + 1}–${cardPage.number * cardPage.size + cardPage.numberOfElements}|">Showing 1–24</p>
+        </div>
+        <div class="catalogue-view" data-catalogue-view hidden role="group" aria-label="Card display size" th:unless="${cards.isEmpty()}">
+          <button type="button" data-density="comfortable" aria-pressed="true" title="Larger cards"><span class="catalogue-grid-icon" aria-hidden="true"></span><span>Large</span></button>
+          <button type="button" data-density="compact" aria-pressed="false" title="More cards per row"><span class="catalogue-grid-icon compact" aria-hidden="true"></span><span>Compact</span></button>
+        </div>
+      </div>
       <div class="card-grid" th:unless="${cards.isEmpty()}">
         <th:block th:each="card : ${cards}">
           <article th:replace="~{fragments :: card(${card}, ${owned.get(card.id)})}"></article>
         </th:block>
       </div>
-      <nav class="pagination" aria-label="Catalogue pages" th:if="${cardPage.totalPages > 1}">
-        <a th:if="${cardPage.hasPrevious()}" class="button secondary" th:href="@{/cards(q=${q},element=${selectedElement},rarity=${selectedRarity},type=${selectedType},p=${cardPage.number - 1})}">Previous</a>
-        <span th:text="|Page ${cardPage.number + 1} of ${cardPage.totalPages}|"></span>
-        <a th:if="${cardPage.hasNext()}" class="button secondary" th:href="@{/cards(q=${q},element=${selectedElement},rarity=${selectedRarity},type=${selectedType},p=${cardPage.number + 1})}">Next</a>
+      <nav class="pagination catalogue-pagination" aria-label="Catalogue pages" th:if="${cardPage.totalPages > 1}"
+           th:with="first=${cardPage.number > 2 ? cardPage.number - 2 : 0},last=${cardPage.number + 2 < cardPage.totalPages ? cardPage.number + 2 : cardPage.totalPages - 1}">
+        <a th:if="${cardPage.hasPrevious()}" class="button secondary catalogue-page-arrow" aria-label="Previous page" th:href="@{/cards(q=${q},element=${selectedElement},rarity=${selectedRarity},type=${selectedType},p=${cardPage.number - 1})}">&lsaquo; <span>Previous</span></a>
+        <div class="catalogue-page-numbers">
+          <a th:if="${first > 0}" class="catalogue-page" th:href="@{/cards(q=${q},element=${selectedElement},rarity=${selectedRarity},type=${selectedType},p=0)}" aria-label="Page 1">1</a>
+          <span class="catalogue-page-ellipsis" th:if="${first > 1}">…</span>
+          <th:block th:each="index : ${#numbers.sequence(first,last)}">
+            <span th:if="${index == cardPage.number}" class="catalogue-page is-current" aria-current="page" th:text="${index + 1}">1</span>
+            <a th:unless="${index == cardPage.number}" class="catalogue-page" th:href="@{/cards(q=${q},element=${selectedElement},rarity=${selectedRarity},type=${selectedType},p=${index})}" th:aria-label="|Page ${index + 1}|" th:text="${index + 1}">2</a>
+          </th:block>
+          <span class="catalogue-page-ellipsis" th:if="${last < cardPage.totalPages - 2}">…</span>
+          <a th:if="${last < cardPage.totalPages - 1}" class="catalogue-page" th:href="@{/cards(q=${q},element=${selectedElement},rarity=${selectedRarity},type=${selectedType},p=${cardPage.totalPages - 1})}" th:aria-label="|Page ${cardPage.totalPages}|" th:text="${cardPage.totalPages}">4</a>
+        </div>
+        <a th:if="${cardPage.hasNext()}" class="button secondary catalogue-page-arrow" aria-label="Next page" th:href="@{/cards(q=${q},element=${selectedElement},rarity=${selectedRarity},type=${selectedType},p=${cardPage.number + 1})}"><span>Next</span> &rsaquo;</a>
       </nav>
       <div class="empty catalogue-empty" th:if="${cards.isEmpty()}">
+        <div class="catalogue-empty-mark" aria-hidden="true">?</div>
         <h2>No matching cards</h2>
-        <p>Try another element, rarity or card name.</p>
-        <a class="text-link" th:href="@{/cards}">View all cards →</a>
+        <p>Try a different name or remove one of the filters.</p>
+        <a class="button primary" th:href="@{/cards}">View all cards <span aria-hidden="true">&rarr;</span></a>
       </div>
     </div>
   </main>

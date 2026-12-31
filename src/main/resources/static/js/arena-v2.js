@@ -7,6 +7,18 @@
   try { pace = localStorage.getItem('battlecards-arena-pace') || 'cinematic'; } catch {}
   const paceFactor = () => ({cinematic: 1.15, standard: .8, fast: .36}[pace] || 1.15);
   const runningAnimations = new Set();
+  async function waitForAnimation(animation, duration) {
+    let timeout;
+    try {
+      await Promise.race([
+        animation.finished.catch(() => {}),
+        new Promise(resolve => { timeout = setTimeout(resolve, duration + 600); })
+      ]);
+    } finally {
+      clearTimeout(timeout);
+      if (animation.playState !== 'finished') animation.cancel();
+    }
+  }
   const wait = ms => new Promise(resolve => {
     const end = performance.now() + ms * paceFactor();
     const tick = () => skip || performance.now() >= end ? resolve() : setTimeout(tick, 40);
@@ -17,6 +29,9 @@
     runningAnimations.forEach(animation => animation.cancel());
     sound?.stop();
   }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && busy) skipReplay();
+  });
   const reduced = () => sound?.reduced() || matchMedia('(prefers-reduced-motion: reduce)').matches;
   function init() {
     root = document.querySelector('[data-arena-content]');
@@ -357,7 +372,7 @@
       if (node.animate && !skip && !reduced()) {
         animation = node.animate(frames, {duration: time * paceFactor(), easing: 'cubic-bezier(.18,.65,.25,1)', fill:'forwards'});
         runningAnimations.add(animation);
-        await animation.finished;
+        await waitForAnimation(animation, time * paceFactor());
       }
     } catch {} finally { if (animation) runningAnimations.delete(animation); node.remove(); }
   }
@@ -555,7 +570,7 @@
             const art = q('.unit-card-wrap article',oldUnit), guard = newUnit.classList.contains('is-guard');
             if (art && !skip) {
               const a = art.animate([{transform:'translate(-50%,-50%) rotate('+(guard?0:-90)+'deg)'},{transform:'translate(-50%,-50%) rotate('+(guard?-90:0)+'deg)'}],{duration:400*paceFactor(),fill:'forwards'});
-              runningAnimations.add(a); try { await a.finished; } catch {} finally {runningAnimations.delete(a);}
+              runningAnimations.add(a); try { await waitForAnimation(a, 400 * paceFactor()); } catch {} finally {runningAnimations.delete(a);}
             }
             oldUnit.replaceWith(newUnit.cloneNode(true));
           }
@@ -660,10 +675,14 @@
     const params = new URLSearchParams(new FormData(form));
     if (event.submitter?.name) params.set(event.submitter.name, event.submitter.value);
     const revision = q('[data-revision]')?.dataset.revision;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 20000);
     try {
-      await sound?.unlock();
-      const res = await fetch(endpoint, { method: 'POST', body: params, credentials: 'same-origin', headers: { 'Accept': 'text/html' } });
+      void sound?.unlock();
+      const res = await fetch(endpoint, { method: 'POST', body: params, credentials: 'same-origin',
+        headers: { 'Accept': 'text/html', 'X-BattleCards-Fragment': 'arena-update' }, signal: controller.signal });
       const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+      clearTimeout(timeout);
       const fresh = q('[data-arena-content]', doc);
       if (!res.ok || !fresh) {
         if (res.redirected && new URL(res.url).pathname.endsWith('/login')) location.assign(res.url);
@@ -684,7 +703,7 @@
     } catch (error) {
       // A request may already have succeeded; refreshing is safer than resubmitting it.
       location.reload();
-    } finally { busy = false; skip = false; root?.classList.remove('arena-busy'); root?.removeAttribute('aria-busy'); }
+    } finally { clearTimeout(timeout); busy = false; skip = false; root?.classList.remove('arena-busy'); root?.removeAttribute('aria-busy'); }
   });
   init();
 })();

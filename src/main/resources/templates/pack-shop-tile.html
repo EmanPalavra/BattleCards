@@ -54,6 +54,7 @@
                 <div class="shop-card-info">
                   <strong data-card-fallback th:text="${entry.card.name}"></strong>
                   <button hidden type="button" class="pack-card-inspect" th:data-inspect-card="|preview-card-${entry.card.id}|"
+                          th:data-inspect-url="@{/packs/cards/{id}/preview(id=${entry.card.id})}"
                           th:text="${entry.card.name}" th:aria-label="|Inspect ${entry.card.name}|"></button>
                   <span th:text="|${entry.card.rarity.label} · ${entry.affinity}|"></span>
                   <small th:if="${entry.featured}">Cover &amp; chase card</small>
@@ -66,7 +67,10 @@
         </div>
       </div>
     </details>
-    <form th:action="@{/packs/{id}/open(id=${pack.id})}" method="post" data-pack-purchase>
+    <form th:replace="~{pack-shop-tile :: purchase(${pack}, ${unavailable})}"></form>
+  </div>
+</article>
+    <form th:fragment="purchase(pack,unavailable)" th:action="@{/packs/{id}/open(id=${pack.id})}" method="post" data-pack-purchase>
       <input type="hidden" name="purchaseKey" th:value="${purchaseKey}">
       <button class="button primary full shop-buy" type="submit" th:disabled="${unavailable or currentUser.coins < pack.price}"
               th:aria-describedby="|pack-title-${pack.id}|">
@@ -74,7 +78,5 @@
         <span class="shop-price"><span th:replace="~{fragments :: coin('shop-price-coin')}"></span><span th:text="${pack.price}">90</span><span class="shop-price-unit">coins</span></span>
       </button>
     </form>
-  </div>
-</article>
 </body>
 </html>

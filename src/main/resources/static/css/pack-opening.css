@@ -392,8 +392,8 @@
 }
 .pull-result-label.new-pull { color: #fff0a6; border-color: #c68f42; background: #422921; }
 .opening-fallback-card { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 5px; }
-.opening-card[data-flipped] .pull-flip {
-    transform: rotateY(180deg);
+.opening-card[data-flipped] .pull-flip { transform: rotateY(180deg); }
+.opening-card[data-flipped][data-turning] .pull-flip {
     animation: var(--turn-name, pull-turn) var(--flip-duration, .52s) linear both;
 }
 .opening-card[data-tier="ultra-rare"] { --turn-name: pull-premium; --turn-lift: 28px; --turn-tilt: 3deg; }

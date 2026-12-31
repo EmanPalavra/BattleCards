@@ -57,6 +57,12 @@ public class ArenaController {
         return "arena";
     }
 
+    @GetMapping(headers = "X-BattleCards-Fragment=arena-update")
+    public String update(@RequestParam(required = false) Long deck, Principal principal, HttpSession session, Model model) {
+        show(deck, principal, session, model);
+        return "arena-update";
+    }
+
     @PostMapping("/start")
     public String start(@RequestParam long deckId, @RequestParam ArenaService.Rival rival,
                         @RequestParam(defaultValue = "NORMAL") ArenaDifficulty difficulty, Principal principal,

@@ -101,12 +101,26 @@ public class PlayerController {
         model.addAttribute("packs", data.packs());
         model.addAttribute("firstEditionPacks", data.packs().stream().filter(pack -> !pack.getCover().isExpansion()).toList());
         model.addAttribute("expansionPacks", data.packs().stream().filter(pack -> pack.getCover().isExpansion()).toList());
-        model.addAttribute("previewCards", data.cards());
         model.addAttribute("pools", data.pools());
         model.addAttribute("premiumOdds", data.premiumOdds());
         model.addAttribute("purchaseKey", data.purchaseKey());
         model.addAttribute("page", "packs");
         return "packs";
+    }
+
+    @GetMapping(value = "/packs", headers = "X-BattleCards-Fragment=shop-update")
+    public String packUpdate(Model model) {
+        var data = shop.shop();
+        model.addAttribute("packs", data.packs());
+        model.addAttribute("pools", data.pools());
+        model.addAttribute("purchaseKey", data.purchaseKey());
+        return "pack-update";
+    }
+
+    @GetMapping("/packs/cards/{id}/preview")
+    public String packCardPreview(@PathVariable long id, Model model) {
+        model.addAttribute("card", shop.preview(id));
+        return "pack-card-preview";
     }
 
     @PostMapping("/packs/daily-coins")

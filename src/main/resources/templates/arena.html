@@ -4,7 +4,7 @@
 <body><div class="shell">
 <aside th:replace="~{fragments :: sidebar}"></aside>
 <main class="main"><header th:replace="~{fragments :: topbar('Skirmish Arena')}"></header>
-<div class="content duel-content warfront" data-arena-content>
+<div class="content duel-content warfront" data-arena-content th:fragment="content">
   <header class="warfront-heading" th:if="${match == null or !match.active}"><div><h1>Skirmish Arena</h1><p>Command your deck. Outplay your rival.</p></div>
     <nav class="warfront-nav"><a class="button secondary" th:href="@{/skirmish/arena/history}">Battle history</a><a class="button secondary" th:href="@{/decks}">My decks</a><a class="button secondary" th:href="@{/skirmish}">Quick clash</a></nav>
   </header>

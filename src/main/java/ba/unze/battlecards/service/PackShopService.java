@@ -6,6 +6,8 @@ import ba.unze.battlecards.repository.CardRepository;
 import ba.unze.battlecards.repository.PackRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -36,6 +38,11 @@ public class PackShopService {
 
     public Pack requirePack(long id) {
         return packs.findById(id).orElseThrow(() -> new IllegalArgumentException("Paket ne postoji."));
+    }
+
+    @Transactional(readOnly = true)
+    public Card preview(long id) {
+        return cards.findActiveById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
     public record Shop(List<Pack> packs, List<Card> cards, Map<Long, BoosterDraw.Pool> pools,

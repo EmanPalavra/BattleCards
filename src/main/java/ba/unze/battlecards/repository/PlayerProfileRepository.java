@@ -47,6 +47,12 @@ public class PlayerProfileRepository {
         return new PageImpl<>(rows, pageable, count);
     }
 
+    public List<Snapshot> leaders(int limit) {
+        return jdbc.query("""
+            SELECT * FROM player_rankings ORDER BY player_rank, lower(username), account_id LIMIT ?
+            """, SNAPSHOT, limit);
+    }
+
     public List<RarityCount> rarityCounts(long accountId) {
         return jdbc.query("""
             SELECT c.rarity, count(uc.card_id) AS collected, count(*) AS available

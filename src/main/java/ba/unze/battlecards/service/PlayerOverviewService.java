@@ -25,8 +25,9 @@ public class PlayerOverviewService {
     @Transactional(readOnly = true)
     public Overview overview(String username) {
         long total = cards.countActive();
-        long unique = inventory.countActiveOwned(username);
-        return new Overview(unique, total, inventory.totalCopies(username),
+        var totals = inventory.collectionTotals(username);
+        long unique = totals.getActiveOwned();
+        return new Overview(unique, total, totals.getCopies(),
             total == 0 ? 0 : Math.round(100.0 * unique / total),
             packs.findActive().stream().sorted(Comparator.comparing(Pack::getCover).thenComparing(Pack::getId))
                 .limit(4).toList(),

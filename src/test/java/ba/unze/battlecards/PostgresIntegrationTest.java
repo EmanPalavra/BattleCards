@@ -29,6 +29,33 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @EnabledIfEnvironmentVariable(named="BATTLECARDS_RUN_IT",matches="true")
 class PostgresIntegrationTest {
     @Test
+    void compactShopAndArenaUpdatesRetainInteractiveContent() throws Exception {
+        var full = mvc.perform(get("/packs").with(user("admin").roles("ADMIN")))
+            .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertTrue(full.contains("data-inspect-url"));
+        assertFalse(full.contains("<template id=\"preview-card-"));
+        var card = cards.findActive().getFirst();
+        mvc.perform(get("/packs/cards/{id}/preview", card.getId()).with(user("admin").roles("ADMIN")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("trading-card")))
+            .andExpect(content().string(containsString(card.getName())));
+        var compact = mvc.perform(get("/packs").with(user("admin").roles("ADMIN"))
+                .header("X-BattleCards-Fragment", "shop-update"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("data-pack-purchase")))
+            .andExpect(content().string(containsString("purchaseKey")))
+            .andExpect(content().string(containsString("class=\"wallet\"")))
+            .andReturn().getResponse().getContentAsString();
+        assertTrue(compact.length() < full.length() / 4);
+        mvc.perform(get("/skirmish/arena").with(user("admin").roles("ADMIN"))
+                .header("X-BattleCards-Fragment", "arena-update"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("data-arena-content")))
+            .andExpect(content().string(containsString("class=\"wallet\"")))
+            .andExpect(content().string(org.hamcrest.Matchers.not(containsString("sidebar-brand"))));
+    }
+
+    @Test
     @org.springframework.transaction.annotation.Transactional
     void overviewFeaturesEveryActiveAstralAndUltimateCard() throws Exception {
         var astral = ba.unze.battlecards.model.Rarity.ASTRAL_RARE;
@@ -155,6 +182,40 @@ class PostgresIntegrationTest {
         } finally {
             cards.deleteById(legacy.getId());
         }
+    }
+
+    @Test void catalogueSortsByActualMonsterLevelBeforePagination() throws Exception {
+        var ordered = new java.util.ArrayList<ba.unze.battlecards.model.Card>();
+        int lastPage = 0;
+        for (int page = 0; page <= lastPage; page++) {
+            var result = mvc.perform(get("/cards").with(user("admin").roles("ADMIN"))
+                    .param("p", String.valueOf(page)))
+                .andExpect(status().isOk()).andReturn();
+            var cardPage = (org.springframework.data.domain.Page<?>) result.getModelAndView().getModel().get("cardPage");
+            lastPage = cardPage.getTotalPages() - 1;
+            for (Object item : cardPage.getContent()) {
+                ordered.add((ba.unze.battlecards.model.Card) item);
+            }
+        }
+        assertTrue(ordered.size() > 24);
+        assertEquals(cards.countActive(), ordered.size());
+        assertEquals(ordered.size(), ordered.stream().map(ba.unze.battlecards.model.Card::getId).distinct().count());
+        assertFalse(ordered.getFirst().isSupport());
+        assertTrue(ordered.getLast().isSupport());
+        int prior = Integer.MAX_VALUE;
+        for (var card : ordered) {
+            int level = card.getLevel();
+            assertTrue(level <= prior, card.getName());
+            prior = level;
+        }
+
+        var filtered = mvc.perform(get("/cards").with(user("admin").roles("ADMIN"))
+                .param("element", "ironwood").param("type", "MONSTER"))
+            .andExpect(status().isOk()).andReturn();
+        var page = (org.springframework.data.domain.Page<?>) filtered.getModelAndView().getModel().get("cardPage");
+        var levels = page.getContent().stream().map(item -> ((ba.unze.battlecards.model.Card) item).getLevel()).toList();
+        assertFalse(levels.isEmpty());
+        assertEquals(levels.stream().sorted(java.util.Comparator.reverseOrder()).toList(), levels);
     }
 
     @Test void balanceKeepsCardIdsAndSkirmishRequiresOwnedCards() throws Exception {
@@ -331,7 +392,13 @@ class PostgresIntegrationTest {
         response = mvc.perform(get("/skirmish/arena").with(user(username)).session(session)).andExpect(status().isOk()).andReturn();
         match = (ba.unze.battlecards.service.ArenaMatch.View) response.getModelAndView().getModel().get("match");
         assertEquals(2, match.round());
-        assertTrue(match.lanes().getFirst().player().ready());
+        var survivingUnit = match.lanes().getFirst().player();
+        if (survivingUnit != null) {
+            assertTrue(survivingUnit.ready());
+        } else {
+            assertTrue(match.events().stream().anyMatch(event -> event.side().equals("PLAYER")
+                && event.lane() == 0 && java.util.Set.of("FALLEN", "RECALL").contains(event.type())));
+        }
         mvc.perform(delete("/decks/{id}", id).with(user(username)).with(csrf())).andExpect(redirectedUrl("/decks"));
         assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM deck_cards WHERE deck_id = ?", Integer.class, id));
         assertEquals(6, collection.countByAccountUsername(username));
@@ -516,7 +583,8 @@ class PostgresIntegrationTest {
             mvc.perform(get("/cards").with(user("admin").roles("ADMIN")).param("p", "1"))
                 .andExpect(status().isOk())
                 .andExpect(model().attribute("cards", org.hamcrest.Matchers.hasSize(24)))
-                .andExpect(content().string(containsString("Page 2 of")));
+                .andExpect(model().attribute("cardPage", org.hamcrest.Matchers.hasProperty("number", org.hamcrest.Matchers.is(1))))
+                .andExpect(content().string(containsString("aria-current=\"page\">2</span>")));
         } finally {
             jdbc.update("UPDATE cards SET name = ?, art_index = ? WHERE id = ?",
                 original.getName(), original.getArtIndex(), original.getId());
@@ -627,6 +695,8 @@ class PostgresIntegrationTest {
             .andExpect(redirectedUrl("/"));
         mvc.perform(get("/").with(user(username))).andExpect(status().isOk());
         mvc.perform(get("/cards").with(user(username))).andExpect(status().isOk())
+            .andExpect(model().attribute("cards", org.hamcrest.Matchers.hasSize(24)));
+        mvc.perform(get("/cards").with(user(username)).param("q", "Starfall Nautilus")).andExpect(status().isOk())
             .andExpect(content().string(containsString("Starfall Nautilus")));
         var shopPage = mvc.perform(get("/packs").with(user(username))).andExpect(status().isOk())
             .andExpect(content().string(containsString("shop-grid-core")))

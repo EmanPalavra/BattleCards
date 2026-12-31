@@ -17,8 +17,50 @@
   let openingBusy = false;
 
   const packAudio = ['foil', 'card', 'rarity', 'confirmation'];
-  const waitForAnimations = (...elements) => Promise.allSettled(elements.flatMap(element =>
-    element.getAnimations().map(animation => animation.finished)));
+  // Animation completion must never be a prerequisite for accessing purchased cards.
+  async function boundedWait(promises, limit = 2200) {
+    let timeout;
+    try {
+      await Promise.race([
+        Promise.allSettled(promises),
+        new Promise(resolve => { timeout = setTimeout(resolve, limit); })
+      ]);
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  function waitForAnimations(...elements) {
+    const pending = elements.flatMap(element => {
+      try {
+        return (element?.getAnimations?.() || []).filter(animation =>
+          animation.playState !== 'paused' && Number.isFinite(animation.effect?.getComputedTiming().endTime)
+        ).map(animation => animation.finished);
+      } catch {
+        return [];
+      }
+    });
+    return boundedWait(pending);
+  }
+
+  function afterPaint() {
+    return new Promise(resolve => {
+      let second;
+      const finish = () => {
+        clearTimeout(timeout);
+        cancelAnimationFrame(first);
+        if (second !== undefined) cancelAnimationFrame(second);
+        resolve();
+      };
+      const first = requestAnimationFrame(() => { second = requestAnimationFrame(finish); });
+      const timeout = setTimeout(finish, 120);
+    });
+  }
+
+  function setOpeningActivity(active) {
+    document.documentElement.toggleAttribute('data-pack-opening-active', active);
+    document.dispatchEvent(new Event('packopeningchange'));
+  }
 
   function setOpeningBusy(busy) {
     openingBusy = busy;
@@ -26,7 +68,12 @@
   }
 
   function watchFoil(surface, foil, isActive, tilt = { x: 0, y: 0, rangeX: 10, rangeY: 12 }) {
+    let frame = 0;
+    let pointer;
     const reset = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      pointer = undefined;
       foil.removeAttribute('data-reflecting');
       for (const property of ['--inspect-x', '--inspect-y', '--light-x', '--light-y']) {
         foil.style.removeProperty(property);
@@ -34,14 +81,21 @@
     };
     surface.addEventListener('pointermove', event => {
       if (event.pointerType === 'touch' || packSounds.reduced() || !isActive()) return;
-      const { left, top, width, height } = surface.getBoundingClientRect();
-      const x = Math.min(1, Math.max(0, (event.clientX - left) / width));
-      const y = Math.min(1, Math.max(0, (event.clientY - top) / height));
-      foil.setAttribute('data-reflecting', '');
-      foil.style.setProperty('--inspect-x', (tilt.x + (.5 - y) * tilt.rangeX) + 'deg');
-      foil.style.setProperty('--inspect-y', (tilt.y + (x - .5) * tilt.rangeY) + 'deg');
-      foil.style.setProperty('--light-x', (x * 100) + '%');
-      foil.style.setProperty('--light-y', (y * 100) + '%');
+      pointer = { x: event.clientX, y: event.clientY };
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        if (!pointer || packSounds.reduced() || !isActive()) return reset();
+        const { left, top, width, height } = surface.getBoundingClientRect();
+        if (!width || !height) return;
+        const x = Math.min(1, Math.max(0, (pointer.x - left) / width));
+        const y = Math.min(1, Math.max(0, (pointer.y - top) / height));
+        foil.setAttribute('data-reflecting', '');
+        foil.style.setProperty('--inspect-x', (tilt.x + (.5 - y) * tilt.rangeX) + 'deg');
+        foil.style.setProperty('--inspect-y', (tilt.y + (x - .5) * tilt.rangeY) + 'deg');
+        foil.style.setProperty('--light-x', (x * 100) + '%');
+        foil.style.setProperty('--light-y', (y * 100) + '%');
+      });
     });
     surface.addEventListener('pointerleave', reset);
     surface.addEventListener('pointercancel', reset);
@@ -157,17 +211,25 @@
   }
 
   async function submitShopForm(form) {
-    const response = await fetch(form.action, {
-      method: 'POST',
-      body: new URLSearchParams(new FormData(form))
-    });
-    if (!response.ok) throw new Error('Shop response failed (' + response.status + ')');
-    const page = new DOMParser().parseFromString(await response.text(), 'text/html');
-    if (response.redirected && page.querySelector('.auth-form')) {
-      window.location.assign(response.url);
-      return null;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 20000);
+    try {
+      const response = await fetch(form.action, {
+        method: 'POST',
+        body: new URLSearchParams(new FormData(form)),
+        headers: { 'X-BattleCards-Fragment': 'shop-update' },
+        signal: controller.signal
+      });
+      if (!response.ok) throw new Error('Shop response failed (' + response.status + ')');
+      const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+      if (response.redirected && page.querySelector('.auth-form')) {
+        window.location.assign(response.url);
+        return null;
+      }
+      return page;
+    } finally {
+      clearTimeout(timeout);
     }
-    return page;
   }
 
   async function showCoins(balance) {
@@ -231,7 +293,7 @@
           packSounds.vary('coins/contact', 4, 'coins', .44 + .035 * landed);
         });
       });
-      await Promise.allSettled(flights);
+      await boundedWait(flights);
       if (animations.every(animation => animation.playState === 'finished')) {
         void packSounds.play('coins/settle', 'coins', .70);
         const ring = document.createElement('span');
@@ -254,7 +316,7 @@
           { transform: 'translateY(0)', opacity: 0 }, { transform: 'translateY(7px)', opacity: 1, offset: .2 },
           { transform: 'translateY(19px)', opacity: 1, offset: .65 }, { transform: 'translateY(26px)', opacity: 0 }
         ], { duration: 510, easing: 'ease-out' }));
-        await Promise.allSettled(animations.map(animation => animation.finished));
+        await boundedWait(animations.map(animation => animation.finished));
       }
     } finally {
       cancel();
@@ -320,6 +382,11 @@
     if (event.persisted) {
       shopBusy = false;
       setOpeningBusy(openingBusy);
+      const completed = document.querySelector('#pack-opening[data-phase="complete"]');
+      if (completed) {
+        completed.querySelector('[data-repeat] button').removeAttribute('aria-disabled');
+        setOpeningActivity(false);
+      }
     }
   });
 
@@ -339,10 +406,10 @@
     const repeat = panel.querySelector('[data-repeat]');
     const repeatButton = repeat.querySelector('button');
     const browse = panel.querySelector('[data-browse]');
-    const error = panel.querySelector('[data-error]');
-    const history = panel.querySelector('[data-history]');
     const cards = Array.from(hand.querySelectorAll('[data-card]'));
     const timers = new Set();
+    const tiltResets = [];
+    const artwork = new Map();
     let revision = 0;
     let revealed = 0;
 
@@ -364,11 +431,61 @@
       timers.forEach(timer => clearTimeout(timer));
       timers.clear();
       packSounds.stop(...(keepGrip ? packAudio.slice(1) : packAudio));
+      // Never carry a reveal-all animation into the next pack's scene.
+      try { hand.getAnimations?.().forEach(animation => animation.cancel()); } catch {}
       effects.replaceChildren();
       panel.removeAttribute('data-astral');
       panel.removeAttribute('data-unveiling');
       panel.removeAttribute('data-deal-ready');
-      for (const card of cards) card.removeAttribute('data-glint');
+      for (const card of cards) {
+        card.removeAttribute('data-glint');
+        card.removeAttribute('data-turning');
+      }
+      tiltResets.forEach(reset => reset());
+    }
+
+    function prepareArtwork(card, priority = false) {
+      const index = Number(card.dataset.artIndex);
+      if (!Number.isInteger(index) || index < 0 || index > 99) return null;
+      const file = index < 76 ? 'cards/bc-' + String(index).padStart(2, '0') + '.webp'
+        : index < 84 ? 'arcane-arsenal.png'
+        : index < 92 ? 'arcane-expansion-magic.png' : 'arcane-expansion-trap.png';
+      if (artwork.has(file)) {
+        const entry = artwork.get(file);
+        if (priority) entry.image.fetchPriority = 'high';
+        return entry;
+      }
+      const image = new Image();
+      image.decoding = 'async';
+      if (priority) image.fetchPriority = 'high';
+      const entry = { image, settled: false, ready: null };
+      const loaded = new Promise(resolve => {
+        image.addEventListener('load', resolve, { once: true });
+        image.addEventListener('error', resolve, { once: true });
+      });
+      image.src = panel.dataset.artworkRoot + file;
+      entry.ready = (image.decode ? image.decode() : loaded)
+        .catch(() => {}).finally(() => { entry.settled = true; });
+      artwork.set(file, entry);
+      return entry;
+    }
+
+    // Two bounded workers prepare only the purchased artwork; a clicked card can jump the queue.
+    async function warmArtwork() {
+      let next = 0;
+      async function worker() {
+        while (next < cards.length && panel.isConnected && phase() !== 'complete') {
+          const index = next++;
+          const entry = prepareArtwork(cards[index], index === 0);
+          if (entry) await entry.ready;
+        }
+      }
+      await Promise.all([worker(), worker()]);
+    }
+
+    function recoverOpening() {
+      if (!panel.isConnected || phase() === 'complete') return;
+      void showAll(true, true);
     }
 
     function grip() {
@@ -393,8 +510,9 @@
       wrapper.hidden = true;
       hand.hidden = false;
       const target = scene.getBoundingClientRect();
-      cards.forEach(card => {
-        const bounds = card.getBoundingClientRect();
+      const targets = cards.map(card => card.getBoundingClientRect());
+      cards.forEach((card, index) => {
+        const bounds = targets[index];
         card.style.setProperty('--deal-origin-x', originX + target.left - bounds.left - bounds.width / 2 + 'px');
         card.style.setProperty('--deal-origin-y', originY + target.top - bounds.top - bounds.height / 2 + 'px');
         card.style.setProperty('--deal-scale', Math.max(.58, Math.min(1.25, width / bounds.width)).toFixed(3));
@@ -403,6 +521,14 @@
     }
 
     async function rip(gripped = false, direction = 1) {
+      try {
+        await runRip(gripped, direction);
+      } catch {
+        recoverOpening();
+      }
+    }
+
+    async function runRip(gripped = false, direction = 1) {
       if (phase() !== 'sealed' || shopBusy) return;
       packSounds.unlock();
       cancelStage(gripped);
@@ -465,13 +591,43 @@
       }
     }
 
-    function expose(card) {
+    function rememberColumns(mounted) {
+      const columns = mounted.map(card => getComputedStyle(card).gridTemplateColumns);
+      mounted.forEach((card, index) => {
+        if (/^\d+(?:\.\d+)?px$/.test(columns[index]) && parseFloat(columns[index]) > 0) {
+          card.style.gridTemplateColumns = columns[index];
+        }
+      });
+    }
+
+    // Retain the browser's original track width, avoiding repeated intrinsic sizing
+    // of nested 3D grids each time the shared typography fitter measures the card.
+    let handWidth = 0;
+    const resizeHand = new ResizeObserver(([entry]) => {
+      const width = entry.contentRect.width;
+      if (!width || width === handWidth) return;
+      handWidth = width;
+      const mounted = cards.filter(card => card.querySelector('.trading-card'));
+      mounted.forEach(card => card.style.removeProperty('grid-template-columns'));
+      rememberColumns(mounted);
+    });
+    resizeHand.observe(hand);
+
+    function mountFace(card) {
       const face = card.querySelector('[data-face]');
-      if (!card.hasAttribute('data-flipped')) {
+      if (!face.querySelector('.trading-card')) {
         face.append(face.querySelector('template').content.cloneNode(true));
         if (document.documentElement.classList.contains('card-inspection-ready')) {
           face.querySelectorAll('[data-inspect-card]').forEach(button => { button.hidden = false; });
         }
+        if (!document.hidden) rememberColumns([card]);
+      }
+      return face;
+    }
+
+    function expose(card) {
+      const face = mountFace(card);
+      if (!card.hasAttribute('data-flipped')) {
         card.dataset.flipped = '';
         card.querySelector('[data-reveal]').hidden = true;
       }
@@ -489,6 +645,8 @@
       best.dataset.chase = '';
       results.querySelector('[data-best-pull]').textContent = best.dataset.name + ' · ' + best.dataset.rarity;
       panel.dataset.phase = 'complete';
+      setOpeningActivity(false);
+      artwork.clear();
       allButton.hidden = true;
       skipButton.hidden = true;
       repeat.hidden = false;
@@ -502,19 +660,38 @@
     }
 
     async function reveal(card) {
+      try {
+        await runReveal(card);
+      } catch {
+        recoverOpening();
+      }
+    }
+
+    async function runReveal(card) {
       if (phase() !== 'revealing' || openingBusy || shopBusy || card.hasAttribute('data-flipped')) return;
       packSounds.unlock();
       cancelStage();
       const ticket = revision;
       const shouldAnimate = !packSounds.reduced();
       const tier = card.dataset.tier;
-      const motion = rarities[tier];
+      const motion = rarities[tier] || rarities.common;
       const hit = card.querySelector('[data-reveal]');
       const restoreFocus = document.activeElement === hit;
       setOpeningBusy(true);
       panel.dataset.unveiling = '';
+      const art = prepareArtwork(card, true);
+      if (art && !art.settled && !document.hidden) {
+        status.textContent = 'Preparing card artwork.';
+        await boundedWait([art.ready], 1200);
+        if (ticket !== revision) return;
+      }
       if (shouldAnimate && tier === 'astral-rare') panel.dataset.astral = '';
       card.style.setProperty('--flip-duration', motion.turn + 'ms');
+      // Let the newly mounted face lay out before starting the 3D flip.
+      mountFace(card);
+      if (shouldAnimate) await afterPaint();
+      if (ticket !== revision) return;
+      if (shouldAnimate) card.dataset.turning = '';
       const face = expose(card);
       const faceAt = shouldAnimate ? Math.round(motion.turn * .44) : 0;
       const soundAt = Math.max(0, faceAt - (motion.lead || 0));
@@ -525,6 +702,7 @@
           if (tier !== 'common') {
             card.dataset.glint = '';
             burst(effects, card, tier, motion);
+            cue(1800, () => card.removeAttribute('data-glint'));
           }
         });
         cue(motion.turn - 65, () => packSounds.play('cards/place', 'card', .38));
@@ -533,6 +711,7 @@
 
       await waitForAnimations(card.querySelector('[data-flip]'));
       if (ticket !== revision) return;
+      card.removeAttribute('data-turning');
       unlockFace(face);
       delete panel.dataset.unveiling;
       setOpeningBusy(false);
@@ -549,8 +728,9 @@
       }
     }
 
-    function showAll(skip) {
-      if (phase() === 'complete' || phase() === 'resetting' || (!skip && shopBusy)) return;
+    async function showAll(skip, instant = document.hidden) {
+      if (phase() === 'complete' || phase() === 'resetting' || (phase() === 'revealing-all' && !instant)
+          || (!skip && shopBusy)) return;
       const moveFocus = [skipButton, allButton, ripButton, seal].includes(document.activeElement);
       const busyWithShop = shopBusy;
       const unseen = cards.filter(card => !card.hasAttribute('data-flipped'));
@@ -558,32 +738,52 @@
         > tierOrder.indexOf(best.dataset.tier) ? card : best, null);
       if (!busyWithShop) packSounds.unlock();
       cancelStage();
-      setOpeningBusy(false);
+      const ticket = revision;
+      setOpeningBusy(true);
+      panel.dataset.phase = 'revealing-all';
       panel.dataset.skipTear = '';
       panel.dataset.skipReveal = '';
       wrapper.hidden = true;
       stack.hidden = true;
       hand.hidden = false;
       ripButton.hidden = true;
-      cards.forEach(card => unlockFace(expose(card)));
+      allButton.hidden = true;
+      skipButton.hidden = true;
+      status.textContent = 'Revealing your cards.';
+      if (!instant && !document.hidden) {
+        const pendingArtwork = unseen.map(card => prepareArtwork(card, true))
+          .filter(entry => entry && !entry.settled).map(entry => entry.ready);
+        if (pendingArtwork.length) await boundedWait(pendingArtwork, 1200);
+        if (ticket !== revision) return;
+      }
+      // A bulk reveal can otherwise decode artwork and fit every card in the
+      // same frame. Mount the faces in small steps while keeping the result.
+      for (const card of cards) {
+        const alreadyFlipped = card.hasAttribute('data-flipped');
+        unlockFace(expose(card));
+        if (!alreadyFlipped && !instant && !document.hidden) {
+          await new Promise(resolve => setTimeout(resolve, 16));
+        }
+        if (ticket !== revision) return;
+      }
       if (!skip && !packSounds.reduced()) {
-        hand.animate([{ opacity: .74, transform: 'translateY(5px)' }, { opacity: 1, transform: 'none' }],
-          { duration: 190, easing: 'ease-out' });
         void packSounds.play('cards/stack', 'card', .46);
       }
       let confirmationDelay = skip ? 80 : 190;
       if (!skip && bestUnseen && !busyWithShop) {
         const tier = bestUnseen.dataset.tier;
-        const motion = rarities[tier];
+        const motion = rarities[tier] || rarities.common;
         cue(100, () => {
           packSounds.play('rarity/' + tier, 'rarity', motion.gain);
           if (!packSounds.reduced() && tier !== 'common') {
             bestUnseen.dataset.glint = '';
             burst(effects, bestUnseen, tier, motion);
+            cue(1800, () => bestUnseen.removeAttribute('data-glint'));
           }
         });
         confirmationDelay = motion.cue + 140;
       }
+      setOpeningBusy(false);
       complete('', moveFocus, confirmationDelay);
       if (busyWithShop) {
         timers.forEach(timer => clearTimeout(timer));
@@ -596,53 +796,25 @@
       card.style.setProperty('--deal-delay', index * 61 + 'ms');
       card.style.setProperty('--fan-angle', fanPosition * 2.3 + 'deg');
       card.style.setProperty('--fan-offset', Math.abs(fanPosition) * 6 + 'px');
-      watchFoil(card, card.querySelector('[data-inspect]'),
-        () => card.hasAttribute('data-flipped') && !openingBusy);
+      tiltResets.push(watchFoil(card, card.querySelector('[data-inspect]'),
+        () => card.hasAttribute('data-flipped') && !openingBusy));
       card.querySelector('[data-reveal]').addEventListener('click', () => void reveal(card));
     });
 
-    repeat.addEventListener('submit', async event => {
-      event.preventDefault();
-      if (shopBusy || repeatButton.disabled || phase() !== 'complete') return;
-      packSounds.unlock();
+    repeat.addEventListener('submit', event => {
+      if (shopBusy || repeatButton.disabled || phase() !== 'complete') {
+        event.preventDefault();
+        return;
+      }
+      // Start the next pack in a fresh document so the old renderer/audio
+      // scene is released. The normal POST/redirect flow keeps the
+      // purchase key and authoritative result intact.
       cancelStage();
       shopBusy = true;
+      setOpeningActivity(true);
       claimButton.setAttribute('aria-disabled', 'true');
       repeatButton.setAttribute('aria-disabled', 'true');
-      error.textContent = '';
-      status.textContent = 'Getting your next pack…';
-
-      try {
-        const page = await submitShopForm(repeat);
-        if (!page) return;
-        const balance = updateShop(page);
-        const nextPanel = page.querySelector('#pack-opening');
-        if (!nextPanel) {
-          const message = page.querySelector('.messages [role="alert"]');
-          if (!message) throw new Error('Pack response did not include cards');
-          error.textContent = message.textContent;
-          repeatButton.disabled = balance < Number(repeatButton.dataset.price);
-          status.textContent = 'All ' + cards.length + ' cards were added to your collection.';
-          if (repeatButton.disabled) browse.focus({ preventScroll: true });
-          return;
-        }
-
-        panel.dataset.phase = 'resetting';
-        await waitForAnimations(hand);
-        preferences.abort();
-        panel.replaceWith(nextPanel);
-        setUpOpening(nextPanel);
-      } catch {
-        repeatButton.disabled = true;
-        status.textContent = 'All ' + cards.length + ' cards were added to your collection.';
-        error.textContent = 'Could not confirm the next purchase. Check your opening history before buying again.';
-        history.hidden = false;
-        history.focus({ preventScroll: true });
-      } finally {
-        shopBusy = false;
-        setOpeningBusy(false);
-        repeatButton.removeAttribute('aria-disabled');
-      }
+      status.textContent = 'Getting your next pack.';
     });
 
     const preferences = new AbortController();
@@ -651,21 +823,26 @@
     }, { signal: preferences.signal });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && openingBusy) showAll(true);
+      else if (!document.hidden) {
+        rememberColumns(cards.filter(card => !card.style.gridTemplateColumns && card.querySelector('.trading-card')));
+      }
     }, { signal: preferences.signal });
     window.addEventListener('pagehide', () => {
-      if (openingBusy) showAll(true);
+      if (openingBusy) void showAll(true, true);
       cancelStage();
     }, { signal: preferences.signal });
     watchTearStrip(seal, wrapper, grip, rip);
     ripButton.addEventListener('click', () => void rip());
     skipButton.addEventListener('click', () => showAll(true));
     allButton.addEventListener('click', () => showAll(false));
-      packSounds.preload(tierOrder.map(tier => 'rarity/' + tier));
+    packSounds.preload([...new Set(cards.map(card => 'rarity/' + card.dataset.tier))]);
+    setOpeningActivity(true);
     stage.hidden = false;
     panel.querySelector('[data-controls]').hidden = false;
     status.textContent = 'Drag across the seal or press Rip Open.';
     ripButton.focus({ preventScroll: true });
     panel.scrollIntoView({ block: 'start', behavior: 'instant' });
+    void warmArtwork();
   }
 
   const panel = document.querySelector('#pack-opening');

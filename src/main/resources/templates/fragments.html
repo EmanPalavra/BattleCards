@@ -20,6 +20,7 @@
   <link th:if="${page == 'profile' or page == 'settings'}" rel="stylesheet" th:href="@{/css/profile-polish.css}">
   <script th:src="@{/js/app.js}" defer></script>
   <script th:src="@{/js/cards.js}" defer></script>
+  <script th:if="${title == 'Card catalogue'}" th:src="@{/js/catalogue.js}" defer></script>
   <link th:if="${page == 'home'}" rel="stylesheet" th:href="@{/css/overview-featured.css}">
   <script th:if="${page == 'home'}" th:src="@{/js/overview-featured.js}" defer></script>
   <link th:if="${page == 'home'}" rel="stylesheet" th:href="@{/css/overview-packs.css}">
