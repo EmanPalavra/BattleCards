@@ -29,6 +29,30 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @EnabledIfEnvironmentVariable(named="BATTLECARDS_RUN_IT",matches="true")
 class PostgresIntegrationTest {
     @Test
+    @org.springframework.transaction.annotation.Transactional
+    void majorExpansionMigrationHasStableIdsAndIsRepeatable() throws Exception {
+        var ids=java.util.stream.IntStream.rangeClosed(100,139).boxed().toList();
+        var expanded=cards.findActiveByDesignIndexIn(ids);
+        assertEquals(40,expanded.size());
+        var original=jdbc.queryForList("SELECT id,design_index,attack,defense,name FROM cards WHERE design_index BETWEEN 0 AND 75 ORDER BY id");
+        var first=jdbc.queryForList("SELECT id,design_index,attack,defense,name FROM cards WHERE design_index BETWEEN 100 AND 139 ORDER BY id");
+        var sql=new org.springframework.core.io.ClassPathResource("db/migration/V18__major_monster_expansion.sql")
+            .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        jdbc.execute(sql.substring(sql.indexOf("INSERT INTO cards")));
+        assertEquals(first,jdbc.queryForList("SELECT id,design_index,attack,defense,name FROM cards WHERE design_index BETWEEN 100 AND 139 ORDER BY id"));
+        assertEquals(original,jdbc.queryForList("SELECT id,design_index,attack,defense,name FROM cards WHERE design_index BETWEEN 0 AND 75 ORDER BY id"));
+        for(var card:expanded) {
+            var design=ba.unze.battlecards.model.MonsterDesign.of(card);
+            assertNotNull(design);
+            assertEquals(design.attack(),card.getAttack());
+            assertEquals(design.defense(),card.getDefense());
+            assertEquals(design.level(),card.getLevel());
+            assertTrue(card.isEffectMonster());
+        }
+        mvc.perform(get("/cards").param("q","Cinderclack").with(user("admin").roles("ADMIN")))
+            .andExpect(status().isOk()).andExpect(content().string(containsString("Cinderclack")));
+    }
+    @Test
     void compactShopAndArenaUpdatesRetainInteractiveContent() throws Exception {
         var full = mvc.perform(get("/packs").with(user("admin").roles("ADMIN")))
             .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();

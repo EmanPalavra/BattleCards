@@ -10,6 +10,8 @@ public class Card {
     public static final int FIRST_EXPANSION_ART_INDEX = 66;
     public static final int LAST_ART_INDEX = 75;
     public static final int LAST_SUPPORT_ART_INDEX = 99;
+    public static final int FIRST_MAJOR_EXPANSION_ART_INDEX = 100;
+    public static final int LAST_MAJOR_EXPANSION_ART_INDEX = 139;
 
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -128,6 +130,7 @@ public class Card {
         if (isSupport()) return tactic.getArtIndex() >= 84 ? "ARC-II" : "ARC";
         int identity = designIndex == null ? artIndex : designIndex;
         if (identity < 6) return "OR";
+        if (identity >= FIRST_MAJOR_EXPANSION_ART_INDEX) return "FE-II";
         return identity < FIRST_EXPANSION_ART_INDEX ? "FE" : "FE-X";
     }
 

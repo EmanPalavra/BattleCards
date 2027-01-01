@@ -66,6 +66,7 @@ public class CollectionAlbumService {
             return switch (code) {
                 case "FE" -> "First Edition";
                 case "FE-X" -> "First Edition Expansion";
+                case "FE-II" -> "First Major Expansion";
                 case "ARC" -> "Arcane Arsenal";
                 case "OR" -> "Origins";
                 default -> code;

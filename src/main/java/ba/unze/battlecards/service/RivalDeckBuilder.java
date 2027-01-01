@@ -77,9 +77,9 @@ public final class RivalDeckBuilder {
 
     private static int synergyPriority(String element, Effect effect) {
         return switch (element) {
-            case "ember" -> Set.of(Effect.RALLY, Effect.REFUND, Effect.PURSUIT, Effect.OVERHEAT, Effect.PIERCE, Effect.EXPOSE, Effect.VANGUARD, Effect.HARMONY, Effect.FAMILIAR, Effect.PURGE, Effect.RECRUIT).contains(effect) ? 0 : 1;
-            case "tide" -> Set.of(Effect.CHANNEL, Effect.SEARCH, Effect.RELAY, Effect.RECALL, Effect.ANCHOR, Effect.HUNTER, Effect.BOND, Effect.PIERCE, Effect.FAMILIAR, Effect.WELLSPRING, Effect.LOCKDOWN).contains(effect) ? 0 : 1;
-            case "hollow" -> Set.of(Effect.RECLAIM, Effect.SALVAGE, Effect.RELAY, Effect.BREACH, Effect.AMBUSH, Effect.CURSE, Effect.BACKLASH, Effect.VENGEANCE, Effect.RECRUIT, Effect.PURGE, Effect.LOCKDOWN).contains(effect) ? 0 : 1;
+            case "ember" -> Set.of(Effect.RALLY, Effect.REFUND, Effect.PURSUIT, Effect.OVERHEAT, Effect.PIERCE, Effect.EXPOSE, Effect.VANGUARD, Effect.HARMONY, Effect.FAMILIAR, Effect.PURGE, Effect.RECRUIT, Effect.SPARK, Effect.MOMENTUM, Effect.TRIBUTE_RALLY).contains(effect) ? 0 : 1;
+            case "tide" -> Set.of(Effect.CHANNEL, Effect.SEARCH, Effect.RELAY, Effect.RECALL, Effect.ANCHOR, Effect.HUNTER, Effect.BOND, Effect.PIERCE, Effect.FAMILIAR, Effect.WELLSPRING, Effect.LOCKDOWN, Effect.RIPTIDE, Effect.TIDAL_GUARD, Effect.PUNISH).contains(effect) ? 0 : 1;
+            case "hollow" -> Set.of(Effect.RECLAIM, Effect.SALVAGE, Effect.RELAY, Effect.BREACH, Effect.AMBUSH, Effect.CURSE, Effect.BACKLASH, Effect.VENGEANCE, Effect.RECRUIT, Effect.PURGE, Effect.LOCKDOWN, Effect.GRAVEHUNTER, Effect.EFFECT_HUNTER, Effect.PUNISH).contains(effect) ? 0 : 1;
             case "ironwood" -> Set.of(Effect.REFUND, Effect.BASTION, Effect.BOND, Effect.ROOT, Effect.DRAIN, Effect.WARD, Effect.ANCHOR, Effect.MEDITATE, Effect.HARMONY, Effect.RELAY, Effect.VANGUARD, Effect.BREACH, Effect.RECRUIT, Effect.FAMILIAR, Effect.WELLSPRING).contains(effect) ? 0 : 1;
             default -> 1;
         };

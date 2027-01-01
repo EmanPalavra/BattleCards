@@ -40,6 +40,15 @@ public enum PackCover {
         if (card.isSupport()) return affinity.equalsIgnoreCase(card.getTactic().getElement()) ? 8 : 2;
         if (design == null) return 4;
         if (!design.exclusive().isEmpty() && !design.exclusive().contains(this)) return 0;
+        if (design.artIndex() >= Card.FIRST_MAJOR_EXPANSION_ART_INDEX) {
+            // Conservative individual weights protect existing chase cards; rarity odds stay unchanged.
+            if (!affinity.equalsIgnoreCase(card.getElement()) && !design.themes().contains(affinity)) return 0;
+            return switch (card.getRarity()) {
+                case ULTIMATE_RARE, ASTRAL_RARE -> 1;
+                case SECRET_RARE -> 2;
+                default -> 4;
+            };
+        }
         if (design.artIndex() == featuredArtIndex) return 12;
         if (affinity.equalsIgnoreCase(card.getElement()) || design.themes().contains(affinity)
                 || design.exclusive().contains(this)) return 8;

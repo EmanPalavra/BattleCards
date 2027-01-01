@@ -70,7 +70,15 @@ public record MonsterDesign(int artIndex, String name, Type type, String role, i
         PIN("During your Deployment Phase, if this monster is ready: pay 300 HP and target an opposing Attack Position monster of Level %d or lower; change it to Defense Position. This monster cannot attack or change position this turn. Once per turn across your monsters with this effect.", "Pay 300 HP: change an opposing Level %d or lower monster to Defense. Exhaust this monster."),
         HEX("During your Deployment Phase, if this monster is ready: pay 300 HP and target an opposing Effect Monster of Level %d or lower; negate its monster effect until its next resolved battle ends. This monster cannot attack or change position this turn. Once per turn across your monsters with this effect.", "Pay 300 HP: negate a Level %d or lower monster effect until its next battle. Exhaust this monster."),
         FOCUS("During your Deployment Phase, if this monster is ready and you control another monster of the same element: pay 400 HP; draw %d card. This monster cannot attack or change position this turn. Uses your shared bonus-draw allowance (once per turn).", "With matching ally, pay 400 HP: draw %d. Exhaust this monster. Shared draw limit."),
-        OFFERING("If this monster is used as a Tribute for a Tribute Summon: after the Summon, draw %d card if you have space in your hand and cards in your Deck. Uses your shared bonus-draw allowance (once per turn).", "If Tributed for a Summon: draw %d (shared bonus-draw limit).");
+        OFFERING("If this monster is used as a Tribute for a Tribute Summon: after the Summon, draw %d card if you have space in your hand and cards in your Deck. Uses your shared bonus-draw allowance (once per turn).", "If Tributed for a Summon: draw %d (shared bonus-draw limit)."),
+        SPARK("If this monster is destroyed by battle while you control another monster of the same element: inflict %d damage to your opponent.", "Destroyed by battle with matching ally: inflict %d damage."),
+        MOMENTUM("If this monster has changed battle position since its last resolved battle: it gains %d ATK during its next resolved battle. Does not stack.", "Position changed: +%d ATK for next battle."),
+        RIPTIDE("During battle against a monster that changed battle position since its last resolved battle: this monster gains %d ATK for that battle.", "Battle against repositioned monster: +%d ATK."),
+        GRAVEHUNTER("While your Graveyard contains a different monster of the same element: this monster gains %d ATK.", "Different matching monster in Graveyard: +%d ATK."),
+        EFFECT_HUNTER("During battle against an opposing Effect Monster: this monster gains %d ATK for that battle.", "Battle against Effect Monster: +%d ATK."),
+        PUNISH("During battle against a monster affected by an unresolved temporary ATK/DEF reduction: this monster gains %d ATK for that battle.", "Battle against weakened monster: +%d ATK."),
+        TIDAL_GUARD("While this monster is in Defense Position and another monster of the same element has changed position since its last resolved battle: this monster gains %d DEF. Does not stack.", "Defense with repositioned matching ally: +%d DEF."),
+        TRIBUTE_RALLY("When this monster is Tribute Summoned while you control another monster of the same element: it gains %d ATK until its next resolved battle. Only the highest Rally bonus applies.", "Tribute Summon with matching ally: +%d ATK for next battle.");
 
         private final String rule;
         private final String compactRule;
@@ -101,26 +109,35 @@ public record MonsterDesign(int artIndex, String name, Type type, String role, i
                 case FORTIFY, SCOUR, PIN, HEX, FOCUS -> "Ignition Effect";
                 case FAMILIAR -> "Summoning Effect";
                 case CHANNEL, SEARCH, REFUND, WELLSPRING, LOCKDOWN, PURGE, RECALL, RELAY,
-                     RALLY, SALVAGE, RECLAIM, BACKLASH, RECRUIT, OFFERING, DRAIN, BREACH -> "Trigger Effect";
-                case HUNTER, CURSE, EXPOSE, UNDERTOW, FLOW, PIERCE -> "Battle Effect";
+                     RALLY, SALVAGE, RECLAIM, BACKLASH, RECRUIT, OFFERING, DRAIN, BREACH, SPARK, TRIBUTE_RALLY -> "Trigger Effect";
+                case HUNTER, CURSE, EXPOSE, UNDERTOW, FLOW, PIERCE, MOMENTUM, RIPTIDE, EFFECT_HUNTER, PUNISH -> "Battle Effect";
                 default -> "Continuous Effect";
             };
         }
     }
 
-    private static final List<MonsterDesign> INVENTORY = load("monster-balance.txt");
-    private static final List<MonsterDesign> LEGACY = load("monster-balance-v2.txt");
-    private static final List<MonsterDesign> ARENA_V3 = load("monster-balance-v3.txt");
-    private static final Map<Integer, MonsterDesign> BY_ART = INVENTORY.stream()
+    private static final List<MonsterDesign> INVENTORY = load("monster-balance.txt", 0, Card.LAST_ART_INDEX);
+    private static final List<MonsterDesign> LEGACY = load("monster-balance-v2.txt", 0, Card.LAST_ART_INDEX);
+    private static final List<MonsterDesign> ARENA_V3 = load("monster-balance-v3.txt", 0, Card.LAST_ART_INDEX);
+    private static final List<MonsterDesign> MAJOR_EXPANSION = load("major-expansion-balance.txt", Card.FIRST_MAJOR_EXPANSION_ART_INDEX, Card.LAST_MAJOR_EXPANSION_ART_INDEX);
+    private static final Map<Integer, MonsterDesign> BY_ART = java.util.stream.Stream.concat(INVENTORY.stream(), MAJOR_EXPANSION.stream())
         .collect(Collectors.toUnmodifiableMap(MonsterDesign::artIndex, Function.identity()));
 
     public static List<MonsterDesign> inventory() { return INVENTORY; }
+    public static List<MonsterDesign> majorExpansionInventory() { return MAJOR_EXPANSION; }
     public static List<MonsterDesign> legacyInventory() { return LEGACY; }
     public static List<MonsterDesign> arenaV3Inventory() { return ARENA_V3; }
 
     public static MonsterDesign legacyOf(Card card) {
         Integer index = card.getDesignIndex();
-        return index == null ? null : LEGACY.get(index);
+        if (index == null) return null;
+        if (index >= 0 && index < LEGACY.size()) return LEGACY.get(index);
+        MonsterDesign design = BY_ART.get(index);
+        if (design == null) return null;
+        return switch (design.effect) {
+            case OVERHEAT, PURSUIT, WARD, ROOT, KINSHIP, CURSE, EXPOSE, UNDERTOW, FLOW, VENGEANCE, RALLY -> design;
+            default -> null;
+        };
     }
 
     public String legacyEffectText() {
@@ -138,13 +155,13 @@ public record MonsterDesign(int artIndex, String name, Type type, String role, i
         return card.getDesignIndex() == null ? null : BY_ART.get(card.getDesignIndex());
     }
 
-    private static List<MonsterDesign> load(String resource) {
+    private static List<MonsterDesign> load(String resource, int first, int last) {
         try {
             var inventory = new ClassPathResource(resource).getContentAsString(StandardCharsets.UTF_8)
                 .lines().filter(line -> !line.isBlank() && !line.startsWith("#"))
                 .map(MonsterDesign::parse).toList();
-            if (inventory.size() != Card.LAST_ART_INDEX + 1
-                    || java.util.stream.IntStream.range(0, inventory.size()).anyMatch(i -> inventory.get(i).artIndex() != i)) {
+            if (inventory.size() != last - first + 1
+                    || java.util.stream.IntStream.range(0, inventory.size()).anyMatch(i -> inventory.get(i).artIndex() != first + i)) {
                 throw new IllegalStateException("Monster balance does not cover the complete BattleCards inventory.");
             }
             return inventory;

@@ -54,6 +54,7 @@ public class BoosterDraw {
 
     public record Entry(Card card, int weight, boolean exclusive, boolean featured) {
         public String getAffinity() {
+            if (card.getDesignIndex() != null && card.getDesignIndex() >= Card.FIRST_MAJOR_EXPANSION_ART_INDEX) return "Related";
             return switch (weight) {
                 case 12 -> "Featured";
                 case 8 -> "Related";

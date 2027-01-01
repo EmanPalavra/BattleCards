@@ -24,7 +24,7 @@ class CardFaceTemplateTest {
 
     @Test
     void fullCardPrintsCompleteRulesForEveryMonsterAndSupportCard() {
-        for (var design : MonsterDesign.inventory()) {
+        for (var design : java.util.stream.Stream.concat(MonsterDesign.inventory().stream(), MonsterDesign.majorExpansionInventory().stream()).toList()) {
             if (design.artIndex() < 6) continue;
             var card = new Card(design.name(), "Ember", CardDesign.of(design.artIndex()).rarity(),
                 design.attack(), design.defense(), "Monster description", design.artIndex());

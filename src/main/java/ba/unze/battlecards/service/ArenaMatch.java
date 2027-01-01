@@ -322,7 +322,7 @@ public final class ArenaMatch {
                     side.field[target].card.getName() + " gains " + power + " DEF until its next battle.");
             }
             case PIN -> {
-                opponent.field[target].stance = Stance.GUARD;
+                reposition(opponent.field[target], Stance.GUARD);
                 opponent.field[target].switched = true;
                 event(EventType.STANCE, opponent, target, lane, opponent.field[target].card, 0,
                     opponent.field[target].card.getName() + " changes to Defense Position.");
@@ -430,6 +430,10 @@ public final class ArenaMatch {
         Integer pendingRally = side.rallies.remove(card.getElementFamilyKey());
         if (pendingRally != null) unit.rally = pendingRally;
         side.field[lane] = unit;
+        if (rules.tacticalDuel() && !special && cost > 0 && activeEffect(unit) == Effect.TRIBUTE_RALLY
+                && matchingAlly(unit, side, false, false)) {
+            unit.rally = Math.max(unit.rally, card.getEffectStrength());
+        }
         event(EventType.DEPLOY, side, lane, -1, card, cost, rules.tacticalDuel()
             ? side.label + (special ? " special summons " : cost > 0 ? " tribute summons " : " summons ") + card.getName() + "."
             : side.label + " deploys " + card.getName() + " for " + cost + " energy.");
@@ -452,7 +456,7 @@ public final class ArenaMatch {
             int target = strongestUnweakened(opposing, card.getEffectStrength());
             if (target >= 0) {
                 Unit foe = opposing.field[target];
-                foe.stance = Stance.GUARD; foe.weaken = card.getEffectStrength(); foe.switched = true;
+                reposition(foe, Stance.GUARD); foe.weaken = card.getEffectStrength(); foe.switched = true;
                 side.lockdownUsed = true;
                 if (side == player) undo.clear();
                 event(EventType.EFFECT, opposing, target, lane, foe.card, foe.weaken, card.getName() + " forces " + foe.card.getName() + " into Guard and weakens it.");
@@ -574,9 +578,14 @@ public final class ArenaMatch {
     private void switchStance(Side side, int lane) {
         validateSwitch(side, lane);
         Unit unit = side.field[lane];
-        unit.stance = unit.stance == Stance.STRIKE ? Stance.GUARD : Stance.STRIKE;
+        reposition(unit, unit.stance == Stance.STRIKE ? Stance.GUARD : Stance.STRIKE);
         unit.switched = true;
         event(EventType.STANCE, side, lane, -1, unit.card, 0, unit.card.getName() + " switches to " + unit.stance.name().toLowerCase(Locale.ROOT) + ".");
+    }
+
+    private static void reposition(Unit unit, Stance stance) {
+        if (unit.stance != stance) unit.repositioned = true;
+        unit.stance = stance;
     }
 
     private void validateAttack(Side a, Side b, int lane, int target) {
@@ -884,7 +893,7 @@ public final class ArenaMatch {
                 if (rules.tacticalDuel() && !hasMonster(side,"hollow",null)) damage(side,400,"Veil Pact cost");
                 int chosen = rules.tacticalDuel() && target >= 0 ? target : strongestUnweakened(opponent, tactic.getPower());
                 Unit weakened = opponent.field[chosen]; weakened.weaken = tactic.getPower();
-                if (rules.tacticalDuel()) { weakened.silenced = true; weakened.stance = Stance.GUARD; weakened.switched = true; }
+                if (rules.tacticalDuel()) { weakened.silenced = true; reposition(weakened, Stance.GUARD); weakened.switched = true; }
                 event(EventType.EFFECT, opponent, chosen, lane, weakened.card, tactic.getPower(), card.getName() + " weakens " + weakened.card.getName() + ".");
             }
             default -> {}
@@ -1043,13 +1052,13 @@ public final class ArenaMatch {
         if (activeEffect(source) == Effect.OVERHEAT) mods.add("Overheat: attacking costs 200 core HP.");
         if (foe != null && foe.stance == Stance.GUARD && diff < 0) mods.add(rules.tacticalDuel() ? "Guard counter: the ATK/DEF difference damages the attacker." : "Guard counter: up to 400 core damage.");
         if (guardOverflow(source, foe, diff, momentum) > 0) mods.add("Pierce: " + guardOverflow(source, foe, diff, momentum) + " overflow damage before traps.");
-        if (targetFalls && activeEffect(foe) == Effect.BACKLASH) {
+        if (targetFalls && retaliates(foe, b)) {
             toAttacker += foe.card.getEffectStrength();
-            mods.add(foe.card.getName() + " — Backlash: " + foe.card.getEffectStrength() + " core damage.");
+            mods.add(foe.card.getName() + " - " + (activeEffect(foe) == Effect.SPARK ? "Spark" : "Backlash") + ": " + foe.card.getEffectStrength() + " core damage.");
         }
-        if (sourceFalls && activeEffect(source) == Effect.BACKLASH) {
+        if (sourceFalls && retaliates(source, a)) {
             toDefender += source.card.getEffectStrength();
-            mods.add(source.card.getName() + " — Backlash: " + source.card.getEffectStrength() + " core damage.");
+            mods.add(source.card.getName() + " - " + (activeEffect(source) == Effect.SPARK ? "Spark" : "Backlash") + ": " + source.card.getEffectStrength() + " core damage.");
         }
         if (targetFalls && !sourceFalls && activeEffect(source) == Effect.DRAIN)
             mods.add(source.card.getName() + " — Drain: heal up to " + source.card.getEffectStrength() + " HP.");
@@ -1075,7 +1084,7 @@ public final class ArenaMatch {
         event(EventType.ATTACK, a, lane, target, unit.card, plan.attack(), unit.card.getName() + " attacks " + (foe == null ? b.label + "'s core" : foe.card.getName()) + ".");
         if (rules.tacticalDuel() && plan.triggeredTrap() == ArenaTactic.RIPTIDE_BIND) {
             revealTrap(b, supportIndex(b, plan.triggeredTrap()), lane);
-            unit.stance = Stance.GUARD;
+            reposition(unit, Stance.GUARD);
             unit.switched = true;
             event(EventType.BLOCK, b, target, lane, null, 0, "Riptide Bind interrupts the attack and forces Guard.");
             return;
@@ -1091,8 +1100,8 @@ public final class ArenaMatch {
         Card reactedTrap = plan.triggeredTrap() == null ? null : revealTrap(b, supportIndex(b, plan.triggeredTrap()), lane);
         for (String mod : ownModifiers) event(EventType.EFFECT, a, lane, target, unit.card, 0, mod);
         if (foe != null) for (String mod : rivalModifiers) event(EventType.EFFECT, b, target, lane, foe.card, 0, mod);
-        unit.rally = 0; unit.weaken = 0; unit.fortify = 0;
-        if (foe != null) { foe.rally = 0; foe.weaken = 0; foe.fortify = 0; }
+        unit.rally = 0; unit.weaken = 0; unit.fortify = 0; unit.repositioned = false;
+        if (foe != null) { foe.rally = 0; foe.weaken = 0; foe.fortify = 0; foe.repositioned = false; }
         if (plan.damageToDefender() > 0) damage(b, plan.damageToDefender(), unit.card.getName());
         if (plan.damageToAttacker() > 0) damage(a, plan.damageToAttacker(), "Clash retaliation");
         if (plan.targetFalls()) fall(b, target);
@@ -1147,8 +1156,8 @@ public final class ArenaMatch {
             event(EventType.EFFECT, side, lane, -1, unit.card, bonus, unit.card.getName() + " leaves a Rally bonus for the next matching ally.");
         }
         side.field[lane] = null;
-        if (byBattle && activeEffect(unit) == Effect.BACKLASH)
-            event(EventType.EFFECT, side, lane, -1, unit.card, unit.card.getEffectStrength(), unit.card.getName() + " triggers Backlash.");
+        if (byBattle && retaliates(unit, side))
+            event(EventType.EFFECT, side, lane, -1, unit.card, unit.card.getEffectStrength(), unit.card.getName() + " triggers " + (activeEffect(unit) == Effect.SPARK ? "Spark." : "Backlash."));
         if (activeEffect(unit) == Effect.RECLAIM || activeEffect(unit) == Effect.SALVAGE) reclaim(side, unit, lane);
         side.fallen.add(unit.card);
         event(EventType.FALLEN, side, lane, -1, unit.card, 0, unit.card.getName() + " falls.");
@@ -1186,6 +1195,10 @@ public final class ArenaMatch {
     private static boolean sameDesign(Card first, Card second) {
         if (first.getDesignIndex() != null) return first.getDesignIndex().equals(second.getDesignIndex());
         return first == second || first.getId() != null && first.getId().equals(second.getId());
+    }
+
+    private static boolean retaliates(Unit unit, Side side) {
+        return activeEffect(unit) == Effect.BACKLASH || activeEffect(unit) == Effect.SPARK && matchingAlly(unit, side, false, false);
     }
 
     private Side other(Side side) { return side == player ? rival : player; }
@@ -1229,6 +1242,12 @@ public final class ArenaMatch {
                 if (foe != null && foe.stance == Stance.STRIKE) def = power;
                 if (foe != null && foe.stance == Stance.GUARD) atk = power;
             }
+            case MOMENTUM -> { if (unit.repositioned) atk = power; }
+            case RIPTIDE -> { if (foe != null && foe.repositioned) atk = power; }
+            case GRAVEHUNTER -> { if (side.fallen.stream().anyMatch(c -> !c.isSupport() && c.getElementFamilyKey().equals(card.getElementFamilyKey()) && !sameDesign(c, card))) atk = power; }
+            case EFFECT_HUNTER -> { if (foe != null && foe.card.isEffectMonster()) atk = power; }
+            case PUNISH -> { if (foe != null && foe.weaken > 0) atk = power; }
+            case TIDAL_GUARD -> { if (unit.stance == Stance.GUARD && Arrays.stream(side.field).anyMatch(ally -> ally != unit && ally != null && ally.repositioned && element(ally, card.getElementFamilyKey()))) def = power; }
             default -> { }
         }
         if (atk != 0 || def != 0) modifiers.add(card.getName() + " · " + card.getEffect().name() + " " + change(atk, def));
@@ -1347,7 +1366,7 @@ public final class ArenaMatch {
             Unit candidate = new Unit(card, stance);
             score += (stats(candidate, null, rival).attack - card.getAttack() + stats(candidate, null, rival).defense - card.getDefense()) * .55;
             switch (card.getEffect()) {
-                case RALLY, BACKLASH, RECLAIM, SALVAGE -> score += 170;
+                case RALLY, BACKLASH, SPARK, RECLAIM, SALVAGE -> score += 170;
                 case CHANNEL, SEARCH, RELAY -> { if (!rival.channelUsed && matchingAlly(candidate, rival, false, false) && !rival.deck.isEmpty()) score += 450; }
                 case REFUND -> { if (!rival.refundUsed && matchingAlly(candidate, rival, false, false)) score += 350; }
                 case RECALL -> { if (!rival.recallUsed && (rules.tacticalDuel() ? rival.hp > 400 : rival.energy > energyCost(card)) && matchingAlly(candidate, rival, false, false)
@@ -1370,10 +1389,13 @@ public final class ArenaMatch {
                 continue;
             }
             Stance original = unit.stance;
+            boolean originalRepositioned = unit.repositioned;
+            if (original == Stance.GUARD) unit.repositioned = true;
             unit.stance = Stance.STRIKE;
             int source = lane;
             double best = possibleTargets(player).stream().mapToDouble(target -> attackScore(preview(rival, player, source, target))).max().orElse(-1000);
             unit.stance = original;
+            unit.repositioned = originalRepositioned;
             if (original == Stance.GUARD && best > 0) switchStance(rival, lane);
             else if (original == Stance.STRIKE && best < -150 && difficulty.ordinal() >= ArenaDifficulty.HARD.ordinal()) switchStance(rival, lane);
         }
@@ -1595,12 +1617,13 @@ public final class ArenaMatch {
     private static final class Unit {
         final Card card;
         Stance stance;
-        boolean ready, switched, silenced;
+        boolean ready, switched, silenced, repositioned;
         int rally, weaken, fortify;
         Unit(Unit source) {
             card = source.card; stance = source.stance;
             ready = source.ready; switched = source.switched; rally = source.rally; weaken = source.weaken; silenced = source.silenced;
             fortify = source.fortify;
+            repositioned = source.repositioned;
         }
         Unit(Card card, Stance stance) {
             this.card = card; this.stance = stance;
