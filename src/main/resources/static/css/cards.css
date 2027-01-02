@@ -547,27 +547,5 @@
 }
 .card-support-type::before{content:'';width:4.7cqw;aspect-ratio:1;background:currentColor;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
 .trading-card[data-card-type="TRAP"] .card-support-type::before{clip-path:polygon(50% 0,100% 87%,0 87%)}
-.artwork:is(.art-76,.art-77,.art-78,.art-79,.art-80,.art-81,.art-82,.art-83){background-image:url('../images/arcane-arsenal.png')!important;background-size:400% 200%!important;background-repeat:no-repeat!important}
-.art-76{background-position:0% 0%!important}.art-77{background-position:33.333% 0%!important}.art-78{background-position:66.667% 0%!important}.art-79{background-position:100% 0%!important}
-.art-80{background-position:0% 100%!important}.art-81{background-position:33.333% 100%!important}.art-82{background-position:66.667% 100%!important}.art-83{background-position:100% 100%!important}
 .deck-type-filter{display:grid;gap:4px;min-width:105px}
 
-/* Original Arcane expansion illustration atlases: 4 columns by 2 rows. */
-.artwork:is(.art-84,.art-85,.art-86,.art-87,.art-88,.art-89,.art-90,.art-91){background-image:url('../images/arcane-expansion-magic.png')!important;background-size:400% 200%!important;background-repeat:no-repeat!important}
-.art-84{background-position:0.000% 0%!important}
-.art-85{background-position:33.333% 0%!important}
-.art-86{background-position:66.667% 0%!important}
-.art-87{background-position:100.000% 0%!important}
-.art-88{background-position:0.000% 100%!important}
-.art-89{background-position:33.333% 100%!important}
-.art-90{background-position:66.667% 100%!important}
-.art-91{background-position:100.000% 100%!important}
-.artwork:is(.art-92,.art-93,.art-94,.art-95,.art-96,.art-97,.art-98,.art-99){background-image:url('../images/arcane-expansion-trap.png')!important;background-size:400% 200%!important;background-repeat:no-repeat!important}
-.art-92{background-position:0.000% 0%!important}
-.art-93{background-position:33.333% 0%!important}
-.art-94{background-position:66.667% 0%!important}
-.art-95{background-position:100.000% 0%!important}
-.art-96{background-position:0.000% 100%!important}
-.art-97{background-position:33.333% 100%!important}
-.art-98{background-position:66.667% 100%!important}
-.art-99{background-position:100.000% 100%!important}

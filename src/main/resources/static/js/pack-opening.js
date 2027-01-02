@@ -446,10 +446,8 @@
 
     function prepareArtwork(card, priority = false) {
       const index = Number(card.dataset.artIndex);
-      if (!Number.isInteger(index) || index < 0 || index > 99) return null;
-      const file = index < 76 ? 'cards/bc-' + String(index).padStart(2, '0') + '.webp'
-        : index < 84 ? 'arcane-arsenal.png'
-        : index < 92 ? 'arcane-expansion-magic.png' : 'arcane-expansion-trap.png';
+      if (!Number.isInteger(index) || index < 0 || index > 139) return null;
+      const file = 'cards/bc-' + String(index).padStart(2, '0') + '.webp';
       if (artwork.has(file)) {
         const entry = artwork.get(file);
         if (priority) entry.image.fetchPriority = 'high';
